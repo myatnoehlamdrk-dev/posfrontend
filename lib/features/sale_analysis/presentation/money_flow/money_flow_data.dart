@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 /// One month of cash movement behind the Money Flow dashboard.
 ///
 /// [operationFee] is the operation-fee cost computed from the shop's rules for
-/// the month. It is a cash outflow of its own (purchases are tracked
+/// the month. It is a cash outflow of its own (stock inflows are tracked
 /// separately), so `net = inflow - outflow - operationFee`.
 class MoneyFlowMonth {
   const MoneyFlowMonth({

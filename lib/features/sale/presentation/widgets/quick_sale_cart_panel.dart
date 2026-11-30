@@ -15,6 +15,7 @@ import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/auth_scope.dart';
 import 'package:posfrontend/shared/widgets/cached_product_image.dart';
 import 'package:posfrontend/shared/widgets/price_text.dart';
+import 'package:posfrontend/features/sale/presentation/widgets/print_settings_sheet.dart';
 import 'package:posfrontend/shared/widgets/quantity_control.dart';
 import 'package:posfrontend/shared/widgets/shop_scope.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
@@ -56,10 +57,29 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
   final TextEditingController _discountCtrl = TextEditingController(text: '0');
   final TextEditingController _customerCtrl = TextEditingController();
 
+  /// Mirrored from the shared print sheet so the Current Sale card can show
+  /// the active output at a glance. The sheet owns the actual persistence.
+  SalePrintSettings _printSettings = const SalePrintSettings(
+    output: SalePrintSettings.outputPdf,
+    paperSize: '58mm',
+  );
+
   AppPalette get _p => context.palette;
   Color get _titleColor => _p.textPrimary;
   Color get _mutedColor => _p.textSecondary;
   Color get _borderColor => _p.border;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrintSettings();
+  }
+
+  Future<void> _loadPrintSettings() async {
+    final settings = await SalePrintSettings.load();
+    if (!mounted) return;
+    setState(() => _printSettings = settings);
+  }
 
   @override
   void dispose() {
@@ -448,8 +468,9 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
     );
   }
 
-  /// Discount, payment method and customer — everything that can be edited but
-  /// is not needed on every single sale, so it scrolls with the items.
+  /// Print output, discount, payment method and customer — everything that can
+  /// be edited but is not needed on every single sale, so it scrolls with the
+  /// items instead of crowding the pinned checkout bar.
   Widget _detailCard() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -461,6 +482,8 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _printSettingsRow(),
+          const SizedBox(height: 14),
           _discountRow(),
           const SizedBox(height: 14),
           _paymentDropdown(),
@@ -469,6 +492,86 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
         ],
       ),
     );
+  }
+
+  /// The quick till used to inherit whatever New Sale last printed to, with
+  /// no way to see or change it here. This row opens the same shared sheet the
+  /// New Sale screen uses and shows the current destination at a glance.
+  Widget _printSettingsRow() {
+    return GestureDetector(
+      onTap: _openPrintSettings,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _p.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _borderColor),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.brandPurple.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.print_outlined,
+                color: AppColors.brandPurple,
+                size: 19,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.t('Print Settings'),
+                    style: AppTypography.labelMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: _titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_outputLabel(_printSettings.output)}'
+                    '${_printSettings.isThermal ? ' · ${_printSettings.paperSize}' : ''}',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: _mutedColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: _mutedColor),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _outputLabel(String output) => switch (output) {
+    SalePrintSettings.outputPdf => context.l10n.t('PDF'),
+    SalePrintSettings.outputWindow => context.l10n.t('Window Print'),
+    SalePrintSettings.outputUsb => context.l10n.t('USB'),
+    SalePrintSettings.outputBluetooth => context.l10n.t('Bluetooth'),
+    SalePrintSettings.outputWifi => context.l10n.t('Wi-Fi'),
+    _ => output,
+  };
+
+  Future<void> _openPrintSettings() async {
+    await PrintSettingsSheet.show(
+      context,
+      onChanged: (settings) {
+        if (!mounted) return;
+        setState(() => _printSettings = settings);
+      },
+    );
+    // The sheet may have been changed from another surface while it was open;
+    // re-read the keys so the row never shows a stale destination.
+    await _loadPrintSettings();
   }
 
   Widget _discountRow() {

@@ -21,8 +21,9 @@ import 'package:posfrontend/shared/widgets/skeleton.dart';
 /// Money Flow dashboard for the Finance section.
 ///
 /// One month at a time (chosen from a calendar), four figures — inflow,
-/// purchases outflow, the operation-fee cost from the shop's rules, and net
-/// cash flow after both — plus the monthly trend for the selected year.
+/// total outflow (purchases, product opening stock and stock additions), the
+/// operation-fee cost from the shop's rules, and net cash flow after both —
+/// plus the monthly trend for the selected year.
 class MoneyFlowAnalysisScreen extends StatefulWidget {
   final bool embedded;
 

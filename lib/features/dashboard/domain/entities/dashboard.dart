@@ -275,6 +275,9 @@ class MonthlySalesEntity extends Equatable {
   final int cogs;
   final int units;
   final int transactions;
+
+  /// Total cash outflow for the month: purchases, product opening stock and
+  /// later stock additions.
   final int purchases;
 
   /// Operation-fee cost computed from the shop's fee rules for this month.

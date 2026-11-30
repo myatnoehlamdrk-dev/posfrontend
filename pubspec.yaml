@@ -116,7 +116,6 @@ flutter:
 
   assets:
     - assets/shop.png
-    - assets/shop_rotated.png
     - assets/launcher.png
     - assets/login1.png
     - assets/login2.png
