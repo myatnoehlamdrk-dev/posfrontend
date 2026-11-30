@@ -153,11 +153,12 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
     SalePrintSettings settings,
   ) async {
     try {
-      await SaleOutputService.printAfterSale(args, settings);
+      await SaleOutputService.printAfterSale(args, settings, context: context);
     } catch (e) {
       if (!mounted) return;
-      final messageKey = settings.output == SalePrintSettings.outputPdf ||
-              settings.output == SalePrintSettings.outputWindow
+      final directThermal =
+          settings.isThermal || settings.output == SalePrintSettings.outputWindow;
+      final messageKey = settings.output == SalePrintSettings.outputPdf
           ? 'Print failed: {v1}'
           : 'Thermal printing failed: {v1}';
       showErrorDetail(
@@ -165,13 +166,17 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
         context.l10n
             .t(messageKey)
             .replaceAll('{v1}', context.l10n.t(e.toString())),
-        actionLabel: settings.isThermal
+        actionLabel: directThermal
             ? context.l10n.t('Open print dialog')
             : null,
-        onAction: settings.isThermal
+        onAction: directThermal
             ? () async {
                 try {
-                  await ReceiptPrintService.printReceipt(args, settings);
+                  await ReceiptPrintService.printReceipt(
+                    args,
+                    settings,
+                    context: context,
+                  );
                 } catch (fallbackError) {
                   if (!mounted) return;
                   showErrorDetail(
@@ -537,7 +542,7 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
                   const SizedBox(height: 2),
                   Text(
                     '${_outputLabel(_printSettings.output)}'
-                    '${_printSettings.isThermal ? ' · ${_printSettings.paperSize}' : ''}',
+                    '${_paperSizeSuffix(_printSettings)}',
                     style: AppTypography.labelSmall.copyWith(
                       color: _mutedColor,
                     ),
@@ -560,6 +565,13 @@ class _QuickSaleCartPanelState extends State<QuickSaleCartPanel> {
     SalePrintSettings.outputWifi => context.l10n.t('Wi-Fi'),
     _ => output,
   };
+
+  /// Show the paper the sale will actually use: Window Print is pinned at
+  /// 80mm, direct thermal follows the saved size, and PDF is full-width.
+  String _paperSizeSuffix(SalePrintSettings settings) {
+    if (settings.output == SalePrintSettings.outputPdf) return '';
+    return ' · ${settings.effectivePaperSize}';
+  }
 
   Future<void> _openPrintSettings() async {
     await PrintSettingsSheet.show(

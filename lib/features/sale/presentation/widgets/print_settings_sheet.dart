@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:posfrontend/features/sale/presentation/widgets/bluetooth_printer_picker.dart';
@@ -10,6 +11,7 @@ import 'package:posfrontend/shared/services/thermal_printer_transport.dart';
 import 'package:posfrontend/shared/services/usb_printer_candidate.dart';
 import 'package:posfrontend/shared/services/usb_printer_transport.dart';
 import 'package:posfrontend/shared/services/usb_setup_download.dart';
+import 'package:posfrontend/shared/services/wifi_bridge_download.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
@@ -57,13 +59,16 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
   SalePrintSettings _settings = const SalePrintSettings(
     output: SalePrintSettings.outputPdf,
     paperSize: '58mm',
+    windowPaperSize: SalePrintSettings.defaultWindowPaperSize,
   );
   PrinterProfile? _wifiPrinter;
   UsbPrinterCandidate? _usbPrinter;
+  late Future<bool> _bridgeProbe;
 
   @override
   void initState() {
     super.initState();
+    _bridgeProbe = ThermalPrinterTransport.pingWifiBridge();
     _load();
   }
 
@@ -86,6 +91,7 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
   Future<void> _persist() async {
     await SalePrintSettings.setOutput(_settings.output);
     await SalePrintSettings.setPaperSize(_settings.paperSize);
+    await SalePrintSettings.setWindowPaperSize(_settings.windowPaperSize);
     await SalePrintSettings.setBluetoothPrinter(
       address: _settings.btPrinterAddress,
       name: _settings.btPrinterName,
@@ -99,6 +105,7 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
   void _update({
     String? output,
     String? paperSize,
+    String? windowPaperSize,
     String? btPrinterAddress,
     String? btPrinterName,
     UsbPrinterCandidate? usbPrinter,
@@ -107,6 +114,7 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
       _settings = SalePrintSettings(
         output: output ?? _settings.output,
         paperSize: paperSize ?? _settings.paperSize,
+        windowPaperSize: windowPaperSize ?? _settings.windowPaperSize,
         btPrinterAddress: btPrinterAddress ?? _settings.btPrinterAddress,
         btPrinterName: btPrinterName ?? _settings.btPrinterName,
       );
@@ -167,7 +175,9 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
               _outputOption(
                 title: context.l10n.t('Window Print'),
                 subtitle: context.l10n.t(
-                  'Open the browser print dialog (any printer)',
+                  kIsWeb
+                      ? 'Wi-Fi printer via bridge / print dialog fallback'
+                      : 'Network thermal printer / print dialog',
                 ),
                 value: SalePrintSettings.outputWindow,
                 icon: Icons.print,
@@ -199,13 +209,21 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
               _outputOption(
                 title: context.l10n.t('Wi-Fi'),
                 subtitle: context.l10n.t(
-                  'Print directly to a network thermal printer',
+                  kIsWeb
+                      ? 'Print to a network thermal printer via the local bridge'
+                      : 'Print directly to a network thermal printer',
                 ),
                 value: SalePrintSettings.outputWifi,
                 icon: Icons.wifi,
-                enabled: ThermalPrinterTransport.isSupported,
+                enabled: ThermalPrinterTransport.isWifiSupported,
               ),
-              if (!ThermalPrinterTransport.isSupported &&
+              if (kIsWeb &&
+                  (_current.output == SalePrintSettings.outputWifi ||
+                      _current.output == SalePrintSettings.outputWindow)) ...[
+                const SizedBox(height: 10),
+                _bridgeStatusSection(),
+              ],
+              if (!ThermalPrinterTransport.isWifiSupported &&
                   !UsbPrinterTransport.isSupported) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -222,6 +240,9 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
                 _bluetoothSection(),
               if (_current.output == SalePrintSettings.outputWifi)
                 _wifiSection(),
+              // Both Window Print and the direct thermal outputs produce a
+              // real receipt, so both get the chooser. Window Print keeps its
+              // own saved size (80mm by default).
               if (_current.output != SalePrintSettings.outputPdf)
                 _paperSizeSection(),
               const SizedBox(height: 24),
@@ -501,6 +522,98 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
     );
   }
 
+  /// Web-only: the browser cannot open a TCP socket itself, so Wi-Fi printing
+  /// depends on the small localhost bridge running on this computer. Showing
+  /// its state here turns "no paper" into an actionable setup step.
+  Widget _bridgeStatusSection() {
+    return FutureBuilder<bool>(
+      future: _bridgeProbe,
+      builder: (context, snapshot) {
+        final running = snapshot.data == true;
+        final checking = snapshot.connectionState == ConnectionState.waiting;
+        final color = running ? Colors.green : _mutedColor;
+        final status = checking
+            ? context.l10n.t('Checking Wi-Fi print bridge...')
+            : running
+                ? context.l10n.t('Wi-Fi print bridge: running')
+                : context.l10n.t(
+                    'Wi-Fi print bridge: not running. '
+                    'Download Wi-Fi setup and run it on this computer.',
+                  );
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _p.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: _borderColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    running
+                        ? Icons.check_circle_outline
+                        : Icons.error_outline,
+                    size: 16,
+                    color: color,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      status,
+                      style: TextStyle(
+                        fontSize: AppTypography.labelSmallSize,
+                        color: running ? _titleColor : _mutedColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _bridgeProbe =
+                            ThermalPrinterTransport.pingWifiBridge();
+                      });
+                    },
+                    icon: const Icon(Icons.refresh, size: 15),
+                    label: Text(context.l10n.t('Check again')),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton.icon(
+                    onPressed: _openWifiBridgeDownload,
+                    icon: const Icon(Icons.download_rounded, size: 15),
+                    label: Text(
+                      context.l10n.t('Download Wi-Fi setup'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openWifiBridgeDownload() async {
+    final ok = await WifiBridgeDownload.open();
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.t('The download could not be started. Try again.'),
+          ),
+        ),
+      );
+    }
+  }
+
   /// Where the Wi-Fi output prints: the default network printer from Printer
   /// settings, so the operator can confirm the till points at the right one.
   Widget _wifiSection() {
@@ -607,9 +720,14 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
   }
 
   Widget _paperSizeOption(String label, IconData icon) {
-    final isSelected = _current.paperSize == label;
+    // The visible choice is the size this output will really print on. Write
+    // it to the matching key so switching outputs does not overwrite a
+    // different printer's roll size.
+    final isSelected = _current.effectivePaperSize == label;
     return GestureDetector(
-      onTap: () => _update(paperSize: label),
+      onTap: () => _current.output == SalePrintSettings.outputWindow
+          ? _update(windowPaperSize: label)
+          : _update(paperSize: label),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

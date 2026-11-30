@@ -899,11 +899,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   /// should still end with paper.
   void _runOutput(Map<String, dynamic> args, SalePrintSettings settings) async {
     try {
-      await SaleOutputService.printAfterSale(args, settings);
+      await SaleOutputService.printAfterSale(args, settings, context: context);
     } catch (e) {
       if (!mounted) return;
-      final messageKey = settings.output == SalePrintSettings.outputPdf ||
-              settings.output == SalePrintSettings.outputWindow
+      final directThermal =
+          settings.isThermal || settings.output == SalePrintSettings.outputWindow;
+      final messageKey = settings.output == SalePrintSettings.outputPdf
           ? 'Print failed: {v1}'
           : 'Thermal printing failed: {v1}';
       showErrorDetail(
@@ -911,13 +912,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         context.l10n
             .t(messageKey)
             .replaceAll('{v1}', context.l10n.t(e.toString())),
-        actionLabel: settings.isThermal
+        actionLabel: directThermal
             ? context.l10n.t('Open print dialog')
             : null,
-        onAction: settings.isThermal
+        onAction: directThermal
             ? () async {
                 try {
-                  await ReceiptPrintService.printReceipt(args, settings);
+                  await ReceiptPrintService.printReceipt(
+                    args,
+                    settings,
+                    context: context,
+                  );
                 } catch (fallbackError) {
                   if (!mounted) return;
                   showErrorDetail(

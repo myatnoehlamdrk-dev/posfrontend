@@ -86,7 +86,10 @@ class _TeamScreenState extends State<TeamScreen> {
             AppScreenTopBar(
               title: context.l10n.t('Team & Access'),
               showBackButton: true,
-              showMenuButton: false,
+              // Same rule as the other shell screens: the drawer is already
+              // visible on wide layouts, but a phone still needs the handle.
+              showMenuButton: !isWide,
+              onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
             ),
             Expanded(
               child: ListenableBuilder(
@@ -99,7 +102,10 @@ class _TeamScreenState extends State<TeamScreen> {
                   return RefreshableBody(
                     onRefresh: _refresh,
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isWide ? 24 : 14,
+                        vertical: isWide ? 24 : 12,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -118,7 +124,7 @@ class _TeamScreenState extends State<TeamScreen> {
                                 onAction: _refresh,
                                 actionLabel: AppStrings.of(context).retry,
                               ),
-                            _buildTabs(snapshot),
+                            _buildTabs(snapshot, isWide: isWide),
                             const SizedBox(height: 16),
                             Expanded(
                               child: snapshot == null
@@ -153,23 +159,35 @@ class _TeamScreenState extends State<TeamScreen> {
     );
   }
 
-  Widget _buildTabs(TeamSnapshot? snapshot) {
+  Widget _buildTabs(TeamSnapshot? snapshot, {required bool isWide}) {
     final p = context.palette;
     final pendingCount = snapshot?.pendingCount ?? 0;
     final activeCount = snapshot?.activeCount ?? 0;
-
-    return Row(
+    final tabs = Row(
       children: [
         _tabButton(0, 'Pending', pendingCount),
         const SizedBox(width: 8),
         _tabButton(1, 'Members', activeCount),
-        const Spacer(),
-        Text(
-          context.l10n.t('Shop access is managed here.'),
-          style: TextStyle(color: p.textMuted, fontSize: AppTypography.labelSmallSize),
-        ),
       ],
     );
+    final helper = Text(
+      context.l10n.t('Shop access is managed here.'),
+      style: TextStyle(
+        color: p.textMuted,
+        fontSize: AppTypography.labelSmallSize,
+      ),
+    );
+
+    // Keeping the helper on the same row as the tabs overflowed narrow phones.
+    // Wide layouts still get the single-row look; phones stack it underneath.
+    if (!isWide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [tabs, const SizedBox(height: 8), helper],
+      );
+    }
+
+    return Row(children: [tabs, const Spacer(), helper]);
   }
 
   Widget _tabButton(int index, String label, int count) {
@@ -438,6 +456,8 @@ class _TeamScreenState extends State<TeamScreen> {
             children: [
               Text(
                 member.fullName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: p.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -447,6 +467,8 @@ class _TeamScreenState extends State<TeamScreen> {
               const SizedBox(height: 2),
               Text(
                 member.email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: p.textSecondary,
                   fontSize: AppTypography.labelSmallSize,
@@ -456,6 +478,8 @@ class _TeamScreenState extends State<TeamScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '${context.l10n.t('Joined')}: ${member.joinedAt!.toLocal().toString().split(' ').first}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: p.textMuted,
                     fontSize: AppTypography.labelSmallSize,

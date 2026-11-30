@@ -43,3 +43,22 @@ Uploaded images are stored on the API server's own disk by default
 so they need no internet and no third-party host. That route is what carries
 the `Access-Control-Allow-Origin` header the web build needs — without it the
 browser blocks the byte fetch and every local upload shows a broken icon.
+
+## Wi-Fi thermal printing from the web build
+
+Browsers cannot open a raw TCP socket, so the web build posts ESC/POS bytes to
+a tiny PowerShell service listening only on `http://127.0.0.1:18080`. That
+service forwards them to the saved network printer (port 9100 by default).
+
+- Download `wifi-print-bridge.zip` from Print Settings, extract it, and run
+  `install-wifi-print-bridge.bat` (or `start-wifi-print-bridge.bat` for a
+  one-off visible session).
+- Save the printer IP in **Settings > Printers**.
+- Open the POS web app at `http://localhost/...`; an `https://` page is blocked
+  by the browser from calling the local `http://` bridge.
+- Print Settings shows **Wi-Fi print bridge: running** once it is reachable.
+  Window Print uses the bridge first and falls back to the browser dialog.
+
+The source lives in `tools/wifi-print-bridge/`; the downloadable copy is
+`web/wifi-print-bridge.zip`.
+
