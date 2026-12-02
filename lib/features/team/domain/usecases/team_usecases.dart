@@ -18,10 +18,8 @@ class ApproveMemberUseCase extends UseCase<ShopMember, ApproveMemberParams> {
   ApproveMemberUseCase(this._repository);
 
   @override
-  Future<ShopMember> call(ApproveMemberParams params) => _repository.approve(
-    userId: params.userId,
-    role: params.role,
-  );
+  Future<ShopMember> call(ApproveMemberParams params) =>
+      _repository.approve(userId: params.userId, role: params.role);
 }
 
 class RejectMemberUseCase extends UseCase<void, MemberIdParams> {
@@ -55,6 +53,26 @@ class RemoveMemberUseCase extends UseCase<void, MemberIdParams> {
   Future<void> call(MemberIdParams params) => _repository.remove(params.userId);
 }
 
+class CreateShopRoleUseCase extends UseCase<ShopRole, RoleNameParams> {
+  final TeamRepository _repository;
+
+  CreateShopRoleUseCase(this._repository);
+
+  @override
+  Future<ShopRole> call(RoleNameParams params) =>
+      _repository.createRole(params.name);
+}
+
+class DeleteShopRoleUseCase extends UseCase<void, RoleIdParams> {
+  final TeamRepository _repository;
+
+  DeleteShopRoleUseCase(this._repository);
+
+  @override
+  Future<void> call(RoleIdParams params) =>
+      _repository.deleteRole(params.roleId);
+}
+
 class TeamQueryParams {
   final String? query;
 
@@ -84,4 +102,16 @@ class MemberIdParams {
   final String userId;
 
   const MemberIdParams({required this.userId});
+}
+
+class RoleNameParams {
+  final String name;
+
+  const RoleNameParams({required this.name});
+}
+
+class RoleIdParams {
+  final String roleId;
+
+  const RoleIdParams({required this.roleId});
 }

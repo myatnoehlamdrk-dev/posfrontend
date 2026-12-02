@@ -42,4 +42,14 @@ class TeamRepositoryImpl implements TeamRepository {
 
   @override
   Future<void> remove(String userId) => _remoteDataSource.remove(userId);
+
+  @override
+  Future<ShopRole> createRole(String name) async {
+    final result = await _remoteDataSource.createRole(name);
+    return result.toEntity();
+  }
+
+  @override
+  Future<void> deleteRole(String roleId) =>
+      _remoteDataSource.deleteRole(roleId);
 }

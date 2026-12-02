@@ -323,6 +323,12 @@ Future<void> init() async {
   getIt.registerLazySingleton<RemoveMemberUseCase>(
     () => RemoveMemberUseCase(getIt<team.TeamRepository>()),
   );
+  getIt.registerLazySingleton<CreateShopRoleUseCase>(
+    () => CreateShopRoleUseCase(getIt<team.TeamRepository>()),
+  );
+  getIt.registerLazySingleton<DeleteShopRoleUseCase>(
+    () => DeleteShopRoleUseCase(getIt<team.TeamRepository>()),
+  );
 
   // Package
   getIt.registerLazySingleton<PackageRemoteDataSource>(

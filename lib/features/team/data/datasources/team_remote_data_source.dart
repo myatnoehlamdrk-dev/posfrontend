@@ -16,8 +16,9 @@ class TeamRemoteDataSource {
     try {
       final response = await _dio.get(
         '/shop/members',
-        queryParameters:
-            (query == null || query.trim().isEmpty) ? null : {'q': query.trim()},
+        queryParameters: (query == null || query.trim().isEmpty)
+            ? null
+            : {'q': query.trim()},
         cancelToken: cancelToken,
       );
       return TeamListModel.fromJson(response.data as Map<String, dynamic>);
@@ -59,10 +60,7 @@ class TeamRemoteDataSource {
     if (activeStatus != null) data['active_status'] = activeStatus;
 
     try {
-      final response = await _dio.patch(
-        '/shop/members/$userId',
-        data: data,
-      );
+      final response = await _dio.patch('/shop/members/$userId', data: data);
       return ShopMemberModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
@@ -72,6 +70,25 @@ class TeamRemoteDataSource {
   Future<void> remove(String userId) async {
     try {
       await _dio.delete('/shop/members/$userId');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  /// Add a role to this shop. `name` is the label the owner typed; the server
+  /// derives the stored key from it.
+  Future<ShopRoleModel> createRole(String name) async {
+    try {
+      final response = await _dio.post('/shop/roles', data: {'name': name});
+      return ShopRoleModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteRole(String roleId) async {
+    try {
+      await _dio.delete('/shop/roles/$roleId');
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

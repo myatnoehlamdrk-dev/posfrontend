@@ -296,10 +296,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final card in cards) ...[
-                  card,
-                  const SizedBox(height: 16),
-                ],
+                for (final card in cards) ...[card, const SizedBox(height: 16)],
                 const SizedBox(height: 84),
               ],
             ),
@@ -1334,12 +1331,21 @@ class _VariantTileState extends State<_VariantTile> {
 
   Widget _colorDropdown(List<String> colorLabels) {
     final p = context.palette;
-    final swatch = widget.colorOptions
-        .firstWhere(
-          (c) => c.label == _color,
-          orElse: () => ProductColorOption('', p.textMuted),
-        )
-        .color;
+    // An empty colour means "none"; the dropdown still shows a real item so the
+    // user can see and change that choice. Older/custom colours that are not in
+    // the preset list are kept in the items, otherwise DropdownButton asserts.
+    final hasColor = _color.trim().isNotEmpty;
+    final items = List<String>.of(colorLabels);
+    if (hasColor && !items.contains(_color)) items.add(_color);
+
+    final swatch = hasColor
+        ? widget.colorOptions
+              .firstWhere(
+                (c) => c.label == _color,
+                orElse: () => ProductColorOption('', p.textMuted),
+              )
+              .color
+        : Colors.transparent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1366,11 +1372,11 @@ class _VariantTileState extends State<_VariantTile> {
         ),
         const SizedBox(height: 4),
         DropdownField(
-          value: _color.isEmpty ? null : _color,
+          value: hasColor ? _color : 'None',
           hint: context.l10n.t('Select'),
-          items: colorLabels,
+          items: items,
           onChanged: (v) {
-            _color = v ?? '';
+            _color = (v == null || v == 'None') ? '' : v;
             _emit();
           },
         ),

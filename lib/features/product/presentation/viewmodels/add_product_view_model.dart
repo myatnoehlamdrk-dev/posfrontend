@@ -136,6 +136,8 @@ class AddProductViewModel extends BaseViewModel with FormValidationMixin {
   ];
 
   static const List<ProductColorOption> colorOptions = [
+    // Sent as an empty colour: for products that genuinely have no colour.
+    ProductColorOption('None', Color(0x00000000)),
     ProductColorOption('Black', Color(0xFF000000)),
     ProductColorOption('White', Color(0xFFFFFFFF)),
     ProductColorOption('Gray', Color(0xFF808080)),

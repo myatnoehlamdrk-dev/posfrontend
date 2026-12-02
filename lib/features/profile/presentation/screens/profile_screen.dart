@@ -326,7 +326,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
             _viewModel.errorMessage!,
-            style: TextStyle(color: _p.dangerFg, fontSize: AppTypography.labelMediumSize),
+            style: TextStyle(
+              color: _p.dangerFg,
+              fontSize: AppTypography.labelMediumSize,
+            ),
           ),
         ),
       _gradientButton(
@@ -420,7 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 size: 20,
                               ),
                               suffixIcon: IconButton(
-                tooltip: 'Toggle password visibility',
+                                tooltip: 'Toggle password visibility',
                                 icon: Icon(
                                   _obscureCurrent
                                       ? Icons.visibility_outlined
@@ -464,7 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 size: 20,
                               ),
                               suffixIcon: IconButton(
-                tooltip: 'Toggle password visibility',
+                                tooltip: 'Toggle password visibility',
                                 icon: Icon(
                                   _obscureNew
                                       ? Icons.visibility_outlined
@@ -508,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 size: 20,
                               ),
                               suffixIcon: IconButton(
-                tooltip: 'Toggle password visibility',
+                                tooltip: 'Toggle password visibility',
                                 icon: Icon(
                                   _obscureConfirm
                                       ? Icons.visibility_outlined
@@ -628,7 +631,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return InputDecoration(
       hintText: hint,
       errorText: errorText,
-      hintStyle: TextStyle(color: hintColor, fontSize: AppTypography.bodySmallSize),
+      hintStyle: TextStyle(
+        color: hintColor,
+        fontSize: AppTypography.bodySmallSize,
+      ),
       prefixIcon: icon != null ? Icon(icon, color: primary, size: 20) : null,
       suffixIcon: suffixIcon,
       filled: true,
@@ -688,7 +694,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Form(
                                   key: _formKey,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       _buildProfileHeader(),
                                       const SizedBox(height: 24),
@@ -696,7 +703,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         icon: Icons.person_outline,
                                         title: 'Personal Information',
                                         open: _isOpen('personal'),
-                                        onToggle: () => _toggleSection('personal'),
+                                        onToggle: () =>
+                                            _toggleSection('personal'),
                                         children: [
                                           _buildTextField(
                                             controller: _nameController,
@@ -710,7 +718,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             controller: _emailController,
                                             label: context.l10n.t('Email'),
                                             icon: Icons.email_outlined,
-                                            keyboardType: TextInputType.emailAddress,
+                                            keyboardType:
+                                                TextInputType.emailAddress,
                                             errorText: errors['email'],
                                             onChanged: _viewModel.setEmail,
                                           ),
@@ -725,7 +734,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           const SizedBox(height: 16),
                                           _buildTextField(
                                             controller: _socialController,
-                                            label: context.l10n.t('Social Media'),
+                                            label: context.l10n.t(
+                                              'Social Media',
+                                            ),
                                             icon: Icons.link,
                                             onChanged: _viewModel.setSocial,
                                           ),
@@ -733,10 +744,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       const SizedBox(height: 16),
                                       _sectionCard(
-                                        icon: Icons.admin_panel_settings_outlined,
+                                        icon:
+                                            Icons.admin_panel_settings_outlined,
                                         title: 'Account Details',
                                         open: _isOpen('account'),
-                                        onToggle: () => _toggleSection('account'),
+                                        onToggle: () =>
+                                            _toggleSection('account'),
                                         children: [
                                           _buildTextField(
                                             controller: _typeController,
@@ -748,8 +761,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           _buildTextField(
                                             controller: _roleController,
                                             label: context.l10n.t('Role'),
-                                            icon: Icons.admin_panel_settings_outlined,
-                                            onChanged: _viewModel.setRole,
+                                            icon: Icons
+                                                .admin_panel_settings_outlined,
+                                            // Roles are assigned from Team &
+                                            // Access, never from the user's own
+                                            // profile. The server already drops
+                                            // `role` from this update.
+                                            readOnly: true,
+                                            suffixIcon: Icon(
+                                              Icons.lock_outline,
+                                              size: 18,
+                                              color: _p.textMuted,
+                                            ),
                                           ),
                                           const SizedBox(height: 16),
                                           _buildTextField(
@@ -761,7 +784,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           const SizedBox(height: 16),
                                           _buildTextField(
                                             controller: _billingWayController,
-                                            label: context.l10n.t('Billing Way for Service'),
+                                            label: context.l10n.t(
+                                              'Billing Way for Service',
+                                            ),
                                             icon: Icons.receipt_long_outlined,
                                             onChanged: _viewModel.setBillingWay,
                                           ),
@@ -772,11 +797,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         icon: Icons.badge_outlined,
                                         title: 'Personal Details',
                                         open: _isOpen('details'),
-                                        onToggle: () => _toggleSection('details'),
+                                        onToggle: () =>
+                                            _toggleSection('details'),
                                         children: [
                                           _buildTextField(
                                             controller: _dobController,
-                                            label: context.l10n.t('Date of Birth'),
+                                            label: context.l10n.t(
+                                              'Date of Birth',
+                                            ),
                                             icon: Icons.cake_outlined,
                                             readOnly: true,
                                             onTap: _pickDob,
@@ -808,7 +836,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       const SizedBox(height: 24),
                                       _gradientButton(
-                                        label: context.l10n.t('Change Password'),
+                                        label: context.l10n.t(
+                                          'Change Password',
+                                        ),
                                         icon: Icons.vpn_key_outlined,
                                         loading: false,
                                         onTap: _showChangePasswordDialog,
@@ -816,12 +846,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const SizedBox(height: 32),
                                       if (_viewModel.hasError)
                                         Padding(
-                                          padding: const EdgeInsets.only(bottom: 12),
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
                                           child: Text(
                                             _viewModel.errorMessage!,
                                             style: TextStyle(
                                               color: _p.dangerFg,
-                                              fontSize: AppTypography.labelMediumSize,
+                                              fontSize:
+                                                  AppTypography.labelMediumSize,
                                             ),
                                           ),
                                         ),
@@ -847,6 +880,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
     );
   }
+
   Widget _buildTopBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
@@ -906,7 +940,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 4),
           Text(
             _viewModel.email.isNotEmpty ? _viewModel.email : 'your@email.com',
-            style: TextStyle(fontSize: AppTypography.bodySmallSize, color: hintColor),
+            style: TextStyle(
+              fontSize: AppTypography.bodySmallSize,
+              color: hintColor,
+            ),
           ),
         ],
       ),
@@ -1154,4 +1191,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-

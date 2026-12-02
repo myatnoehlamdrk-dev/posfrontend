@@ -68,8 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// True when the account is being attached to a shop that already exists on
   /// the server (the shop wizard's "Link Shop?" path). Those sign-ups wait for
   /// approval, so the form says so before the user commits.
-  bool get _isLinkingExistingShop =>
-      (_viewModel.shop?.id ?? '').isNotEmpty;
+  bool get _isLinkingExistingShop => (_viewModel.shop?.id ?? '').isNotEmpty;
 
   static const List<String> _genders = ['Male', 'Female', 'Other'];
 
@@ -156,6 +155,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final navigator = Navigator.of(context);
     final success = await _viewModel.register();
     if (success && mounted) {
+      // A linked account is only pending until the shop approves it. The
+      // verify screen needs to know so it does not promise a sign-in the
+      // login endpoint will refuse.
+      final pendingApproval =
+          _viewModel.user?.membershipStatus.toLowerCase().trim() == 'pending';
       // Same route as the rest of the auth chain. A plain MaterialPageRoute
       // here came in with the platform's default motion while Back left with
       // this one, so the hand-off into verification looked like an instant
@@ -167,6 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             // register already mailed the code -- a second send here is what
             // put two verification emails in the inbox on every sign-up.
             sendOnOpen: false,
+            pendingApproval: pendingApproval,
           ),
         ),
       );

@@ -41,10 +41,17 @@ class VerifyAccountScreen extends StatefulWidget {
   /// the auto-send.
   final bool sendOnOpen;
 
+  /// True when the account linked to an existing shop and is still waiting for
+  /// that shop to approve it. Verifying the email does not activate the
+  /// membership, so the success message must not promise a sign-in that the
+  /// login endpoint will refuse.
+  final bool pendingApproval;
+
   const VerifyAccountScreen({
     super.key,
     required this.email,
     this.sendOnOpen = true,
+    this.pendingApproval = false,
   });
 
   @override
@@ -81,7 +88,15 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
   Future<void> _handleVerify() async {
     final success = await _viewModel.verifyOtp();
     if (success && mounted) {
-      showSuccessSnackBar(context, 'Email verified! You can now login.');
+      // A linked account is only pending: the email is confirmed, but the shop
+      // still has to approve it before login issues a session. Saying "you can
+      // now login" here would send the user straight into a rejection.
+      showSuccessSnackBar(
+        context,
+        widget.pendingApproval
+            ? 'Email verified. Waiting for the shop owner to approve your request.'
+            : 'Email verified! You can now login.',
+      );
       Navigator.pushAndRemoveUntil(
         context,
         AppPageTransitions.fade<void>(const LoginScreen()),
