@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SmartPOS &mdash; checkout, stock, receipts and daily reports for small shops.">
+<!-- Public API origin used by the review carousel. Override this one meta tag
+     when the site is pointed at a staging or self-hosted backend. -->
+<meta name="smartpos-api" content="https://mdrkposbackend.onrender.com/api/v1">
 <title>smartpos. — Create your own business.</title>
 <style>
   :root{
@@ -314,6 +317,8 @@
   }
   /* Same accent, darkened so it holds on the light stage. */
   .hero .grad{background-image:linear-gradient(100deg,#6D28D9,#9B7BF0 52%,#6D28D9)}
+  /* Keep the closing CTA's accent identical to "Clear shop insights". */
+  .cta .grad{background-image:linear-gradient(100deg,#6D28D9,#9B7BF0 52%,#6D28D9)}
   .headlineStage{position:relative; width:100%}
   .heroTitle{position:relative; z-index:1; transition:opacity .25s linear, filter .25s linear}
   /* A second line ghosted over the first while the pinned hero scrubs. */
@@ -463,6 +468,43 @@
     width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
     background:linear-gradient(135deg,#8B62F0,#5B34C0); color:#fff; font-size:.8rem;
     box-shadow:4px 4px 8px rgba(0,0,0,.5), -3px -3px 8px rgba(180,155,255,.12);
+  }
+  /* Little easter egg: the smartpos card is clickable. The "Current counter"
+     line doubles as the tally, and the tenth click unleashes the big text. */
+  .ppGame{cursor:pointer; user-select:none; -webkit-user-select:none}
+  .ppGame:focus-visible{outline:2px solid rgba(180,155,255,.6); outline-offset:3px}
+  .ppOverlay{
+    position:fixed; inset:0; z-index:9999; display:grid; place-items:center;
+    pointer-events:none; overflow:hidden;
+  }
+  .ppOverlayText{
+    font-weight:800; letter-spacing:-.03em; line-height:1; text-align:center;
+    color:#7952DB; white-space:nowrap; will-change:transform, opacity;
+    transform:scale(.2); opacity:0;
+    animation:ppGrow 1.9s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  @keyframes ppGrow{
+    0%{transform:scale(.2); opacity:0}
+    18%{opacity:1}
+    70%{transform:scale(1); opacity:1}
+    100%{transform:scale(9); opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ppOverlayText{animation-duration:1.2s}
+  }
+  /* Spinning variant for the phone-drag easter egg: the words rotate as they
+     grow, like a wobbly sticker flung across the screen. */
+  .ppOverlayText.ppSpin{
+    animation:ppGrowSpin 2s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  @keyframes ppGrowSpin{
+    0%{transform:scale(.2) rotate(-25deg); opacity:0}
+    18%{opacity:1}
+    70%{transform:scale(1.1) rotate(8deg); opacity:1}
+    100%{transform:scale(9) rotate(40deg); opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ppOverlayText.ppSpin{animation-duration:1.2s}
   }
   @media (max-width:1080px){ .floatCard{display:none} }
 
@@ -865,7 +907,7 @@
   .liveCard p{margin:0; color:var(--muted); font-size:.86rem; line-height:1.6}
 
   /* How it works: a pinned three-step scrub, like xenea's how rail. */
-  .howSection{position:relative; height:320vh; padding:0; z-index:1}
+  .howSection{position:relative; height:520vh; padding:0; z-index:1}
   .howPin{
     position:sticky; top:0; height:100vh; min-height:640px;
     display:flex; flex-direction:column; justify-content:center;
@@ -906,12 +948,15 @@
     position:absolute; z-index:3; min-width:118px; padding:.75rem .9rem; border-radius:14px;
     background:rgba(8,5,15,.86); border:1px solid rgba(180,155,255,.14);
     box-shadow:var(--shadow-card); backdrop-filter:blur(10px);
-    opacity:.28; filter:blur(.5px);
-    transition:opacity .35s ease, filter .35s ease;
+    opacity:0; filter:blur(2px); transform:translateY(6px) scale(.98);
+    transition:opacity .35s ease, filter .35s ease, transform .35s ease;
+    pointer-events:none;
   }
-  .howFloat.is-focus{opacity:1; filter:none}
+  .howFloat.is-focus{opacity:1; filter:none; transform:translateY(0) scale(1)}
   .howFloat span{display:block; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
   .howFloat b{display:block; margin-top:.3rem; font-size:1rem; color:var(--ink)}
+  .howFloat--register{top:12%; left:6%; transform:rotate(-5deg)}
+  .howFloat--data{right:6%; top:12%; transform:rotate(5deg)}
   .howFloat--sale{top:12%; right:6%; transform:rotate(5deg)}
   .howFloat--receipt{left:6%; bottom:12%; transform:rotate(-6deg)}
   .howFloat--stock{right:6%; bottom:10%; transform:rotate(4deg)}
@@ -1076,15 +1121,25 @@
   .group span b{color:var(--p2); font-weight:700}
   @keyframes slide{to{transform:translateX(-50%)}}
 
-  /* typewriter */
-  .typedSection{text-align:center; padding-block:clamp(4rem,9vw,7rem)}
-  .typedSection h2{margin-inline:auto; max-width:760px; font-size:clamp(1.6rem,3.4vw,2.5rem); line-height:1.35; margin-bottom:0}
-  .typeLine{
-    margin:1.1rem auto 0; font-size:clamp(1.05rem,2.4vw,1.5rem); font-weight:650; color:var(--p2);
-    min-height:1.7em; font-variant-numeric:tabular-nums;
+  /* typewriter line inside the why-smartpos section */
+  .diffTypeLine{
+    display:flex; align-items:center; flex-wrap:wrap; gap:.7rem 1rem;
+    margin:-.6rem 0 clamp(1.6rem,3vw,2.4rem); padding:.8rem 1rem; border-radius:14px;
+    background:rgba(255,255,255,.028); border:1px solid var(--line);
+    box-shadow:inset -1px 1px 0 rgba(255,255,255,.055);
   }
+  .diffTypeLabel{
+    font-size:.6rem; font-weight:800; letter-spacing:.18em; color:var(--p2);
+    padding:.28rem .48rem; border-radius:999px; background:rgba(121,82,219,.14);
+    border:1px solid rgba(180,155,255,.2); white-space:nowrap;
+  }
+  .diffTypeText{
+    font-size:clamp(.94rem,1.7vw,1.08rem); font-weight:650; color:#E9E3F8;
+    min-height:1.5em; font-variant-numeric:tabular-nums;
+  }
+  .diffTypeText #typed{color:var(--p2)}
   .penHand{
-    display:inline-block; width:44px; height:44px; margin-left:4px; vertical-align:-.35em;
+    display:inline-block; width:34px; height:34px; margin-left:4px; vertical-align:-.55em;
     animation:writeHand 1.6s ease-in-out infinite;
   }
   @keyframes writeHand{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(2px,-2px) rotate(-6deg)}}
@@ -1093,6 +1148,275 @@
   .tech{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin-top:2.4rem}
   .tech div{padding:1.1rem 1.2rem; border:1px dashed rgba(180,155,255,.22); border-radius:14px; font-size:.86rem; color:var(--muted)}
   .tech b{display:block; color:var(--ink); font-size:.92rem; margin-bottom:.25rem}
+
+  /* ---------- why smartpos is different ---------- */
+  .difference{position:relative; overflow:visible}
+  .difference::before{
+    content:""; position:absolute; z-index:-1; inset:6% -8% auto; height:460px; pointer-events:none;
+    background:radial-gradient(52% 54% at 52% 38%,rgba(121,82,219,.18),transparent 72%);
+    filter:blur(12px);
+  }
+  .diffHead{
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);
+    gap:clamp(1.6rem,4vw,4rem); align-items:end; margin-bottom:clamp(2rem,4vw,3rem);
+  }
+  .diffHead h2{margin:0; max-width:780px; font-size:clamp(2rem,4.2vw,3.2rem)}
+  .diffHead .section-lead{margin:0; max-width:none; padding-bottom:.2rem}
+  .diffGrad{
+    background:linear-gradient(120deg,#F4F0FF 4%,#B49BFF 38%,#7952DB 72%,#E7D9FF);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .diffGrid{display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:1rem}
+  .diffCard{
+    position:relative; display:flex; flex-direction:column; min-height:250px; overflow:hidden;
+    padding:clamp(1.35rem,2.3vw,1.9rem); border-radius:22px;
+    background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.018) 48%,rgba(121,82,219,.07));
+    border:1px solid rgba(180,155,255,.13);
+    box-shadow:inset -1px 1px 0 rgba(255,255,255,.09), 0 24px 54px -34px rgba(0,0,0,.92);
+    -webkit-backdrop-filter:blur(18px) saturate(1.25); backdrop-filter:blur(18px) saturate(1.25);
+    transition:transform .4s cubic-bezier(.2,.8,.2,1), border-color .4s ease, box-shadow .4s ease;
+  }
+  .diffCard::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(75% 65% at 88% 0%,rgba(180,155,255,.14),transparent 62%);
+    opacity:.7; transition:opacity .4s ease;
+  }
+  .diffCard::after{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow:inset -2px 2px 4px rgba(255,255,255,.05);
+  }
+  .diffCard:hover{
+    transform:translateY(-6px); border-color:rgba(180,155,255,.4);
+    box-shadow:inset -1px 1px 0 rgba(255,255,255,.13), 0 32px 60px -30px rgba(0,0,0,.95);
+  }
+  .diffCard:hover::before{opacity:1}
+  .diffCard > *{position:relative; z-index:1}
+  .diffCard.s7{grid-column:span 7}
+  .diffCard.s5{grid-column:span 5}
+  .diffCard.s4{grid-column:span 4}
+  .diffCard.s12{grid-column:span 12}
+  .diffCard h3{margin:.9rem 0 .5rem; font-size:clamp(1.14rem,1.8vw,1.42rem); line-height:1.2; letter-spacing:-.02em}
+  .diffCard p{margin:0; color:var(--muted); font-size:.9rem; line-height:1.65; max-width:560px}
+  .diffIcon{
+    display:grid; place-items:center; width:42px; height:42px; border-radius:13px; flex:0 0 auto;
+    background:linear-gradient(135deg,rgba(139,98,240,.95),rgba(91,52,192,.9)); color:#fff;
+    box-shadow:0 12px 26px -12px rgba(121,82,219,.95), inset 0 1px 0 rgba(255,255,255,.28);
+    transition:transform .35s ease;
+  }
+  .diffIcon svg{width:20px; height:20px}
+  .diffCard:hover .diffIcon{transform:translateY(-2px) rotate(-4deg)}
+  .diffVisual{margin-top:auto; padding-top:1.35rem}
+  .platformRow{display:flex; flex-wrap:wrap; gap:.55rem}
+  .platform{
+    flex:1 1 0; min-width:88px; display:flex; align-items:center; gap:.5rem;
+    padding:.62rem .7rem; border-radius:11px; background:rgba(8,5,15,.42);
+    border:1px solid rgba(180,155,255,.14); color:#D8C9FF; font-size:.72rem; font-weight:700;
+  }
+  .platform svg{width:17px; height:17px; flex:0 0 auto; color:var(--p2)}
+  .techChips{display:flex; flex-wrap:wrap; gap:.45rem}
+  .techChip{
+    display:inline-flex; align-items:center; gap:.35rem; padding:.46rem .62rem; border-radius:999px;
+    background:rgba(8,5,15,.42); border:1px solid rgba(180,155,255,.16);
+    color:#D8C9FF; font-size:.68rem; font-weight:700;
+  }
+  .techChip svg{width:13px; height:13px; color:var(--p2)}
+  .diffChart{
+    position:relative; height:112px; overflow:hidden; border-radius:14px;
+    background:linear-gradient(180deg,rgba(8,5,15,.55),rgba(8,5,15,.22));
+    border:1px solid rgba(180,155,255,.12);
+  }
+  .diffChart::before{
+    content:""; position:absolute; inset:0; opacity:.4;
+    background-image:linear-gradient(rgba(180,155,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(180,155,255,.12) 1px,transparent 1px);
+    background-size:26px 26px;
+    -webkit-mask-image:radial-gradient(80% 90% at 50% 50%,#000,transparent 100%);
+    mask-image:radial-gradient(80% 90% at 50% 50%,#000,transparent 100%);
+  }
+  .diffChart svg{position:relative; display:block; width:100%; height:100%}
+  .diffChart .dot{fill:#B49BFF; filter:drop-shadow(0 0 5px rgba(180,155,255,.8)); animation:dotGlow 3.2s ease-in-out infinite}
+  .diffChart .dot:nth-of-type(2n){animation-delay:.6s; fill:#7952DB}
+  @keyframes dotGlow{0%,100%{opacity:.55}50%{opacity:1}}
+  .statusStack{display:grid; gap:.5rem}
+  .statusRow{
+    display:flex; align-items:center; gap:.55rem; padding:.56rem .66rem; border-radius:11px;
+    background:rgba(8,5,15,.42); border:1px solid var(--line); font-size:.72rem; color:#E9E3F8;
+  }
+  .statusRow b{margin-left:auto; font-size:.66rem; font-weight:700; color:#CBB9FF}
+  .statusDot{width:8px; height:8px; border-radius:50%; flex:0 0 auto; background:#4ADE80; box-shadow:0 0 0 3px rgba(74,222,128,.12)}
+  .statusDot.warn{background:#FBBF24; box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+  .uiGrid{display:grid; grid-template-columns:repeat(2,1fr); gap:.48rem}
+  .uiChip{
+    display:flex; align-items:center; gap:.45rem; padding:.5rem .55rem; border-radius:10px;
+    background:rgba(8,5,15,.42); border:1px solid var(--line); font-size:.68rem; font-weight:650; color:#E9E3F8;
+  }
+  .uiChip i{width:17px; height:17px; border-radius:5px; border:1px solid rgba(255,255,255,.18); flex:0 0 auto}
+  .uiChip .uiLight{background:#EDEEF2}
+  .uiChip .uiDark{background:#08050F}
+  .uiChip .uiGlass{background:linear-gradient(135deg,rgba(180,155,255,.8),rgba(121,82,219,.22)); box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .uiChip .uiFlat{background:linear-gradient(135deg,#7952DB,#B49BFF)}
+  .approvalCard{
+    display:flex; align-items:center; gap:.55rem; padding:.62rem; border-radius:11px;
+    background:rgba(8,5,15,.42); border:1px solid var(--line);
+  }
+  .miniAvatar{
+    display:grid; place-items:center; width:30px; height:30px; border-radius:50%; flex:0 0 auto;
+    background:linear-gradient(135deg,#7952DB,#B49BFF); color:#fff; font-size:.7rem; font-weight:800;
+  }
+  .approvalText b{display:block; font-size:.72rem; line-height:1.25}
+  .approvalText small{display:block; font-size:.62rem; color:var(--muted); margin-top:.1rem}
+  .approvePill{
+    margin-left:auto; padding:.28rem .52rem; border-radius:999px;
+    background:rgba(121,82,219,.2); border:1px solid rgba(180,155,255,.28);
+    color:#D8C9FF; font-size:.62rem; font-weight:750;
+  }
+  .alertStack{display:grid; gap:.48rem}
+  .alertRow{
+    display:flex; align-items:center; gap:.55rem; padding:.55rem .62rem; border-radius:11px;
+    background:rgba(8,5,15,.42); border:1px solid var(--line);
+  }
+  .alertRow b{display:block; font-size:.7rem; line-height:1.2}
+  .alertRow small{display:block; margin-top:.1rem; font-size:.6rem; color:var(--muted)}
+  .alertPulse{
+    width:8px; height:8px; border-radius:50%; flex:0 0 auto;
+    background:#B49BFF; box-shadow:0 0 0 4px rgba(180,155,255,.1); animation:alertPulse 2.4s ease-in-out infinite;
+  }
+  .alertPulse.feedback{background:#38BDF8; box-shadow:0 0 0 4px rgba(56,189,248,.1); animation-delay:.7s}
+  @keyframes alertPulse{0%,100%{transform:scale(.85); opacity:.6}50%{transform:scale(1.15); opacity:1}}
+  .diffPrivate{
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);
+    gap:clamp(1.5rem,4vw,3rem); align-items:center; min-height:0;
+  }
+  .diffPrivate .diffIcon{background:linear-gradient(135deg,rgba(56,189,248,.9),rgba(121,82,219,.95))}
+  .privateVisual{
+    display:grid; gap:.45rem; padding:.8rem; border-radius:15px;
+    background:linear-gradient(155deg,rgba(8,5,15,.62),rgba(121,82,219,.12));
+    border:1px solid rgba(180,155,255,.16);
+  }
+  .pvHead{display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.1rem .15rem .4rem; font-size:.74rem; font-weight:750}
+  .pvHead i{
+    font-style:normal; padding:.22rem .45rem; border-radius:999px; font-size:.58rem; letter-spacing:.06em;
+    background:rgba(74,222,128,.12); border:1px solid rgba(74,222,128,.28); color:#86EFAC;
+  }
+  .pvRow{display:flex; align-items:center; justify-content:space-between; padding:.42rem .5rem; border-radius:8px; background:rgba(8,5,15,.35); font-size:.66rem; color:var(--muted)}
+  .pvRow b{color:#E9E3F8; font-weight:700}
+  .diffGrid .reveal:nth-child(2){transition-delay:.06s}
+  .diffGrid .reveal:nth-child(3){transition-delay:.12s}
+  .diffGrid .reveal:nth-child(4){transition-delay:.18s}
+  .diffGrid .reveal:nth-child(5){transition-delay:.24s}
+  .diffGrid .reveal:nth-child(6){transition-delay:.3s}
+  .diffGrid .reveal:nth-child(7){transition-delay:.36s}
+  .diffGrid .reveal:nth-child(8){transition-delay:.42s}
+  @media (max-width:880px){
+    .diffHead{grid-template-columns:1fr}
+    .diffTypeLine{align-items:flex-start; padding:.78rem .82rem}
+    .diffGrid{grid-template-columns:1fr}
+    .diffCard.s7,.diffCard.s5,.diffCard.s4,.diffCard.s12{grid-column:auto}
+    .diffCard{min-height:0}
+    .diffPrivate{grid-template-columns:1fr}
+  }
+
+  /* ---------- real feedback carousel ---------- */
+  .reviews{max-width:1180px; margin:0 auto; padding:clamp(1rem,4vw,2.2rem)}
+  .reviewsPanel{
+    position:relative; display:grid; grid-template-columns:minmax(250px,.82fr) minmax(0,1.18fr);
+    gap:clamp(1.6rem,4vw,3.5rem); align-items:center; overflow:hidden;
+    padding:clamp(2rem,4vw,3.4rem); border-radius:32px;
+    background:#EDEEF2; color:#15131C;
+    box-shadow:0 44px 90px -52px rgba(0,0,0,.92), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .reviewsPanel::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:radial-gradient(circle, rgba(21,19,28,.09) .8px, transparent 1px);
+    background-size:16px 16px;
+    -webkit-mask-image:linear-gradient(90deg,#000,transparent 72%);
+    mask-image:linear-gradient(90deg,#000,transparent 72%);
+  }
+  .reviewsPanel > *{position:relative; z-index:1}
+  .reviewsAside{align-self:center; min-width:0}
+  .reviewsAside .kicker{color:#5B34C0; margin-bottom:.7rem}
+  .reviewsAside h2{
+    margin:0 0 .9rem; max-width:10ch; color:#15131C;
+    font-size:clamp(2rem,4.2vw,3.4rem); line-height:1.04; letter-spacing:-.045em;
+  }
+  .reviewsAside p{margin:0; max-width:330px; color:#5F5A6E; font-size:.94rem; line-height:1.65}
+  .reviewsControls{display:flex; align-items:center; gap:.55rem; margin-top:1.8rem}
+  .reviewArrow{
+    width:46px; height:46px; display:grid; place-items:center; border-radius:50%;
+    background:#fff; border:1px solid rgba(21,19,28,.16); color:#15131C; cursor:pointer;
+    box-shadow:0 8px 18px -10px rgba(21,19,28,.28);
+    transition:background-color .25s ease, color .25s ease, border-color .25s ease, transform .25s ease, opacity .25s ease;
+  }
+  .reviewArrow:hover{background:#15131C; border-color:#15131C; color:#fff; transform:translateY(-2px)}
+  .reviewArrow:disabled{opacity:.32; cursor:not-allowed; transform:none}
+  .reviewArrow svg{width:18px; height:18px}
+  .reviewCount{
+    margin-left:.25rem; color:#5F5A6E; font-size:.72rem; font-weight:800;
+    letter-spacing:.12em; font-variant-numeric:tabular-nums;
+  }
+  .reviewCount b{color:#5B34C0}
+  .reviewProgress{height:3px; margin-top:1rem; border-radius:3px; overflow:hidden; background:rgba(21,19,28,.12)}
+  .reviewProgress i{
+    display:block; height:100%; width:0; border-radius:inherit;
+    background:linear-gradient(90deg,#7952DB,#B49BFF);
+    transition:width .3s ease;
+  }
+  .reviewsViewport{
+    min-width:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
+    padding:1.2rem .2rem 1.6rem; margin:-1.2rem -.2rem -1.6rem;
+    scrollbar-width:none; -ms-overflow-style:none;
+    overscroll-behavior-x:contain;
+  }
+  .reviewsViewport::-webkit-scrollbar{display:none}
+  .reviewsTrack{display:flex; gap:1rem; width:max-content}
+  .reviewSpacer{flex:0 0 auto; align-self:stretch; pointer-events:none}
+  .reviewCard{
+    flex:0 0 clamp(280px,31vw,360px); scroll-snap-align:start;
+    filter:drop-shadow(0 18px 26px rgba(21,19,28,.12));
+    transition:transform .35s ease, filter .35s ease;
+  }
+  .reviewCard:hover{transform:translateY(-4px); filter:drop-shadow(0 24px 34px rgba(21,19,28,.17))}
+  .reviewCardInner{
+    min-height:360px; display:flex; flex-direction:column;
+    padding:2.45rem 1.55rem 1.45rem; background:#fff; color:#15131C;
+    clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);
+    border:1px solid rgba(21,19,28,.045);
+  }
+  .reviewTop{display:flex; align-items:flex-start; justify-content:space-between; gap:1rem}
+  .reviewMark{
+    display:block; margin-top:-.25rem; color:#7952DB; font-family:Georgia,"Times New Roman",serif;
+    font-size:3.6rem; font-weight:700; line-height:.7;
+  }
+  .reviewStars{color:#7952DB; font-size:.8rem; letter-spacing:.12em; line-height:1; padding-top:.2rem}
+  .reviewStars .is-off{opacity:.22}
+  .reviewWhen{color:#6B6478; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding-top:.3rem; white-space:nowrap}
+  .reviewStatus .reviewCardInner{justify-content:center}
+  .reviewStatus p{margin:.4rem 0 0; color:#5F5A6E}
+  .reviewCard p{margin:1rem 0 1.6rem; color:#383344; font-size:.9rem; line-height:1.65}
+  .reviewPerson{
+    display:flex; align-items:center; gap:.7rem; margin-top:auto; padding-top:1rem;
+    border-top:1px solid rgba(21,19,28,.08);
+  }
+  .reviewAvatar{
+    display:grid; place-items:center; width:36px; height:36px; flex:0 0 auto; border-radius:50%;
+    background:linear-gradient(135deg,#7952DB,#B49BFF); color:#fff; font-size:.7rem; font-weight:800;
+    box-shadow:0 8px 16px -10px rgba(121,82,219,.8);
+  }
+  .reviewPerson b{display:block; color:#15131C; font-size:.78rem; line-height:1.25}
+  .reviewPerson small{display:block; margin-top:.1rem; color:#6B6478; font-size:.66rem; line-height:1.35}
+  @media (max-width:980px){
+    .reviewsPanel{grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr); gap:1.4rem}
+    .reviewsAside h2{font-size:clamp(1.8rem,4vw,2.6rem)}
+    .reviewCard{flex-basis:clamp(260px,42vw,330px)}
+  }
+  @media (max-width:760px){
+    .reviews{padding:clamp(.7rem,3vw,1.2rem)}
+    .reviewsPanel{grid-template-columns:1fr; padding:1.4rem; border-radius:24px}
+    .reviewsAside h2{max-width:14ch}
+    .reviewsAside p{max-width:none}
+    .reviewsControls{margin-top:1.2rem}
+    .reviewCard{flex-basis:min(82vw,340px)}
+    .reviewCardInner{min-height:330px}
+  }
 
   /* footer */
   footer{max-width:1120px; margin:0 auto; padding:2rem clamp(1.1rem,4vw,2.2rem) 3.5rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem}
@@ -1246,9 +1570,10 @@
       </a>
       <nav class="headerNav" aria-label="Section navigation">
         <ul class="headerList">
-          <li><a href="#trust"><span class="headerLabel">Features</span></a></li>
+          <li><a href="#trust"><span class="headerLabel">Recommended</span></a></li>
           <li><a href="#how"><span class="headerLabel">How it works</span></a></li>
           <li><a href="#hscroll"><span class="headerLabel">Walkthrough</span></a></li>
+          <li><a href="#difference"><span class="headerLabel">Why us</span></a></li>
         </ul>
         <a class="headerCta" href="#start" data-get-started>Get started</a>
       </nav>
@@ -1261,6 +1586,7 @@
         <li><a href="#trust">Features</a></li>
         <li><a href="#how">How it works</a></li>
         <li><a href="#hscroll">Walkthrough</a></li>
+        <li><a href="#difference">Why us</a></li>
         <li><a href="#start">Get started</a></li>
       </ul>
       <a class="headerMobileCta" href="#start" data-get-started>Get started</a>
@@ -1278,20 +1604,20 @@
         <div class="headlineStage">
           <h1 class="heroTitle" id="heroTitle" aria-label="Ring it up. Print it out. Know your shop.">
             <span class="w">Ring it up.</span> <span class="w">Print it out.</span><br>
-            <span class="w grad">Know your shop.</span>
+            <span class="w grad">Clear shop insights.</span>
           </h1>
           <p class="heroEcho" id="heroEcho" aria-hidden="true">Every sale.<br>Every receipt.<br><span>Accountable by default.</span></p>
         </div>
-        <p class="lead">One app for the counter, the shelf and the books &mdash; ring up a sale, hand over the receipt and read today&rsquo;s numbers before the customer leaves.</p>
-        <div class="posPrompt" aria-hidden="true">
+        <p class="lead">One app for the counter, inventory, and the books- ring up a sale, hand over the receipt and read current&rsquo;s numbers before the customer leaves.</p>
+        <div class="posPrompt ppGame" id="ppGame" role="button" tabindex="0" title="Go on, give it a click">
           <div class="posPromptHead"><span class="posPromptMark"></span><b>smartpos.</b><span>Now</span></div>
-          <p class="posPromptLabel">Current counter</p>
+          <p class="posPromptLabel" id="ppCounter">Current counter</p>
           <div class="posPromptRow"><span>Receipt #1042</span><b>Printed</b></div>
           <div class="posPromptCompose"><span>Charge 9,500 MMK</span><span class="posPromptSend">&#8599;</span></div>
         </div>
         <div class="actions">
           <a class="btn primary" href="#start" data-get-started>
-            Get started
+            Try it free
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <button class="btn ghost" id="demoBtn" type="button">
@@ -1343,10 +1669,10 @@
       <div class="reveal">
         <p class="kicker">THE FOUNDATION</p>
         <h2 class="landingHeading" aria-label="The app that keeps every sale accountable at counter speed.">The app that keeps every sale<br><span class="landingAccent">accountable</span> at counter speed.</h2>
-        <p class="landingCopy">Verifies in real time so every payment comes with a receipt, and every receipt matches the stock on the shelf.</p>
+        <p class="landingCopy">Verifies in real time so every payment comes with a receipt, and every receipt matches the stock on the inventory.</p>
       </div>
       <div class="landingVisual reveal">
-        <div class="landingCard">
+        <div class="landingCard ppGame" id="ppGame2" role="button" tabindex="0" title="This receipt has seen things">
           <div class="landingCardStage">
             <img src="assets/receipt.png" alt="Receipt printed from the POS app">
             <span class="landingBadge"><b>MMK 24,860</b>today, verified</span>
@@ -1367,11 +1693,12 @@
     <a class="railLink is-on" href="#trust"><span>Features</span></a>
     <a class="railLink" href="#liveStore"><span>Live sales</span></a>
     <a class="railLink" href="#live"><span>Live numbers</span></a>
-    <a class="railLink" href="#scrolly"><span>Why it&rsquo;s fast</span></a>
+    <a class="railLink" href="#scrolly"><span>Why it&rsquo;s useful</span></a>
     <a class="railLink" href="#how"><span>How it works</span></a>
     <a class="railLink" href="#features"><span>Everyday tools</span></a>
     <a class="railLink" href="#hscroll"><span>Walkthrough</span></a>
-    <a class="railLink" href="#result"><span>Built for shops</span></a>
+    <a class="railLink" href="#difference"><span>Why smartpos</span></a>
+    <a class="railLink" href="#reviews"><span>Feedback</span></a>
     <a class="railLink" href="#start"><span>Get started</span></a>
   </aside>
 
@@ -1380,25 +1707,25 @@
     <div class="reveal">
       <p class="kicker">LIVE, VERIFIABLE SALES</p>
       <h2>Live, verifiable sales for your shop.</h2>
-      <p class="section-lead">We are building the everyday foundation for trustworthy sales &mdash; real-time, high-integrity counter work with cloud-like speed.</p>
+      <p class="section-lead">We are building the everyday foundation for trustworthy sales- real-time, accurate data, high-integrity counter work with faster speed.</p>
     </div>
     <div class="liveGrid reveal">
       <article class="liveCard"><span class="liveNum">01</span><h3>Real-time sync</h3><p>Totals change the moment a sale closes, not at the end of the day.</p></article>
-      <article class="liveCard"><span class="liveNum">02</span><h3>A receipt for every payment</h3><p>Each 80mm slip proves exactly what the customer was charged.</p></article>
-      <article class="liveCard"><span class="liveNum">03</span><h3>Stock that follows the sale</h3><p>The shelf updates with the basket, so the next count is already right.</p></article>
-      <article class="liveCard"><span class="liveNum">04</span><h3>One source of truth</h3><p>Counter, receipt and books stay in agreement, sale after sale.</p></article>
-    </div>
+      <article class="liveCard"><span class="liveNum">02</span><h3>A receipt for every payment</h3><p>Each 80mm slip proves exactly what the customer was charged and which stock was gone.</p></article>
+      <article class="liveCard"><span class="liveNum">03</span><h3>Stock that follows the sale</h3><p>The inventory updates with the basket, so the next count is already right.</p></article>
+      <article class="liveCard"><span class="liveNum">04</span><h3>One source of truth</h3><p>Counter, receipt and books stay in agreement, sale after sale and recorded in app.</p></article>
+    </div> 
   </section>
 
   <section class="section" id="live">
     <div class="reveal">
-      <p class="kicker">Estimate at the shop</p>
-      <h2>Numbers that move as fast as you do.</h2>
+      <p class="kicker">Our Estimate Reach on trust</p>
+      <h2>Numbers that move grow every day.</h2>
     </div>
     <div class="stats reveal" id="stats">
-      <div class="stat"><b data-target="1284">0</b><span>Sale transactions</span></div>
-      <div class="stat"><b data-target="3940">0</b><span>Total shops</span></div>
-      <div class="stat"><b data-target="5893">0</b><span>Total users</span></div>
+      <div class="stat"><b data-target="4500" data-suffix="+">0</b><span>Sale transactions</span></div>
+      <div class="stat"><b data-target="350" data-suffix="+">0</b><span>Total shops</span></div>
+      <div class="stat"><b data-target="2500" data-suffix="+">0</b><span>Total users</span></div>
       <div class="stat"><b data-target="99.9" data-dec="1" data-suffix="%">0</b><span>Uptime</span></div>
     </div>
   </section>
@@ -1406,11 +1733,11 @@
   <!-- Scroll-scrubbed paragraph: words light up while the section is pinned. -->
   <section class="scrolly" id="scrolly">
     <div class="scrolly-inner">
-      <p class="kicker">WHY IT FEELS FAST</p>
+      <p class="kicker">WHY YOU SHOULD USE OUR APP</p>
       <blockquote class="scrolly-text" id="scrollyText">
-        Every tap is answered instantly. Every sale updates the shelf. Every receipt prints before the customer looks up.
+        Run sales, track inventory, and manage your shop from one simple app. Spend less time on busywork and more time serving customers.
       </blockquote>
-      <p class="scrolly-sub" id="scrollySub">Because the app does the waiting, not you.</p>
+      <p class="scrolly-sub" id="scrollySub">Built to make everyday store operations easier for you.</p>
       <div class="flowRail" aria-hidden="true">
         <span class="flowTrack"><i id="flowFill"></i></span>
         <span class="flowSteps"><b>01</b><b>02</b><b>03</b></span>
@@ -1423,44 +1750,62 @@
     <div class="howPin">
       <header class="howHead">
         <p class="kicker">HOW IT WORKS</p>
-        <h2>From tap to truth in three moves.</h2>
-        <p class="section-lead">One quiet flow behind the counter. No double entry, no guessing.</p>
+        <h2>From tap to truth in a few moves.</h2>
+        <p class="section-lead">One quiet flow behind the app. No double entry, no guessing and no wrong data.</p>
       </header>
       <div class="howBody">
         <div class="howVisual" id="howVisual">
           <span class="howHalo" aria-hidden="true"></span>
-          <img class="howShot is-active" data-step="0" src="assets/checkout.png" alt="Checkout screen">
-          <img class="howShot" data-step="1" src="assets/receipt.png" alt="Printed receipt screen">
-          <img class="howShot" data-step="2" src="assets/insight.png" alt="Sales insight screen">
-          <div class="howFloat howFloat--sale is-focus" data-float="0" aria-hidden="true"><span>Live sale</span><b>MMK 24,860</b></div>
-          <div class="howFloat howFloat--receipt" data-float="1" aria-hidden="true"><span>Receipt #1042</span><b>Printed</b><div class="howLines"><i></i><i></i><i></i></div></div>
-          <div class="howFloat howFloat--stock" data-float="2" aria-hidden="true"><span>Low stock</span><b>7 items</b><div class="howLines"><i></i><i></i><i></i></div></div>
+          <img class="howShot is-active" data-step="0" src="assets/register.png" alt="Register screen">
+          <img class="howShot" data-step="1" src="assets/createyourdata.png" alt="Create your data screen">
+          <img class="howShot" data-step="2" src="assets/checkout.png" alt="Checkout screen">
+          <img class="howShot" data-step="3" src="assets/receipt.png" alt="Printed receipt screen">
+          <img class="howShot" data-step="4" src="assets/insight.png" alt="Sales insight screen">
+          <div class="howFloat howFloat--register is-focus" data-float="0" aria-hidden="true"><span>Account</span><b>Ready to go</b></div>
+          <div class="howFloat howFloat--data" data-float="1" aria-hidden="true"><span>Your catalog</span><b>Set up fast</b><div class="howLines"><i></i><i></i><i></i></div></div>
+          <div class="howFloat howFloat--sale" data-float="2" aria-hidden="true"><span>Live sale</span><b>MMK 24,860</b></div>
+          <div class="howFloat howFloat--receipt" data-float="3" aria-hidden="true"><span>Receipt #1042</span><b>Printed</b><div class="howLines"><i></i><i></i><i></i></div></div>
+          <div class="howFloat howFloat--stock" data-float="4" aria-hidden="true"><span>Low stock</span><b>7 items</b><div class="howLines"><i></i><i></i><i></i></div></div>
         </div>
         <div class="howPanel">
           <div class="howStepViews" id="howStepViews">
             <article class="howStepView is-active" data-step="0">
-              <span class="howStepNum">01 / 03</span>
+              <span class="howStepNum">01 / 05</span>
+              <h3>Register</h3>
+              <p>Create your account and get your shop ready in just a few taps.</p>
+              <span class="howStepTag">Get started</span>
+            </article>
+            <article class="howStepView" data-step="1">
+              <span class="howStepNum">02 / 05</span>
+              <h3>Create your data</h3>
+              <p>Add your products, categories, and shop details so everything is ready to sell.</p>
+              <span class="howStepTag">Your setup</span>
+            </article>
+            <article class="howStepView" data-step="2">
+              <span class="howStepNum">03 / 05</span>
               <h3>Ring it up</h3>
               <p>Pick the item, take the payment, close the sale. The cart becomes a sale in one move.</p>
               <span class="howStepTag">Checkout screen</span>
             </article>
-            <article class="howStepView" data-step="1">
-              <span class="howStepNum">02 / 03</span>
+            <article class="howStepView" data-step="3">
+              <span class="howStepNum">04 / 05</span>
               <h3>Print it out</h3>
               <p>An 80mm receipt lands in the customer&rsquo;s hand before they ask for it.</p>
               <span class="howStepTag">Receipt #1042</span>
             </article>
-            <article class="howStepView" data-step="2">
-              <span class="howStepNum">03 / 03</span>
+            <article class="howStepView" data-step="4">
+              <span class="howStepNum">05 / 05</span>
               <h3>Read it back</h3>
               <p>Stock and totals update before the next customer, so the numbers stay honest.</p>
               <span class="howStepTag">Daily insight</span>
             </article>
           </div>
           <div class="howRail" id="howRail" aria-hidden="true">
-            <div class="howRailItem is-active" data-step="0"><span class="howDot"></span><span class="howRailName">Ring it up</span><span class="howRailNum">01</span></div>
-            <div class="howRailItem" data-step="1"><span class="howDot"></span><span class="howRailName">Print it out</span><span class="howRailNum">02</span></div>
-            <div class="howRailItem" data-step="2"><span class="howDot"></span><span class="howRailName">Read it back</span><span class="howRailNum">03</span></div>
+            <div class="howRailItem is-active" data-step="0"><span class="howDot"></span><span class="howRailName">Register</span><span class="howRailNum">01</span></div>
+            <div class="howRailItem" data-step="1"><span class="howDot"></span><span class="howRailName">Create your data</span><span class="howRailNum">02</span></div>
+            <div class="howRailItem" data-step="2"><span class="howDot"></span><span class="howRailName">Ring it up</span><span class="howRailNum">03</span></div>
+            <div class="howRailItem" data-step="3"><span class="howDot"></span><span class="howRailName">Print it out</span><span class="howRailNum">04</span></div>
+            <div class="howRailItem" data-step="4"><span class="howDot"></span><span class="howRailName">Read it back</span><span class="howRailNum">05</span></div>
           </div>
         </div>
       </div>
@@ -1482,7 +1827,7 @@
       <article class="card reveal" style="transition-delay:.1s">
         <div class="cardImg"><img src="assets/inventory.png" alt="Inventory"></div>
         <h3>Stock, always in sync</h3>
-        <p>Know what&rsquo;s on your shelves, with inventory that updates in real time.</p>
+        <p>Know what&rsquo;s on your Inventories, with inventory that updates in real time.</p>
       </article>
       <article class="card reveal" style="transition-delay:.2s">
         <div class="cardImg"><img src="assets/insight.png" alt="Insights"></div>
@@ -1498,7 +1843,7 @@
 
     <div class="tech reveal">
       <div><b>Print the receipt</b>An 80mm slip in the customer&rsquo;s hand in one tap.</div>
-      <div><b>Check the shelf</b>Stock moves with every sale, so nobody counts by hand.</div>
+      <div><b>Check the inventory</b>Stock moves with every sale, so nobody counts by hand.</div>
       <div><b>Keep selling offline</b>The queue keeps moving and the books catch up later.</div>
       <div><b>See your monthly sales</b>Numbers, trends and best sellers in one view, so you know what sells.</div>
     </div>
@@ -1548,7 +1893,7 @@
             <span class="hvTag">7 LOW</span>
           </div>
           <div class="hBody">
-            <h3>Shelves that count themselves.</h3>
+            <h3>Inventories that count themselves.</h3>
             <p>Every sale moves the stock. Every delivery adds to it. You see the truth without touching a clipboard.</p>
           </div>
           <span class="ghost">02</span>
@@ -1561,7 +1906,7 @@
           </div>
           <div class="hBody">
             <h3>Printed before they look up.</h3>
-            <p>80mm thermal receipts, sent the moment the sale closes &mdash; no extra taps and no waiting at the counter.</p>
+            <p>80mm thermal receipts, sent the moment the sale closes- no extra taps and no waiting at the counter.</p>
           </div>
           <span class="ghost">03</span>
         </article>
@@ -1606,11 +1951,18 @@
     </div>
   </section>
 
-  <section class="section typedSection" id="result">
-    <div class="reveal">
-      <p class="kicker">BUILT FOR REAL SHOPS</p>
-      <h2>smartpos. lets you</h2>
-      <p class="typeLine"><span id="typed"></span><span class="penHand" aria-hidden="true">
+  <section class="section difference" id="difference">
+    <div class="diffHead reveal">
+      <div>
+        <p class="kicker">GET STARTED WITH A DIFFERENT SHOP</p>
+        <h2>Different by design.<br><span class="diffGrad">Seamless in every sale.</span></h2>
+      </div>
+      <p class="section-lead">Your shop should not feel split across devices, payment methods or people. smartpos keeps every screen, sale and teammate in one calm, connected flow.</p>
+    </div>
+
+    <div class="diffTypeLine reveal">
+      <span class="diffTypeLabel">BUILT FOR REAL SHOPS</span>
+      <span class="diffTypeText">smartpos. lets you <span id="typed"></span><span class="penHand" aria-hidden="true">
         <svg viewBox="0 0 40 40" width="44" height="44">
           <g transform="translate(2,2)">
             <!-- hand -->
@@ -1621,7 +1973,153 @@
             <polygon points="14,24 17,24 15.5,28" fill="#5B34C0" transform="rotate(-25 15.5 17)"/>
           </g>
         </svg>
-      </span></p>
+      </span></span>
+    </div>
+
+    <div class="diffGrid">
+      <article class="diffCard s7 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="9.5" rx="2"/><path d="M9 20h5M11.5 17v3"/><rect x="17" y="8" width="4.5" height="12" rx="1.6"/><path d="M19.25 17.4h.01"/></svg>
+        </span>
+        <h3>Everywhere you sell</h3>
+        <p>Run smartpos on the telegram, web, mobile or tablet. One live shop follows you from the counter to the back office, with the same data on every screen.</p>
+        <div class="diffVisual platformRow">
+          <span class="platform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg>Web</span>
+          <span class="platform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 5h3M11.5 18.5h1"/></svg>Mobile</span>
+          <span class="platform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 10.5h6"/></svg>Tablet</span>
+        </div>
+      </article>
+
+      <article class="diffCard s5 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v5M4.5 5.5h5M17 16v5M14.5 18.5h5"/><path d="M9 8.5 5.5 12a3.5 3.5 0 0 0 5 5L14 13.5"/><path d="m15.5 13 3.5-3.5a3.5 3.5 0 0 0-5-5L10.5 8"/></svg>
+        </span>
+        <h3>Checkout, any way you connect</h3>
+        <p>Pair the hardware that fits your counter. Bluetooth, Wi-Fi or USB, smartpos keeps the printer and payment flow moving.</p>
+        <div class="diffVisual techChips">
+          <span class="techChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5-1-2 4-3-7-4-2 4-4Z"/></svg>Bluetooth</span>
+          <span class="techChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10.5 10.5 0 0 1 13 0M8.5 15.5a6 6 0 0 1 7 0M12 19h.01"/></svg>Wi-Fi</span>
+          <span class="techChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M9 6l3-3 3 3"/><rect x="6" y="11" width="12" height="6" rx="2"/><path d="M10 21h4"/></svg>USB</span>
+        </div>
+      </article>
+
+      <article class="diffCard s7 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h17"/><circle cx="9" cy="14" r="1.7"/><circle cx="14" cy="9" r="1.7"/><circle cx="19" cy="15" r="1.7"/><circle cx="15" cy="17" r="1.7"/><path d="m9 14 5-5M14 9l5 6M9 14l6 3"/></svg>
+        </span>
+        <h3>Analysis that sees the whole picture</h3>
+        <p>Cost of goods, operating fees and margin in one advanced view. Scatter plots surface what sells, what quietly costs you, and where to act next.</p>
+        <div class="diffVisual">
+          <div class="diffChart" aria-hidden="true">
+            <svg viewBox="0 0 400 112" preserveAspectRatio="xMidYMid slice">
+              <path d="M24 90H386M24 62H386M24 34H386M24 6H386" stroke="rgba(180,155,255,.16)" stroke-width="1"/>
+              <path d="M24 6V90M120 6V90M216 6V90M312 6V90M386 6V90" stroke="rgba(180,155,255,.08)" stroke-width="1"/>
+              <circle class="dot" cx="76" cy="72" r="4"/>
+              <circle class="dot" cx="120" cy="58" r="3.2"/>
+              <circle class="dot" cx="158" cy="66" r="4.6"/>
+              <circle class="dot" cx="198" cy="42" r="3.4"/>
+              <circle class="dot" cx="244" cy="52" r="4.2"/>
+              <circle class="dot" cx="282" cy="28" r="3.6"/>
+              <circle class="dot" cx="326" cy="37" r="4.8"/>
+              <circle class="dot" cx="358" cy="19" r="3.2"/>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <article class="diffCard s5 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4.2 4.2 0 0 0 .6-8.36A5.6 5.6 0 0 0 7.2 9.2 4.4 4.4 0 0 0 7 18Z"/><path d="M12 11v5M9.8 14l2.2 2.2L14.2 14"/></svg>
+        </span>
+        <h3>Cloud-saved. Offline-strong.</h3>
+        <p>Every sale is saved to the cloud, but the app never waits for a signal. Keep selling offline and smartpos syncs the queue when you reconnect.</p>
+        <div class="diffVisual statusStack">
+          <span class="statusRow"><i class="statusDot"></i>Cloud sync <b>All saved</b></span>
+          <span class="statusRow"><i class="statusDot warn"></i>Offline queue <b>3 sales waiting</b></span>
+        </div>
+      </article>
+
+      <article class="diffCard s4 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8.5" height="8.5" rx="2"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="2"/><path d="M12.5 7.25h4.25a2 2 0 0 1 2 2V12.5M11.5 16.75H7.25a2 2 0 0 1-2-2V11.5"/></svg>
+        </span>
+        <h3>The interface bends to you</h3>
+        <p>Light or dark. Glass depth or flat clarity. Flexible layouts keep every screen fast, readable and yours.</p>
+        <div class="diffVisual uiGrid">
+          <span class="uiChip"><i class="uiLight"></i>Light</span>
+          <span class="uiChip"><i class="uiDark"></i>Dark</span>
+          <span class="uiChip"><i class="uiGlass"></i>Glass</span>
+          <span class="uiChip"><i class="uiFlat"></i>Flat</span>
+        </div>
+      </article>
+
+      <article class="diffCard s4 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.2c0 4.3 2.9 7.8 7 9.8 4.1-2 7-5.5 7-9.8V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <h3>Owner-approved access</h3>
+        <p>Role-based permissions keep you in control. Every teammate waits for owner approval before they can touch a sale.</p>
+        <div class="diffVisual">
+          <div class="approvalCard">
+            <span class="miniAvatar">A</span>
+            <span class="approvalText"><b>New cashier</b><small>Waiting for owner</small></span>
+            <span class="approvePill">Approve</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="diffCard s4 reveal">
+        <span class="diffIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.5 7-2.5 9h17c0-2-2.5-2.5-2.5-9"/><path d="M10 21h4"/></svg>
+        </span>
+        <h3>Alerts before the problem</h3>
+        <p>Low stock and new feedback reach you the moment they happen, so you can refill, reply and recover without losing a day.</p>
+        <div class="diffVisual alertStack">
+          <div class="alertRow"><i class="alertPulse"></i><span><b>Low stock</b><small>7 items left</small></span></div>
+          <div class="alertRow"><i class="alertPulse feedback"></i><span><b>New feedback</b><small>4.5 stars from a customer</small></span></div>
+        </div>
+      </article>
+
+      <article class="diffCard s12 diffPrivate reveal">
+        <div>
+          <span class="diffIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v10H4z"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><path d="M9 15h6"/></svg>
+          </span>
+          <h3>Your own store. Never a shared shelf.</h3>
+          <p>Each user gets a private store with their own products, sales and customers. Nothing mixes with another user&rsquo;s shop records, even when the same device is shared.</p>
+        </div>
+        <div class="privateVisual" aria-hidden="true">
+          <div class="pvHead">My Store <i>PRIVATE</i></div>
+          <div class="pvRow">Products <b>128</b></div>
+          <div class="pvRow">Today&rsquo;s sales <b>MMK 24,860</b></div>
+          <div class="pvRow">Team members <b>3 approved</b></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="reviews" id="reviews">
+    <div class="reviewsPanel reveal">
+      <div class="reviewsAside">
+        <p class="kicker">REAL FEEDBACK</p>
+        <h2>Straight from the counter.</h2>
+        <p>The latest comments and suggestions sent from users who are using the smartpos platform.</p>
+        <div class="reviewsControls">
+          <button class="reviewArrow" type="button" data-review-prev aria-label="Previous review" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          </button>
+          <button class="reviewArrow" type="button" data-review-next aria-label="Next review" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <span class="reviewCount" aria-live="polite"><b id="reviewIndex">--</b> / <span id="reviewTotal">--</span></span>
+        </div>
+        <div class="reviewProgress" aria-hidden="true"><i id="reviewProgress"></i></div>
+      </div>
+
+      <div class="reviewsViewport" id="reviewViewport" aria-label="Customer reviews">
+        <div class="reviewsTrack" id="reviewTrack">
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1629,7 +2127,7 @@
     <div class="reveal">
       <p class="kicker">SMALL BUSINESS. BIG POSSIBILITIES.</p>
       <h2>Your business.<br>In your pocket.<br><span class="grad">Under control.</span></h2>
-      <p class="cta-lead">Manage, print sales, track inventory, and understand your business &mdash; all from one simple app.</p>
+      <p class="cta-lead">Manage, print sales, track inventory, and understand your business- all from one simple app.</p>
       <div class="actions">
         <a class="btn primary" href="#start" data-get-started id="startBtn">
           Get started
@@ -1853,6 +2351,269 @@
       }
     }
     setTimeout(tick, 600);
+  })();
+
+  /* ---------- 5c. Real feedback carousel ---------- */
+  (function reviewSlider() {
+    var viewport = document.getElementById('reviewViewport');
+    var track = document.getElementById('reviewTrack');
+    if (!viewport || !track) return;
+    var prev = document.querySelector('[data-review-prev]');
+    var next = document.querySelector('[data-review-next]');
+    var indexEl = document.getElementById('reviewIndex');
+    var totalEl = document.getElementById('reviewTotal');
+    var progressEl = document.getElementById('reviewProgress');
+    var panel = viewport.closest('.reviewsPanel') || viewport;
+    var SWITCH_MS = 5200;
+    var ticking = false;
+    var timer = null;
+    var settle = null;
+    var paused = false;
+    var visible = true;
+    var current = 0;
+    var programmaticUntil = 0;
+    // A trailing spacer lets the last card scroll all the way to the left edge,
+    // so every review has its own snap position and the counter can reach 10/10.
+    var spacer = document.createElement('div');
+    spacer.className = 'reviewSpacer';
+    track.appendChild(spacer);
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+    function initials(name) {
+      var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'SP';
+      var first = parts[0].charAt(0);
+      var second = parts.length > 1 ? parts[1].charAt(0) : '';
+      return (first + second).toUpperCase();
+    }
+    function stars(rating) {
+      var filled = Math.max(1, Math.min(5, Math.round(Number(rating) || 5)));
+      var out = '';
+      for (var i = 0; i < 5; i++) {
+        out += i < filled ? '\u2605' : '<span class="is-off">\u2605</span>';
+      }
+      return out;
+    }
+    function dateLabel(value) {
+      if (!value) return '';
+      var date = new Date(value);
+      if (isNaN(date.getTime())) return '';
+      try {
+        return date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+      } catch (error) {
+        return date.getFullYear ? String(date.getFullYear()) : '';
+      }
+    }
+    function cardMarkup(item) {
+      var name = item.name || item.userName || 'smartpos user';
+      var shop = item.shopName || item.shop_name || '';
+      var message = item.message || '';
+      var hasRating = item.rating !== undefined && item.rating !== null && item.rating !== '';
+      var topRight = hasRating
+        ? '<span class="reviewStars" aria-label="' + Number(item.rating) + ' out of 5">' + stars(item.rating) + '</span>'
+        : (dateLabel(item.createdAt) ? '<span class="reviewWhen">' + escapeHtml(dateLabel(item.createdAt)) + '</span>' : '');
+      return '<article class="reviewCard">' +
+        '<div class="reviewCardInner">' +
+          '<div class="reviewTop">' +
+            '<span class="reviewMark" aria-hidden="true">\u201C</span>' +
+            topRight +
+          '</div>' +
+          '<p>' + escapeHtml(message) + '</p>' +
+          '<div class="reviewPerson">' +
+            '<span class="reviewAvatar" aria-hidden="true">' + escapeHtml(initials(name)) + '</span>' +
+            '<span><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(shop) + '</small></span>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }
+    function statusMarkup(message) {
+      return '<article class="reviewCard reviewStatus">' +
+        '<div class="reviewCardInner">' +
+          '<div class="reviewTop"><span class="reviewMark" aria-hidden="true">\u201C</span></div>' +
+          '<p>' + escapeHtml(message) + '</p>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function cards() { return track.querySelectorAll('.reviewCard:not(.reviewStatus)'); }
+    function count() { return cards().length; }
+    function gap() {
+      var styles = window.getComputedStyle(track);
+      return parseFloat(styles.columnGap || styles.gap) || 0;
+    }
+    function step() {
+      var first = cards()[0];
+      return first ? first.getBoundingClientRect().width + gap() : 0;
+    }
+    function sizeSpacer() {
+      var first = cards()[0];
+      var width = first ? viewport.clientWidth - first.getBoundingClientRect().width - gap() : 0;
+      spacer.style.width = Math.max(0, width) + 'px';
+    }
+    function maxScroll() {
+      return Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    }
+    function atEnd() {
+      return viewport.scrollLeft >= maxScroll() - 2;
+    }
+    function activeIndex() {
+      var total = count();
+      if (!total) return 0;
+      if (atEnd()) return total - 1;
+      var stepPx = step();
+      if (!stepPx) return 0;
+      return Math.max(0, Math.min(total - 1, Math.round(viewport.scrollLeft / stepPx)));
+    }
+
+    function paint() {
+      var total = count();
+      if (!total) {
+        if (indexEl) indexEl.textContent = '--';
+        if (totalEl) totalEl.textContent = '--';
+        if (progressEl) progressEl.style.width = '0%';
+        if (prev) prev.disabled = true;
+        if (next) next.disabled = true;
+        return;
+      }
+      current = Math.max(0, Math.min(total - 1, current));
+      if (indexEl) indexEl.textContent = ('0' + (current + 1)).slice(-2);
+      if (totalEl) totalEl.textContent = total;
+      if (progressEl) progressEl.style.width = (((current + 1) / total) * 100).toFixed(2) + '%';
+      if (prev) prev.disabled = current <= 0;
+      if (next) next.disabled = current >= total - 1;
+    }
+    function syncFromScroll() {
+      // Smooth scrolling fires intermediate positions; the arrow/autoplay
+      // target already painted the right counter, so do not fight it.
+      if (Date.now() < programmaticUntil) return;
+      var index = activeIndex();
+      if (index !== current) {
+        current = index;
+        paint();
+      }
+    }
+    function queue() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        clearTimeout(settle);
+        settle = setTimeout(syncFromScroll, 120);
+      });
+    }
+
+    function goTo(index) {
+      var total = count();
+      if (!total) return;
+      current = Math.max(0, Math.min(total - 1, index));
+      programmaticUntil = Date.now() + 700;
+      paint();
+      viewport.scrollTo({
+        left: Math.min(maxScroll(), current * step()),
+        behavior: reduceMotion ? 'auto' : 'smooth'
+      });
+    }
+    function advance() {
+      if (paused || document.hidden || count() < 2) return;
+      goTo(current >= count() - 1 ? 0 : current + 1);
+    }
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+    function startAuto() {
+      stopAuto();
+      if (reduceMotion || !visible || document.hidden || count() < 2) return;
+      timer = setInterval(advance, SWITCH_MS);
+    }
+    function userMoved() {
+      queue();
+      startAuto();
+    }
+
+    function render(items) {
+      var html = '';
+      for (var i = 0; i < items.length; i++) html += cardMarkup(items[i]);
+      track.innerHTML = html;
+      track.appendChild(spacer);
+      current = 0;
+      sizeSpacer();
+      viewport.scrollTo({ left: 0, behavior: 'auto' });
+      paint();
+      startAuto();
+    }
+    function showStatus(message) {
+      track.innerHTML = statusMarkup(message);
+      track.appendChild(spacer);
+      current = 0;
+      sizeSpacer();
+      viewport.scrollTo({ left: 0, behavior: 'auto' });
+      paint();
+      startAuto();
+    }
+
+    if (prev) prev.addEventListener('click', function () { goTo(current - 1); userMoved(); });
+    if (next) next.addEventListener('click', function () { goTo(current + 1); userMoved(); });
+    viewport.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', function () { sizeSpacer(); queue(); }, { passive: true });
+
+    // Pause while someone is reading or interacting; resume when they leave.
+    panel.addEventListener('pointerenter', function () { paused = true; stopAuto(); });
+    panel.addEventListener('pointerleave', function () { paused = false; startAuto(); });
+    panel.addEventListener('focusin', function () { paused = true; stopAuto(); });
+    panel.addEventListener('focusout', function (event) {
+      if (!panel.contains(event.relatedTarget)) {
+        paused = false;
+        startAuto();
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopAuto();
+      else startAuto();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (visible) startAuto();
+        else stopAuto();
+      }, { threshold: 0.15 }).observe(viewport);
+    }
+
+    window.addEventListener('load', sizeSpacer);
+    showStatus('Loading the latest feedback from the app\u2026');
+
+    // Every card below comes from the app's own feedbacks table. There is no
+    // sample copy in the markup: if the request fails, the carousel says so
+    // instead of inventing reviews.
+    var meta = document.querySelector('meta[name="smartpos-api"]');
+    // An explicit ?api= (e.g. forwarded by the host app from Flutter's
+    // --dart-define=BASE_URL) wins; otherwise fall back to the meta tag.
+    var params = new URLSearchParams(window.location.search);
+    var apiParam = params.get('api');
+    var api = String(apiParam || (meta ? meta.content : '') || '').replace(/\/+$/, '');
+    if (api && 'fetch' in window) {
+      fetch(api + '/public/testimonials', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (json) {
+          var items = json && json.data;
+          if (Array.isArray(items) && items.length) render(items);
+          else showStatus('No feedback has been posted from the app yet.');
+        })
+        .catch(function () {
+          showStatus('Live feedback is unavailable right now.');
+        });
+    } else {
+      showStatus('Live feedback is unavailable right now.');
+    }
   })();
 
   /* ---------- 5b. Hero headline draw ---------- */
@@ -2181,7 +2942,8 @@
       var top = sec.getBoundingClientRect().top + window.scrollY;
       var span = Math.max(1, sec.offsetHeight - window.innerHeight);
       var p = clamp((window.scrollY - top) / span);
-      var raw = Math.min(2.999, p * 3);
+      var maxIndex = Math.max(0, views.length - 1);
+      var raw = Math.min(maxIndex + 0.999, p * views.length);
       var index = Math.floor(raw);
       var local = raw - index;
       setStep(index, local);
@@ -3828,6 +4590,183 @@
     paint(0);
     updateScroll();
     setup();
+  })();
+
+  /* ---------- 5. Tiny "why are you clicking" easter egg ---------- */
+  (function clickGame() {
+    var card = document.getElementById('ppGame');
+    if (!card) return;
+
+    var clicks = 0;
+    var busy = false;
+
+    function celebrate() {
+      var overlay = document.createElement('div');
+      overlay.className = 'ppOverlay';
+      var text = document.createElement('div');
+      text.className = 'ppOverlayText';
+      text.textContent = 'Why are you clicking too much';
+      overlay.appendChild(text);
+      document.body.appendChild(overlay);
+      // Remove once the grow-and-vanish animation has played out.
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 2000);
+      busy = false;
+      clicks = 0;
+    }
+
+    function register() {
+      clicks++;
+      if (clicks >= 10 && !busy) {
+        busy = true;
+        celebrate();
+      }
+    }
+
+    card.addEventListener('click', register);
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        register();
+      }
+    });
+  })();
+
+  /* ---------- 6. Receipt-card easter egg, with extra nonsense ---------- */
+  (function receiptGame() {
+    var card = document.getElementById('ppGame2');
+    if (!card) return;
+
+    var clicks = 0;
+    var busy = false;
+
+    // A fresh slice of nonsense every time the tenth click lands.
+    var lines = [
+      'Okay, receipt goblin. We see you.',
+      'This receipt is now 90% tap, 10% paper.',
+      'You cannot audit your way out of this.',
+      'The printer heard that and felt nothing.',
+      'Somewhere, a cashier is smiling. Probably.',
+      'Ten taps. Zero sales. Impressive really.',
+      'This is not how you ring up a customer.',
+      'The receipt has filed a complaint about you.',
+      'Ma\u2019am, this is a demo page.',
+      'Why are you clicking too much'
+    ];
+    var lineIndex = 0;
+
+    function celebrate() {
+      var overlay = document.createElement('div');
+      overlay.className = 'ppOverlay';
+      var text = document.createElement('div');
+      text.className = 'ppOverlayText';
+      text.textContent = lines[lineIndex % lines.length];
+      lineIndex++;
+      overlay.appendChild(text);
+      document.body.appendChild(overlay);
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 2000);
+      busy = false;
+      clicks = 0;
+    }
+
+    function register() {
+      clicks++;
+      if (clicks >= 10 && !busy) {
+        busy = true;
+        celebrate();
+      }
+    }
+
+    card.addEventListener('click', register);
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        register();
+      }
+    });
+  })();
+
+  /* ---------- 7. Phone-3D drag easter egg: 10 drags in a minute ---------- */
+  (function phoneDragGame() {
+    var canvas = document.getElementById('phone3d');
+    var sceneEl = document.getElementById('phoneScene');
+    if (!canvas || !sceneEl) return;
+
+    var WINDOW_MS = 60000;   // one minute
+    var NEEDED = 10;         // ten drags
+    var MOVE_THRESHOLD = 8;  // px of travel that counts as a "move"
+
+    var stamps = [];         // timestamps of accepted drags
+    var pressing = false;
+    var moved = false;
+    var startX = 0;
+    var startY = 0;
+    var busy = false;
+
+    var lines = [
+      'Ten spins. The phone is dizzy now.',
+      'You are not paid per rotation, friend.',
+      'The gyroscope has left the chat.',
+      'Careful, the receipt is getting motion sick.',
+      'That is not how you hold a phone.',
+      'Spin it again and it files for overtime.',
+      'Somewhere a QA tester just felt a chill.',
+      'The hand model is begging for a break.',
+      'Okay okay, you win the spinning contest.',
+      'Why are you spinning so much'
+    ];
+    var lineIndex = 0;
+
+    function celebrate() {
+      var overlay = document.createElement('div');
+      overlay.className = 'ppOverlay';
+      var text = document.createElement('div');
+      text.className = 'ppOverlayText ppSpin';
+      text.textContent = lines[lineIndex % lines.length];
+      lineIndex++;
+      overlay.appendChild(text);
+      document.body.appendChild(overlay);
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 2100);
+      busy = false;
+      stamps = [];
+    }
+
+    function registerDrag() {
+      var now = Date.now();
+      // Keep only drags inside the rolling one-minute window.
+      stamps = stamps.filter(function (t) { return now - t <= WINDOW_MS; });
+      stamps.push(now);
+      if (stamps.length >= NEEDED && !busy) {
+        busy = true;
+        celebrate();
+      }
+    }
+
+    canvas.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return; // left button only
+      pressing = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!pressing || moved) return;
+      if (Math.abs(e.clientX - startX) > MOVE_THRESHOLD ||
+          Math.abs(e.clientY - startY) > MOVE_THRESHOLD) {
+        moved = true;
+      }
+    });
+    window.addEventListener('mouseup', function () {
+      if (!pressing) return;
+      pressing = false;
+      if (moved) registerDrag();
+      moved = false;
+    });
   })();
 </script>
 </body>

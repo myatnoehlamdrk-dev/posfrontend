@@ -2,6 +2,7 @@ import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
+import 'package:posfrontend/core/network/api_client.dart';
 import 'package:web/web.dart' as web;
 
 /// The registered platform-view type for the embedded demo page.
@@ -48,8 +49,15 @@ class _DemoPageViewState extends State<_DemoPageView> {
     if (_factoryRegistered) return;
     _factoryRegistered = true;
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (int viewId) {
+      // Forward the app's backend origin into the plain-HTML iframe. The
+      // embedded page cannot read Flutter's --dart-define BASE_URL, so hand
+      // it the resolved API root (`baseUrl` + `/api/v1`) as `?api=`. The
+      // animate.html meta tag remains the fallback when it is absent.
+      final demoUri = Uri.base
+          .resolve('demo/animate.html')
+          .replace(queryParameters: {'api': ApiClient.apiRoot});
       final iframe = web.HTMLIFrameElement()
-        ..src = Uri.base.resolve('demo/animate.html').toString()
+        ..src = demoUri.toString()
         ..title = 'SmartPOS animated demo'
         ..allow = 'fullscreen';
       iframe.style

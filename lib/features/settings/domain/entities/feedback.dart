@@ -27,6 +27,7 @@ class FeedbackEntity extends Equatable {
   final String shopId;
   final FeedbackType type;
   final String message;
+  final int rating;
   final String userName;
   final String userEmail;
   final DateTime? createdAt;
@@ -37,11 +38,12 @@ class FeedbackEntity extends Equatable {
     required this.shopId,
     required this.type,
     required this.message,
+    required this.rating,
     this.userName = '',
     this.userEmail = '',
     this.createdAt,
   });
 
   @override
-  List<Object?> get props => [id, userId, shopId, type, message, createdAt];
+  List<Object?> get props => [id, userId, shopId, type, message, rating, createdAt];
 }

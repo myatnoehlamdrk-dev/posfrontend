@@ -988,6 +988,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showFeedbackForm() {
     final feedbackController = TextEditingController();
     var feedbackType = FeedbackType.comment;
+    var feedbackRating = 5;
     var isSubmitting = false;
     String? validationError;
 
@@ -1045,6 +1046,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   },
                           );
                         }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        context.l10n.t('Rating'),
+                        style: TextStyle(
+                          fontSize: AppTypography.labelMediumSize,
+                          fontWeight: FontWeight.w500,
+                          color: gray,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: List.generate(5, (index) {
+                          final star = index + 1;
+                          final isFilled = star <= feedbackRating;
+                          return GestureDetector(
+                            onTap: isSubmitting
+                                ? null
+                                : () {
+                                    setDialogState(() {
+                                      feedbackRating = star;
+                                      validationError = null;
+                                    });
+                                  },
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Icon(
+                                isFilled ? Icons.star : Icons.star_border,
+                                size: 32,
+                                color: isFilled ? orange : gray,
+                              ),
+                            ),
+                          );
+                        }),
                       ),
                       const SizedBox(height: 16),
                       TextField(
@@ -1113,6 +1149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           final submitted = await _viewModel.submitFeedback(
                             type: feedbackType,
                             message: message,
+                            rating: feedbackRating,
                           );
 
                           if (!ctx.mounted) return;
