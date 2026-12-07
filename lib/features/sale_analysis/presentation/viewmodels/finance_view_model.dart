@@ -4,9 +4,10 @@ import 'package:posfrontend/features/sale_analysis/presentation/money_flow/money
 
 /// View model for the Finance / Money Flow screen.
 ///
-/// Fetches real monthly figures from the backend — revenue, purchases (outflow),
-/// cost of goods, units and the operation-fee cost computed from the shop's
-/// fee rules — and exposes them as [MoneyFlowMonth] objects.
+/// Fetches real monthly figures from the backend — revenue, total outflow
+/// (purchases, product opening stock and stock additions), cost of goods,
+/// units and the operation-fee cost computed from the shop's fee rules — and
+/// exposes them as [MoneyFlowMonth] objects.
 class FinanceViewModel extends BaseViewModel {
   final DashboardRepository _repository;
 
@@ -28,7 +29,7 @@ class FinanceViewModel extends BaseViewModel {
   final Map<int, int> _txnsByMonth = {};
   int txnsFor(int month) => _txnsByMonth[month] ?? 0;
 
-  // Real purchase cost per month (outflow).
+  // Total outflow per month: purchases, opening stock and stock additions.
   final Map<int, int> _purchasesByMonth = {};
   int purchasesFor(int month) => _purchasesByMonth[month] ?? 0;
 

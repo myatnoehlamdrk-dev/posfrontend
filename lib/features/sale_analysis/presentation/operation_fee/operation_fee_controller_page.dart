@@ -13,6 +13,7 @@ import 'package:posfrontend/features/sale_analysis/presentation/money_flow/money
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finance_view_model.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/operation_fee_view_model.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
@@ -266,7 +267,7 @@ class _OperationFeeControllerPageState
       _replaceFee(revertTo);
       showErrorMessage(
         context,
-        _feeVm.errorMessage ?? 'Failed to update operation fee',
+        _feeVm.errorMessage ?? context.l10n.t('Failed to update operation fee'),
       );
       return;
     }
@@ -288,7 +289,7 @@ class _OperationFeeControllerPageState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       controller?.dispose();
     });
-    showSuccessMessage(context, 'Operation fee deleted');
+    showSuccessMessage(context, context.l10n.t('Operation fee deleted'));
   }
 
   Future<void> _pickMonth() async {
@@ -297,7 +298,7 @@ class _OperationFeeControllerPageState
       initialDate: _month,
       firstDate: _firstMonth,
       lastDate: _lastMonth,
-      helpText: 'Select a month',
+      helpText: context.l10n.t('Select a month'),
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);
@@ -341,7 +342,7 @@ class _OperationFeeControllerPageState
     if (saved == null) {
       showErrorMessage(
         context,
-        _feeVm.errorMessage ?? 'Failed to add operation fee',
+        _feeVm.errorMessage ?? context.l10n.t('Failed to add operation fee'),
       );
       return;
     }
@@ -349,7 +350,7 @@ class _OperationFeeControllerPageState
       text: ofRate(saved.rate),
     );
     setState(() => _fees.add(saved));
-    showSuccessMessage(context, 'Operation fee added');
+    showSuccessMessage(context, context.l10n.t('Operation fee added'));
   }
 
   bool _isDownloading = false;
@@ -368,7 +369,8 @@ class _OperationFeeControllerPageState
       if (bytes == null) {
         showErrorMessage(
           context,
-          _feeVm.errorMessage ?? 'Failed to download operation fee report',
+          _feeVm.errorMessage ??
+              context.l10n.t('Failed to download operation fee report'),
         );
         return;
       }
@@ -385,12 +387,18 @@ class _OperationFeeControllerPageState
       if (!started) {
         showErrorMessage(
           context,
-          'The download could not be started. Try again.',
+          context.l10n.t('The download could not be started. Try again.'),
         );
         return;
       }
 
-      showSuccessMessage(context, 'Report for $month/$year downloaded');
+      showSuccessMessage(
+        context,
+        context.l10n
+            .t('Report for {v1}/{v2} downloaded')
+            .replaceAll('{v1}', '$month')
+            .replaceAll('{v2}', '$year'),
+      );
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -543,7 +551,7 @@ class _OperationFeeControllerPageState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Operation fee controller',
+          context.l10n.t('Operation fee controller'),
           style: ofText(
             size: 27,
             weight: FontWeight.w700,
@@ -553,7 +561,9 @@ class _OperationFeeControllerPageState
         ),
         const SizedBox(height: 5),
         Text(
-          'Track the running costs that sit outside the buy/sell price of a product.',
+          context.l10n.t(
+            'Track the running costs that sit outside the buy/sell price of a product.',
+          ),
           style: ofText(size: 13, color: p.textSecondary),
         ),
       ],
@@ -658,7 +668,7 @@ class _FeeLoadError extends StatelessWidget {
               minimumSize: const Size(0, 32),
             ),
             child: Text(
-              'Retry',
+              context.l10n.t('Retry'),
               style: ofText(
                 size: 12,
                 weight: FontWeight.w600,
@@ -703,7 +713,7 @@ class _DownloadButton extends StatelessWidget {
             )
           : const Icon(Icons.download, size: 16),
       label: Text(
-        isLoading ? 'Downloading…' : 'Download',
+        isLoading ? context.l10n.t('Downloading…') : context.l10n.t('Download'),
         style: ofText(size: 12.5, weight: FontWeight.w600, color: Colors.white),
       ),
     );

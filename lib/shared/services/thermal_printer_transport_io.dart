@@ -7,6 +7,11 @@ import 'package:posfrontend/shared/services/bluetooth_printer_candidate.dart';
 import 'package:posfrontend/shared/services/print_output_exception.dart';
 
 const bool isSupported = true;
+const bool isWifiSupported = true;
+
+/// Native builds open the printer socket themselves; there is no bridge to
+/// check. Keeping the same signature lets the settings sheet share one widget.
+Future<bool> pingWifiBridge() async => true;
 
 /// The address the adapter is currently connected to, so a second sale to the
 /// same printer reuses the link while a *different* printer triggers a

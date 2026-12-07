@@ -13,6 +13,7 @@ class SubmitFeedbackUseCase
     return repository.submitFeedback(
       type: params.type,
       message: params.message,
+      rating: params.rating,
     );
   }
 }
@@ -20,6 +21,11 @@ class SubmitFeedbackUseCase
 class SubmitFeedbackParams {
   final FeedbackType type;
   final String message;
+  final int rating;
 
-  SubmitFeedbackParams({required this.type, required this.message});
+  SubmitFeedbackParams({
+    required this.type,
+    required this.message,
+    required this.rating,
+  });
 }

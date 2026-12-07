@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 
@@ -73,11 +74,7 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
         : trendDelta(widget.revenue, prevRevenue, higherIsBetter: true);
     final costsDelta = prevCosts == null
         ? null
-        : trendDelta(
-            widget.operatingCosts,
-            prevCosts,
-            higherIsBetter: false,
-          );
+        : trendDelta(widget.operatingCosts, prevCosts, higherIsBetter: false);
     final marginDelta = prevMargin == null
         ? null
         : trendDeltaPoints(widget.trueMargin, prevMargin);
@@ -92,15 +89,18 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
             width: width,
             highlight: _highlighted == 0,
             onTap: () => setState(() => _highlighted = 0),
-            label: 'Monthly revenue',
+            label: context.l10n.t('Monthly revenue'),
             value: widget.revenue,
             format: (v) => ofMoney(v, digits: 0),
+            exact: ofMoney(widget.revenue),
             badgeText: revenueDelta?.text,
             badgeUp: revenueDelta?.up ?? true,
             badgeTone: revenueDelta?.tone ?? OfBadgeTone.neutral,
             supporting: prevRevenue == null
-                ? 'No earlier month on record'
-                : 'vs. ${ofMoney(prevRevenue, digits: 0)} last month',
+                ? context.l10n.t('No earlier month on record')
+                : context.l10n
+                      .t('vs. {v1} last month')
+                      .replaceAll('{v1}', ofMoney(prevRevenue, digits: 0)),
             footer: Align(
               alignment: Alignment.centerRight,
               child: OfSparkBars(
@@ -115,14 +115,16 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
             width: width,
             highlight: _highlighted == 1,
             onTap: () => setState(() => _highlighted = 1),
-            label: 'Operating costs',
+            label: context.l10n.t('Operating costs'),
             value: widget.operatingCosts,
             format: (v) => ofMoney(v),
+            exact: ofMoney(widget.operatingCosts),
             badgeText: costsDelta?.text,
             badgeUp: costsDelta?.up ?? true,
             badgeTone: costsDelta?.tone ?? OfBadgeTone.neutral,
-            supporting:
-                '${widget.operatingRatio.toStringAsFixed(1)}% of total revenue',
+            supporting: context.l10n
+                .t('{v1}% of total revenue')
+                .replaceAll('{v1}', widget.operatingRatio.toStringAsFixed(1)),
             footer: Align(
               alignment: Alignment.centerRight,
               child: OfSparkBars(
@@ -137,12 +139,15 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
             width: width,
             highlight: _highlighted == 2,
             onTap: () => setState(() => _highlighted = 2),
-            label: 'Cost per order',
+            label: context.l10n.t('Cost per order'),
             value: widget.costPerOrder,
             format: (v) => ofMoney(v),
-            badgeText: '${ofCount(widget.totalOrders)} orders',
+            exact: ofMoney(widget.costPerOrder),
+            badgeText: context.l10n
+                .t('{v1} orders')
+                .replaceAll('{v1}', ofCount(widget.totalOrders)),
             badgeTone: OfBadgeTone.neutral,
-            supporting: 'Across all active fees',
+            supporting: context.l10n.t('Across all active fees'),
             footer: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
@@ -159,17 +164,18 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
             width: width,
             highlight: _highlighted == 3,
             onTap: () => setState(() => _highlighted = 3),
-            label: 'True profit margin',
+            label: context.l10n.t('True profit margin'),
             value: widget.trueMargin,
             format: (v) => '${v.toStringAsFixed(1)}%',
+            exact: '${widget.trueMargin.toStringAsFixed(2)}%',
             badgeText: marginDelta?.text,
             badgeUp: marginDelta?.up ?? true,
             badgeTone: marginDelta?.tone ?? OfBadgeTone.neutral,
-            supporting: 'After all operation fees',
+            supporting: context.l10n.t('After all operation fees'),
             footer: Row(
               children: [
                 Text(
-                  'Before fees',
+                  context.l10n.t('Before fees'),
                   style: ofText(
                     size: 10.5,
                     color: _highlighted == 3
@@ -188,7 +194,7 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
                 ),
                 const SizedBox(width: 14),
                 Text(
-                  'After',
+                  context.l10n.t('After'),
                   style: ofText(
                     size: 10.5,
                     color: _highlighted == 3

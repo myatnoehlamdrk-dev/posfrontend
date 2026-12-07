@@ -278,12 +278,17 @@ class SettingsViewModel extends BaseViewModel {
   Future<bool> submitFeedback({
     required FeedbackType type,
     required String message,
+    required int rating,
   }) async {
     _isSubmittingFeedback = true;
     resetError();
     notifyListeners();
     try {
-      await _feedbackRepository.submitFeedback(type: type, message: message);
+      await _feedbackRepository.submitFeedback(
+        type: type,
+        message: message,
+        rating: rating,
+      );
       return true;
     } catch (e) {
       setError('Failed to submit feedback');

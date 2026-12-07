@@ -98,7 +98,6 @@ const Map<String, String> myStrings = {
   "Here's what's happening with your store today.":
       'သင့်ဆိုင်၏ ယနေ့အခြေအနေကို အောက်တွင် ကြည့်နိုင်ပါသည်။',
   'Overview': 'အကျဉ်းချုပ်',
-  'Sales': 'ရောင်းချမှု',
   'Monthly': 'လစဉ်',
   'Quarterly': 'သုံးလတစ်ကြိမ်',
   'Yearly': 'နှစ်စဉ်',
@@ -255,6 +254,13 @@ const Map<String, String> myStrings = {
   'Proceed to Checkout': 'ငွေပေးချေမူ လုပ်ဆောင်ရန်',
   'Checkout': 'ငွေရှင်းရန်',
   'No more items': 'နောက်ထပ်ပစ္စည်းမရှိပါ',
+  'No matching transactions found': 'ကိုက်ညီသော အရောင်းမှတ်တမ်း မတွေ့ပါ',
+  'Try clearing your search filter or switching between All, Sold, and Order tabs.':
+      'ရှာဖွေမှုကို ရှင်းလင်းပြီး အားလုံး၊ ရောင်းပြီး၊ မှာယူမှု စာမျက်နှာများကြား ပြောင်းကြည့်ပါ။',
+  'Reset Filters': 'စစ်ထုတ်မှုများ ပြန်ဖျက်ရန်',
+  'Try clearing your filter or switching between All, Shop, and Inventory tabs.':
+      'စစ်ထုတ်မှုကို ရှင်းလင်းပြီး အားလုံး၊ ဆိုင်၊ ကုန်သိုလှောင်ရုံ စာမျက်နှာများကြား ပြောင်းကြည့်ပါ။',
+  'Copied {v1}': '{v1} ကို ကူးယူပြီးပါပြီ',
   'Fill all stock': 'တန်ဖိုးအားလုံးဖြည့်ပါ',
   'Create a new cart card for these items':
       'ဤပစ္စည်းများအတွက် cart အသစ်ဖန်တီးပါ',
@@ -325,11 +331,195 @@ const Map<String, String> myStrings = {
   'Shop Image': 'ဆိုင်ပုံ',
   'Tap to change shop image': 'ဆိုင်ပုံပြောင်းရန်နှိုပ်ပါ',
   'Upload shop image': 'ဆိုင်ပုံတင်ပါ',
+  'Storefront cover banner shown to visitors':
+      'ဝင်ရောက်ကြည့်ရှုသူများ မြင်ရသော ဆိုင်မျက်နှာဖုံး ဘန်နာ',
+  'ESC/POS thermal receipt printers': 'ESC/POS အပူစက်ပြင်ထုတ် ပြေစာပရင်တာများ',
+  'Crisp daylight theme': 'တောက်ပသော နေ့အလင်း အပြင်အဆင်',
+  'Deep obsidian dark theme': 'နက်ရှိုင်းသော အမှောင် အပြင်အဆင်',
+  'Interface and receipt localization': 'အင်တာဖေ့စ်နှင့် ပြေစာ ဘာသာပြန်ခြင်း',
+  'Configure your storefront and inventory mode':
+      'သင့်ဆိုင်နှင့် ကုန်ပစ္စည်းစာရင်း မုဒ်ကို သတ်မှတ်ပါ',
+  'Report an issue or request a new POS feature':
+      'ပြဿနာ တင်ပြရန် သို့မဟုတ် POS လုပ်ဆောင်ချက်အသစ် တောင်းဆိုရန်',
+  'Share your experience with our commerce suite':
+      'ကျွန်ုပ်တို့၏ ကုန်သွယ်ရေးစနစ်နှင့် ပတ်သက်၍ သင့်အတွေ့အကြုံကို မျှဝေပါ',
+  'Version, release notes & system diagnostics':
+      'ဗားရှင်း၊ ထုတ်ဝေမှု မှတ်စုများနှင့် စနစ် စစ်ဆေးချက်များ',
+  'How your inventory and customer data are protected':
+      'သင့် ကုန်ပစ္စည်းစာရင်းနှင့် ဖောက်သည်ဒေတာကို မည်သို့ ကာကွယ်ထားသည်',
+  'Merchant agreement and marketplace guidelines':
+      'ကုန်သည်သဘောတူစာချုပ်နှင့် ဈေးကွက် လမ်းညွှန်ချက်များ',
+  'APPEARANCE': 'အပြင်အဆင်',
+  'REGIONAL': 'ဒေသ',
+  'SHOP': 'ဆိုင်',
+  'PRINTER': 'ပရင်တာ',
+  'SUPPORT': 'အကူအညီ',
+  'ABOUT': 'အကြောင်း',
+  'Please enter at least 3 characters.': 'အနည်းဆုံး စာလုံး ၃ လုံး ရိုက်ထည့်ပါ။',
+  'Failed to submit feedback': 'Feedback တင်ပြ၍ မရပါ',
+  'Rating': 'အဆင့်သတ်မှတ်ချက်',
+
+  // Finance
+  'Money Flow': 'ငွေစီးဆင်းမှု',
+  'Money Flow Analysis': 'ငွေစီးဆင်းမှု ခွဲခြမ်းစိတ်ဖြာချက်',
+  'Operation Fee': 'လည်ပတ်မှု ကုန်ကျစရိတ်',
+  'Money flow': 'ငွေစီးဆင်းမှု',
+  'See what came in, what went out, and what was left.':
+      'ဝင်လာသော ငွေ၊ ထွက်သွားသော ငွေနှင့် ကျန်ရှိသော ငွေကို ကြည့်ပါ။',
+  'Total inflow': 'စုစုပေါင်း ငွေဝင်ရောက်မှု',
+  'Total outflow': 'စုစုပေါင်း ငွေထွက်မှု',
+  'Net cash flow': 'အသားတင် ငွေစီးဆင်းမှု',
+  'No earlier month on record': 'ယခင်လ မှတ်တမ်း မရှိပါ',
+  'vs. {v1} last month': 'ယခင်လ {v1} နှင့် နှိုင်းယှဉ်',
+  '{v1}% of inflow': 'ငွေဝင်ရောက်မှု၏ {v1}%',
+  'Inflow minus outflow and fees':
+      'ငွေဝင်ရောက်မှုမှ ငွေထွက်မှုနှင့် ကုန်ကျစရိတ်များ နုတ်ပြီး',
+  'Inflow': 'ငွေဝင်ရောက်မှု',
+  'Outflow': 'ငွေထွက်မှု',
+  'Fees': 'ကုန်ကျစရိတ်များ',
+  'All amounts in MMK.': 'ငွေပမာဏအားလုံးသည် MMK ဖြစ်သည်။',
+  'Cash flow trend': 'ငွေစီးဆင်းမှု လမ်းကြောင်း',
+  'Inflow vs outflow by month · {v1}':
+      'လအလိုက် ငွေဝင်ရောက်မှုနှင့် ငွေထွက်မှု · {v1}',
+  'No money flow data for {v1}': '{v1} အတွက် ငွေစီးဆင်းမှု ဒေတာ မရှိပါ',
+  'Try a different month.': 'အခြားလတစ်ခုကို စမ်းကြည့်ပါ။',
+  'Select a month': 'လတစ်ခု ရွေးပါ',
+  'Sales overview': 'ရောင်းချမှု အကျဉ်းချုပ်',
+  'One month at a time, with the profit trend across the whole year.':
+      'တစ်ကြိမ်လျှင် တစ်လစီနှင့် တစ်နှစ်လုံး၏ အမြတ်လမ်းကြောင်း။',
+  'Revenue': 'ဝင်ငွေ',
+  'Cost of goods': 'ကုန်ပစ္စည်း ကုန်ကျစရိတ်',
+  'Gross profit': 'စုစုပေါင်း အမြတ်',
+  'Gross margin': 'စုစုပေါင်း အမြတ်နှုန်း',
+  'Units sold': 'အရေအတွက်',
+  'Transactions': 'ငွေရှင်းမှုများ',
+  'Average order value': 'ပျမ်းမျှ အော်ဒါတန်ဖိုး',
+  'Avg units / transaction': 'ပျမ်းမျှ အရေအတွက် / ငွေရှင်းမှု',
+  'Net profit': 'အသားတင် အမြတ်',
+  'Operation fee': 'လည်ပတ်မှု ကုန်ကျစရိတ်',
+  'No sales this month': 'ဤလတွင် ရောင်းချမှု မရှိပါ',
+  '{v1}% of revenue': 'ဝင်ငွေ၏ {v1}%',
+  'Revenue minus cost of goods': 'ဝင်ငွေမှ ကုန်ပစ္စည်း ကုန်ကျစရိတ် နုတ်ပြီး',
+  'Share of revenue kept as profit':
+      'ဝင်ငွေမှ အမြတ်အဖြစ် ထိန်းသိမ်းထားသော ရာခိုင်နှုန်း',
+  '{v1} per transaction': 'ငွေရှင်းမှုတစ်ခုလျှင် {v1}',
+  'Paid and completed sales': 'ငွေပေးချေပြီး ပြီးစီးသော ရောင်းချမှုများ',
+  'Revenue per transaction': 'ငွေရှင်းမှုတစ်ခုလျှင် ဝင်ငွေ',
+  'Basket size per sale': 'ရောင်းချမှုတစ်ခုလျှင် ပစ္စည်းအရေအတွက်',
+  'After cost of goods and fees':
+      'ကုန်ပစ္စည်း ကုန်ကျစရိတ်နှင့် ကုန်ကျစရိတ်များ နုတ်ပြီးနောက်',
+  'Profit trend': 'အမြတ် လမ်းကြောင်း',
+  'Gross vs net profit · all time':
+      'စုစုပေါင်း အမြတ်နှင့် အသားတင် အမြတ် · အချိန်အားလုံး',
+  'No sales recorded in {v1}': '{v1} တွင် ရောင်းချမှု မှတ်တမ်း မရှိပါ',
+  'Try a different month or check your filters.':
+      'အခြားလတစ်ခု စမ်းကြည့်ပါ သို့မဟုတ် သင့် စစ်ထုတ်မှုများကို စစ်ဆေးပါ။',
+
+  // Operation Fee
+  'Failed to update operation fee': 'လည်ပတ်မှု ကုန်ကျစရိတ်ကို မွမ်းမံ၍ မရပါ',
+  'Operation fee deleted': 'လည်ပတ်မှု ကုန်ကျစရိတ် ဖျက်ပြီးပါပြီ',
+  'Failed to add operation fee': 'လည်ပတ်မှု ကုန်ကျစရိတ် ထည့်၍ မရပါ',
+  'Operation fee added': 'လည်ပတ်မှု ကုန်ကျစရိတ် ထည့်ပြီးပါပြီ',
+  'Failed to download operation fee report':
+      'လည်ပတ်မှု ကုန်ကျစရိတ် အစီရင်ခံစာ ဒေါင်းလုဒ် မလုပ်နိုင်ပါ',
+  'Report for {v1}/{v2} downloaded':
+      '{v1}/{v2} အတွက် အစီရင်ခံစာ ဒေါင်းလုဒ် လုပ်ပြီးပါပြီ',
+  'Operation fee controller': 'လည်ပတ်မှု ကုန်ကျစရိတ် ထိန်းချုပ်မှု',
+  'Track the running costs that sit outside the buy/sell price of a product.':
+      'ကုန်ပစ္စည်း၏ အရောင်း/အဝယ်စျေးနှုန်းပြင်ပ လည်ပတ်ကုန်ကျစရိတ်များကို ခြေရာခံပါ။',
+  'Downloading…': 'ဒေါင်းလုဒ် လုပ်နေသည်…',
+  'Download': 'ဒေါင်းလုဒ်',
+  'Fee name is required': 'ကုန်ကျစရိတ် အမည် လိုအပ်ပါသည်',
+  'Rate is required': 'နှုန်းထား လိုအပ်ပါသည်',
+  'Rate must be zero or greater': 'နှုန်းထားသည် သုည သို့မဟုတ် ထို့ထက်ကြီးရမည်',
+  'Add operation fee': 'လည်ပတ်မှု ကုန်ကျစရိတ် ထည့်ပါ',
+  'Create a new cost rule for your shop.':
+      'သင့်ဆိုင်အတွက် ကုန်ကျစရိတ် စည်းမျဉ်းသစ် တစ်ခု ဖန်တီးပါ။',
+  'Fee name': 'ကုန်ကျစရိတ် အမည်',
+  'e.g. Business insurance': 'ဥပမာ။ စီးပွားရေး အာမခံ',
+  'Calculation method': 'တွက်ချက်မှု နည်းလမ်း',
+  'Fixed / month': 'လစဉ် ပုံသေ',
+  '% of revenue': 'ဝင်ငွေ၏ %',
+  'Per order': 'အော်ဒါတစ်ခုလျှင်',
+  'One-time': 'တစ်ကြိမ်တည်း',
+  'Amount': 'ပမာဏ',
+  'Add fee rule': 'ကုန်ကျစရိတ် စည်းမျဉ်း ထည့်ပါ',
+  'Monthly revenue': 'လစဉ် ဝင်ငွေ',
+  'Operating costs': 'လည်ပတ်မှု ကုန်ကျစရိတ်များ',
+  '{v1}% of total revenue': 'စုစုပေါင်း ဝင်ငွေ၏ {v1}%',
+  'Cost per order': 'အော်ဒါတစ်ခုလျှင် ကုန်ကျစရိတ်',
+  '{v1} orders': 'အော်ဒါ {v1} ခု',
+  'Across all active fees': 'အသုံးပြုနေသော ကုန်ကျစရိတ်အားလုံးအနှံ့',
+  'True profit margin': 'စစ်မှန်သော အမြတ်နှုန်း',
+  'After all operation fees': 'လည်ပတ်မှု ကုန်ကျစရိတ်အားလုံး နုတ်ပြီးနောက်',
+  'Before fees': 'ကုန်ကျစရိတ် မနုတ်မီ',
+  'After': 'ပြီးနောက်',
+  'Cost allocation': 'ကုန်ကျစရိတ် ခွဲဝေမှု',
+  'Choose how fees affect products':
+      'ကုန်ကျစရိတ်များ ကုန်ပစ္စည်းအပေါ် မည်သို့သက်ရောက်သည်ကို ရွေးပါ',
+  'Choose product': 'ကုန်ပစ္စည်း ရွေးပါ',
+  'Products with more sales absorb more cost':
+      'ရောင်းအားပိုများသော ကုန်ပစ္စည်းများ ကုန်ကျစရိတ် ပိုထမ်းဆောင်သည်',
+  'Split costs across every item sold':
+      'ရောင်းချသော ပစ္စည်းတိုင်းအကြား ကုန်ကျစရိတ် ခွဲဝေပါ',
+  'Allocate based on product contribution':
+      'ကုန်ပစ္စည်း ပါဝင်မှုအပေါ် အခြေခံ၍ ခွဲဝေပါ',
+  'PRODUCT IMPACT PREVIEW': 'ကုန်ပစ္စည်းအပေါ် သက်ရောက်မှု အစမ်းကြည့်',
+  "Calculating from this month's sales…":
+      'ဤလ၏ ရောင်းချမှုများမှ တွက်ချက်နေသည်…',
+  'No product sales in this month yet, so there is nothing to allocate.':
+      'ဤလတွင် ကုန်ပစ္စည်း ရောင်းချမှု မရှိသေးသဖြင့် ခွဲဝေရန် မရှိပါ။',
+  'Revenue kept after fee': 'ကုန်ကျစရိတ်နုတ်ပြီး ကျန်ဝင်ငွေ',
+  'Profit kept after fee': 'ကုန်ကျစရိတ်နုတ်ပြီး ကျန်အမြတ်',
+  '{v1} units sold': 'ရောင်းချခဲ့သော {v1} ခု',
+  'Month operation fee {v1}. The total is the same for every basis; this product carries {v2} under {v3}.':
+      'လစဉ် လည်ပတ်မှု ကုန်ကျစရိတ် {v1}။ စုစုပေါင်းသည် အခြေခံတိုင်းအတွက် အတူတူဖြစ်ပြီး ဤကုန်ပစ္စည်းသည် {v3} အရ {v2} ကို ထမ်းဆောင်သည်။',
+  'No sales this month, so no operation fee is allocated to this product. The figures show price and cost only.':
+      'ဤလတွင် ရောင်းချမှု မရှိသဖြင့် ဤကုန်ပစ္စည်းအတွက် လည်ပတ်မှု ကုန်ကျစရိတ် ခွဲဝေမထားပါ။ ကိန်းဂဏန်းများသည် စျေးနှုန်းနှင့် ကုန်ကျစရိတ်သာ ပြသသည်။',
+  'Product revenue': 'ကုန်ပစ္စည်း ဝင်ငွေ',
+  'Operation fee cost': 'လည်ပတ်မှု ကုန်ကျစရိတ်',
+  'Revenue after fee': 'ကုန်ကျစရိတ်နုတ်ပြီး ဝင်ငွေ',
+  'Product gross profit': 'ကုန်ပစ္စည်း စုစုပေါင်း အမြတ်',
+  'Profit after fee': 'ကုန်ကျစရိတ်နုတ်ပြီး အမြတ်',
+  'Sell price / unit': 'အရောင်းစျေး / ယူနစ်',
+  'Buy price / unit': 'အဝယ်စျေး / ယူနစ်',
+  'Fee / unit': 'ကုန်ကျစရိတ် / ယူနစ်',
+  'True cost / unit': 'စစ်မှန်ကုန်ကျစရိတ် / ယူနစ်',
+  'Fee rules': 'ကုန်ကျစရိတ် စည်းမျဉ်းများ',
+  '{v1} active fee applied this month':
+      'ဤလတွင် အသုံးပြုနေသော ကုန်ကျစရိတ် {v1} ခု',
+  '{v1} active fees applied this month':
+      'ဤလတွင် အသုံးပြုနေသော ကုန်ကျစရိတ် {v1} ခု',
+  'Add fee': 'ကုန်ကျစရိတ် ထည့်ပါ',
+  'FEE NAME': 'ကုန်ကျစရိတ် အမည်',
+  'CALCULATION': 'တွက်ချက်မှု',
+  'RATE': 'နှုန်းထား',
+  'MONTHLY COST': 'လစဉ် ကုန်ကျစရိတ်',
+  'Premises': 'အဆောက်အအုံ',
+  'Transaction': 'ငွေရှင်းမှု',
+  'Fulfilment': 'ဖြည့်ဆည်းမှု',
+  'People': 'ဝန်ထမ်း',
+  'Monthly cost': 'လစဉ် ကုန်ကျစရိတ်',
+  'Fee options': 'ကုန်ကျစရိတ် ရွေးချယ်စရာများ',
+  'Delete fee': 'ကုန်ကျစရိတ် ဖျက်ပါ',
+  'Estimated monthly operation fees':
+      'ခန့်မှန်း လစဉ် လည်ပတ်မှု ကုန်ကျစရိတ်များ',
+  'Search any product to preview how fees affect it.':
+      'ကုန်ကျစရိတ်များ မည်သို့သက်ရောက်သည်ကို ကြည့်ရန် မည်သည့်ကုန်ပစ္စည်းမဆို ရှာပါ။',
+  'Search by name, SKU or brand': 'အမည်၊ SKU သို့မဟုတ် အမှတ်တံဆိပ်ဖြင့် ရှာပါ',
+  'Use product': 'ကုန်ပစ္စည်း အသုံးပြုပါ',
+  'No SKU': 'SKU မရှိပါ',
+  'No sales recorded this month, so the operation fees below are the whole cost of running the shop right now.':
+      'ဤလတွင် ရောင်းချမှု မှတ်တမ်း မရှိသဖြင့် အောက်ပါ လည်ပတ်မှု ကုန်ကျစရိတ်များသည် ယခုအချိန် ဆိုင်လည်ပတ်ရန် ကုန်ကျစရိတ် တစ်ခုလုံး ဖြစ်သည်။',
+  'Operation fees total {v1} this month — {v2}% of revenue, or {v3} per order across {v4} orders.':
+      'ဤလတွင် လည်ပတ်မှု ကုန်ကျစရိတ် စုစုပေါင်း {v1} — ဝင်ငွေ၏ {v2}% သို့မဟုတ် အော်ဒါ {v4} ခုအတွက် အော်ဒါတစ်ခုလျှင် {v3}။',
+  'What this month costs': 'ဤလ ကုန်ကျစရိတ်',
 
   // Sale
   'New Sale': 'အသစ်ရောင်းရန်',
   'Sale Detail': 'မှတ်တမ်းအသေးစိတ်',
   'Sales Items': 'ရောင်းထားသည့် မှတ်တမ်း',
+  'Sale Items': 'ရောင်းချသည့် မှတ်တမ်းများ',
   'Items': 'ပစ္စည်းများ',
   'No items added yet.': 'ပစ္စည်းများမထည့်သေးပါ',
   'Total Amount': 'စုစုပေါင်းငွေကြေး',
@@ -490,7 +680,7 @@ const Map<String, String> myStrings = {
 
   // Shared drawer
   'Product': 'ကုန်ပစ္စည်း',
-  'Sale': 'ရောင်းရမှတ်',
+  'Sale': 'အရောင်း',
   'Sale Item': 'ရောင်းထားသည့် မှတ်တမ်း',
   'TOTAL PAYABLE': 'ပေးရန်ငွေစုစုပေါင်း',
 
@@ -658,6 +848,32 @@ const Map<String, String> myStrings = {
       'ရှိပြီးသား ကုန်ပစ္စည်းထဲ စတော့ ထည့်ရန် သို့မဟုတ် စတော့ခြေရာခံမှု အသေးစိတ်ဖြင့် အသစ် ဖန်တီးရန်။',
   'Full product creation with all details — image, variants, categories, and supply chain.':
       'အချက်အလက်အားလုံး ပါဝင်သော ကုန်ပစ္စည်း အပြည့်အစုံ ဖန်တီးရန် — ပုံ၊ မျိုးကွဲများ၊ အမျိုးအစားများနှင့် ထောက်ပံ့ရေးကွင်းဆက်။',
+  'Select an intake workflow matched to your speed and data depth — from rapid counter entry to full multi-variant catalog publishing.':
+      'သင့်အမြန်နှုန်းနှင့် ဒေတာ အသေးစိတ်အဆင့်နှင့် ကိုက်ညီသော ထည့်သွင်းမှု လုပ်ငန်းစဉ်ကို ရွေးပါ — ကောင်တာတွင် အမြန်ထည့်ခြင်းမှ မျိုးကွဲအများအပြား ပါဝင်သော ကုန်ပစ္စည်းစာရင်း အပြည့်အစုံ ထုတ်ဝေခြင်းအထိ။',
+  'Fastest • ~15 sec': 'အမြန်ဆုံး • ~၁၅ စက္ကန့်',
+  'Enable-Category': 'အမျိုးအစား ဖွင့်ထား',
+  'Instant POS Ready': 'POS အတွက် ချက်ချင်း အသင့်',
+  '3 Fields Only': 'ကွက် ၃ ခုသာ',
+  'Inventory Sync': 'ကုန်ပစ္စည်းစာရင်း ချိန်ညှိမှု',
+  'Add Quickly': 'အမြန် ထည့်ပါ',
+  'Search Quickly': 'အမြန် ရှာပါ',
+  'Reorder Alerts': 'ပြန်မှာယူရန် သတိပေးချက်',
+  'Complete Catalog': 'ပြည့်စုံသော ကုန်ပစ္စည်းစာရင်း',
+  'Media Gallery': 'မီဒီယာ ပြခန်း',
+  'Multi-Variant Matrix': 'မျိုးကွဲအများအပြား ဇယား',
+  'Supplier & Cost': 'ပေးသွင်းသူနှင့် ကုန်ကျစရိတ်',
+  'Saved Drafts': 'သိမ်းထားသော မူကြမ်းများ',
+  'Resume Drafts': 'မူကြမ်းများ ဆက်လုပ်ပါ',
+  'Batch Checkout': 'အစုလိုက် ငွေရှင်းခြင်း',
+  'Auto-Synced': 'အလိုအလျောက် ချိန်ညှိပြီး',
+  'Catalog': 'ကုန်ပစ္စည်းစာရင်း',
+  'Operational': 'လည်ပတ်နေသည်',
+  'Offline': 'အော့ဖ်လိုင်း',
+  'Workflows': 'လုပ်ငန်းစဉ်များ',
+  'Enabled': 'ဖွင့်ထားသည်',
+  'Pick a card to begin': 'စတင်ရန် ကတ်တစ်ခုကို ရွေးပါ',
+  'Bento Grid': 'ဘန်တို ဂရစ်',
+  'Compact List': 'ကျစ်လျစ်သော စာရင်း',
 
   // ── Product form helpers ──
   'Choose which inventory this product belongs to.':
@@ -765,4 +981,47 @@ const Map<String, String> myStrings = {
       'ဤကွန်ပျူတာအတွက် USB တပ်ဆင်ရေးကို ဒေါင်းလုဒ်လုပ်ပါ',
   'The download could not be started. Try again.':
       'ဒေါင်းလုဒ်စတင်၍ မရပါ။ ထပ်ကြိုးစားကြည့်ပါ။',
+
+  // Shop membership approval
+  'The shop owner must approve your request before you can sign in.':
+      'ဆိုင်ပိုင်ရှင်က သင့်လျှောက်လွှာကို အတည်ပြုမှသာ ဝင်ရောက်နိုင်ပါမည်။',
+  'Waiting for Approval': 'အတည်ပြုချက်စောင့်ဆိုင်းနေသည်',
+  'Request Not Approved': 'လျှောက်လွှာ အတည်မပြုပါ',
+  'The shop declined your request. You can withdraw it and register again with this email.':
+      'ဆိုင်က သင့်လျှောက်လွှာကို ငြင်းပယ်ပါသည်။ ရုပ်သိမ်းပြီး အီးမေးလ်ဖြင့် ပြန်လည်စာရင်းသွင်းနိုင်ပါသည်။',
+  'Your account is linked to this shop but is not active yet. You will be able to sign in once the owner or a manager approves it.':
+      'သင့်အကောင့်က ဤဆိုင်နှင့် ချိတ်ဆက်ထားသော်လည်း မပြတ်တမ်းဖြစ်သေးသည်။ ပိုင်ရှင် သို့မဟုတ် မန်နေဂျာ အတည်ပြုပြီးနောက် ဝင်ရောက်နိုင်ပါမည်။',
+  'Your shop': 'သင့်ဆိုင်',
+  'Try Again': 'ပြန်ကြိုးစားရန်',
+  'Cancel Request': 'လျှောက်လွှာ ရုပ်သိမ်းရန်',
+  'Request cancelled. You can register again.':
+      'လျှောက်လွှာ ရုပ်သိမ်းပြီးပါပြီ။ ပြန်လည်စာရင်းသွင်းနိုင်ပါပြီ။',
+  'Team & Access': 'အဖွဲ့နှင့် ဝင်ခွင့်',
+  'Only the shop owner or a manager can view this page.':
+      'ဆိုင်ပိုင်ရှင် သို့မဟုတ် မန်နေဂျာသာ ဤစာမျက်နှာကို ကြည့်နိုင်ပါသည်။',
+  'No pending requests.': 'စောင့်ဆိုင်းနေသော လျှောက်လွှာ မရှိပါ။',
+  'No members yet.': 'အဖွဲ့ဝင် မရှိသေးပါ။',
+  'Shop access is managed here.': 'ဆိုင်ဝင်ခွင့်ကို ဤနေရာတွင် စီမံပါသည်။',
+  'Pending requests': 'စောင့်ဆိုင်း လျှောက်လွှာများ',
+  'Approve people joining this shop': 'ဤဆိုင်သို့ ဝင်ရောက်သူများကို အတည်ပြုပါ',
+  'Members': 'အဖွဲ့ဝင်များ',
+  'Approve as': 'ဤအခန်းကဏ္ဍဖြင့် အတည်ပြုရန်',
+  'Cashier': 'ငွေကောက်သူ',
+  'Manager': 'မန်နေဂျာ',
+  'Viewer': 'ကြည့်ရှုသူ',
+  'Approve': 'အတည်ပြုရန်',
+  'Decline': 'ငြင်းပယ်ရန်',
+  'Disabled': 'ပိတ်ထားသည်',
+  'Disable': 'ပိတ်ရန်',
+  'Enable': 'ဖွင့်ရန်',
+  'Joined': 'စာရင်းဝင်သည့်နေ့',
+  'Decline request?': 'လျှောက်လွှာကို ငြင်းပယ်မည်လား?',
+  'Remove member?': 'အဖွဲ့ဝင်ကို ဖယ်ရှားမည်လား?',
+  'Confirm': 'အတည်ပြုရန်',
+  'Role updated.': 'အခန်းကဏ္ဍ ပြင်ဆင်ပြီးပါပြီ။',
+  'Request declined.': 'လျှောက်လွှာ ငြင်းပယ်ပြီးပါပြီ။',
+  'Member enabled.': 'အဖွဲ့ဝင်ကို ပြန်ဖွင့်ပြီးပါပြီ။',
+  'Member disabled.': 'အဖွဲ့ဝင်ကို ပိတ်ထားပါသည်။',
+  'Member removed.': 'အဖွဲ့ဝင်ကို ဖယ်ရှားပြီးပါပြီ။',
+  'Back': 'ပြန်သွားရန်',
 };

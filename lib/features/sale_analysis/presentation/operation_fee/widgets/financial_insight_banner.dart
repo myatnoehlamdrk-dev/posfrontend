@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 
 import '../operation_fee_style.dart';
@@ -31,12 +32,17 @@ class FinancialInsightBanner extends StatelessWidget {
     final p = context.palette;
     final share = revenue == 0 ? 0.0 : totalCosts / revenue * 100;
     final body = revenue == 0
-        ? 'No sales recorded this month, so the operation fees below are '
-              'the whole cost of running the shop right now.'
-        : 'Operation fees total ${ofMoney(totalCosts)} this month — '
-              '${share.toStringAsFixed(1)}% of revenue, or '
-              '${ofMoney(costPerOrder)} per order across '
-              '${ofCount(orders)} orders.';
+        ? context.l10n.t(
+            'No sales recorded this month, so the operation fees below are the whole cost of running the shop right now.',
+          )
+        : context.l10n
+              .t(
+                'Operation fees total {v1} this month — {v2}% of revenue, or {v3} per order across {v4} orders.',
+              )
+              .replaceAll('{v1}', ofMoney(totalCosts))
+              .replaceAll('{v2}', share.toStringAsFixed(1))
+              .replaceAll('{v3}', ofMoney(costPerOrder))
+              .replaceAll('{v4}', ofCount(orders));
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 14 : 18,
@@ -61,11 +67,7 @@ class FinancialInsightBanner extends StatelessWidget {
               color: p.successBg,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(
-              Icons.show_chart,
-              size: 20,
-              color: p.successFg,
-            ),
+            child: Icon(Icons.show_chart, size: 20, color: p.successFg),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -73,7 +75,7 @@ class FinancialInsightBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'What this month costs',
+                  context.l10n.t('What this month costs'),
                   style: ofText(
                     size: 13.5,
                     weight: FontWeight.w700,

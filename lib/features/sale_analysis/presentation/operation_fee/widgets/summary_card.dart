@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/count_up_text.dart';
+import 'package:posfrontend/shared/widgets/exact_value_reveal.dart';
+import 'package:posfrontend/shared/widgets/hover_spotlight.dart';
 
 import '../operation_fee_style.dart';
 
@@ -21,6 +23,16 @@ class OfSummaryCard extends StatelessWidget {
   /// How to print [value] while it counts, e.g. `(v) => ofMoney(v, digits: 0)`.
   /// Defaults to `ofMoney`.
   final String Function(num value)? format;
+
+  /// Full, unabbreviated figure to reveal on hover or tap. Pass this whenever
+  /// [format] shortens the number (`MMK 3.5M`) or the card is narrow enough to
+  /// clip it (`MMK 3,500…`). Omit to leave the figure non-interactive.
+  final String? exact;
+
+  /// Full-value variant of [supporting]. When set, hovering or tapping the
+  /// supporting line reveals it, centred — used when [supporting] abbreviates
+  /// a number. If null, the supporting line stays plain.
+  final String? supportingExact;
 
   /// Pill text. Omit to hide the pill.
   final String? badgeText;
@@ -47,15 +59,36 @@ class OfSummaryCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.format,
+    this.exact,
     this.badgeText,
     this.badgeUp = true,
     this.badgeTone = OfBadgeTone.success,
     required this.supporting,
     required this.footer,
+    this.supportingExact,
     this.highlight = false,
     this.onTap,
     this.height = 150,
   });
+
+  /// The counting figure, with a full-value reveal when [exact] is supplied.
+  Widget _figure(Color valueColor) {
+    final figure = CountUpText(
+      value: value,
+      format: format ?? (v) => ofMoney(v),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: ofText(
+        size: 24,
+        weight: FontWeight.w700,
+        color: valueColor,
+        height: 1.05,
+      ),
+    );
+    final exactValue = exact;
+    if (exactValue == null) return figure;
+    return ExactValueReveal(exact: exactValue, label: label, child: figure);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,69 +101,72 @@ class OfSummaryCard extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.7)
         : p.textMuted;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Ink(
-          width: width,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: highlight ? p.primary : p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: highlight ? p.primary : p.border),
-            boxShadow: p.cardElevation,
-          ),
-          child: ConstrainedBox(
-            // A fixed 150dp box overflows the moment the OS text scale passes
-            // ~1.4x. Keep 150 as the floor so a row of cards still lines up,
-            // but let accessibility text grow the card instead of clipping it.
-            constraints: BoxConstraints(minHeight: height - 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: ofText(size: 12, color: labelColor)),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: CountUpText(
-                        value: value,
-                        format: format ?? (v) => ofMoney(v),
+    return HoverSpotlight(
+      radius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Ink(
+            width: width,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: highlight ? p.primary : p.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: highlight ? p.primary : p.border),
+              boxShadow: p.cardElevation,
+            ),
+            child: ConstrainedBox(
+              // A fixed 150dp box overflows the moment the OS text scale passes
+              // ~1.4x. Keep 150 as the floor so a row of cards still lines up,
+              // but let accessibility text grow the card instead of clipping it.
+              constraints: BoxConstraints(minHeight: height - 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: ofText(size: 12, color: labelColor)),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Flexible(child: _figure(valueColor)),
+                      if (badgeText != null) ...[
+                        const SizedBox(width: 8),
+                        _Badge(
+                          text: badgeText!,
+                          up: badgeUp,
+                          tone: badgeTone,
+                          onHighlight: highlight,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  if (supportingExact == null)
+                    Text(
+                      supporting,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ofText(size: 11.5, color: supportingColor),
+                    )
+                  else
+                    ExactValueReveal(
+                      exact: supportingExact!,
+                      label: label,
+                      child: Text(
+                        supporting,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ofText(
-                          size: 24,
-                          weight: FontWeight.w700,
-                          color: valueColor,
-                          height: 1.05,
-                        ),
+                        style: ofText(size: 11.5, color: supportingColor),
                       ),
                     ),
-                    if (badgeText != null) ...[
-                      const SizedBox(width: 8),
-                      _Badge(
-                        text: badgeText!,
-                        up: badgeUp,
-                        tone: badgeTone,
-                        onHighlight: highlight,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  supporting,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ofText(size: 11.5, color: supportingColor),
-                ),
-                const SizedBox(height: 12),
-                footer,
-              ],
+                  const SizedBox(height: 12),
+                  footer,
+                ],
+              ),
             ),
           ),
         ),

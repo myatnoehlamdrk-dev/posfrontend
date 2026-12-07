@@ -10,10 +10,11 @@ class FeedbackRepositoryImpl implements FeedbackRepository {
   Future<FeedbackEntity> submitFeedback({
     required FeedbackType type,
     required String message,
+    required int rating,
   }) async {
     final response = await dio.post(
       '/feedback',
-      data: {'type': type.value, 'message': message},
+      data: {'type': type.value, 'message': message, 'rating': rating},
     );
 
     return FeedbackApiModel.fromJson(response.data as Map<String, dynamic>);

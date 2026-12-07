@@ -9,6 +9,7 @@ import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/op
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/widgets/summary_card.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/trend_delta.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
@@ -16,13 +17,15 @@ import 'package:posfrontend/shared/widgets/app_drawer.dart';
 import 'package:posfrontend/shared/widgets/app_empty_state.dart';
 import 'package:posfrontend/shared/widgets/app_screen_top_bar.dart';
 import 'package:posfrontend/shared/widgets/app_shell.dart';
+import 'package:posfrontend/shared/widgets/exact_value_reveal.dart';
 import 'package:posfrontend/shared/widgets/skeleton.dart';
 
 /// Money Flow dashboard for the Finance section.
 ///
 /// One month at a time (chosen from a calendar), four figures — inflow,
-/// purchases outflow, the operation-fee cost from the shop's rules, and net
-/// cash flow after both — plus the monthly trend for the selected year.
+/// total outflow (purchases, product opening stock and stock additions), the
+/// operation-fee cost from the shop's rules, and net cash flow after both —
+/// plus the monthly trend for the selected year.
 class MoneyFlowAnalysisScreen extends StatefulWidget {
   final bool embedded;
 
@@ -105,17 +108,16 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
         final content = _buildContent(context);
         if (widget.embedded) return content;
 
-        final p = context.palette;
         return AppShell(
           active: DrawerDestination.saleAnalysis,
           scaffoldKey: _scaffoldKey,
-          backgroundColor: p.scaffoldBg,
+          backgroundColor: Colors.transparent,
           wrap: (_, shell) => shell,
           body: (context, isWide) => SafeArea(
             child: Column(
               children: [
                 AppScreenTopBar(
-                  title: 'Money Flow Analysis',
+                  title: context.l10n.t('Money Flow Analysis'),
                   showMenuButton: !isWide,
                   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
                 ),
@@ -184,14 +186,14 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'All amounts in MMK.',
+                        context.l10n.t('All amounts in MMK.'),
                         style: ofText(size: 11, color: p.textMuted),
                       ),
                       const SizedBox(height: 20),
                       Row(
                         children: [
                           Text(
-                            'Cash flow trend',
+                            context.l10n.t('Cash flow trend'),
                             style: ofText(
                               size: 16,
                               weight: FontWeight.w700,
@@ -248,7 +250,7 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Money flow',
+          context.l10n.t('Money flow'),
           style: ofText(
             size: 27,
             weight: FontWeight.w700,
@@ -258,7 +260,7 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
         ),
         const SizedBox(height: 5),
         Text(
-          'See what came in, what went out, and what was left.',
+          context.l10n.t('See what came in, what went out, and what was left.'),
           style: ofText(size: 13, color: p.textSecondary),
         ),
       ],
@@ -334,15 +336,21 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
               width: width,
               highlight: _highlightedCard == 0,
               onTap: () => setState(() => _highlightedCard = 0),
-              label: 'Total inflow',
+              label: context.l10n.t('Total inflow'),
               value: month.inflow,
               format: (v) => ofMoney(v, digits: 0),
+              exact: ofMoney(month.inflow),
               badgeText: inflowDelta.text,
               badgeUp: inflowDelta.up,
               badgeTone: inflowDelta.tone,
               supporting: previous == null
-                  ? 'No earlier month on record'
-                  : 'vs. ${ofMoney(previous.inflow, digits: 0)} last month',
+                  ? context.l10n.t('No earlier month on record')
+                  : context.l10n
+                        .t('vs. {v1} last month')
+                        .replaceAll(
+                          '{v1}',
+                          ofMoney(previous.inflow, digits: 0),
+                        ),
               footer: Align(
                 alignment: Alignment.centerRight,
                 child: OfSparkBars(
@@ -361,15 +369,21 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
               width: width,
               highlight: _highlightedCard == 1,
               onTap: () => setState(() => _highlightedCard = 1),
-              label: 'Total outflow',
+              label: context.l10n.t('Total outflow'),
               value: month.outflow,
               format: (v) => ofMoney(v, digits: 0),
+              exact: ofMoney(month.outflow),
               badgeText: outflowDelta.text,
               badgeUp: outflowDelta.up,
               badgeTone: outflowDelta.tone,
               supporting: previous == null
-                  ? 'No earlier month on record'
-                  : 'vs. ${ofMoney(previous.outflow, digits: 0)} last month',
+                  ? context.l10n.t('No earlier month on record')
+                  : context.l10n
+                        .t('vs. {v1} last month')
+                        .replaceAll(
+                          '{v1}',
+                          ofMoney(previous.outflow, digits: 0),
+                        ),
               footer: Align(
                 alignment: Alignment.centerRight,
                 child: OfSparkBars(
@@ -388,13 +402,16 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
               width: width,
               highlight: _highlightedCard == 2,
               onTap: () => setState(() => _highlightedCard = 2),
-              label: 'Operation fee',
+              label: context.l10n.t('Operation fee'),
               value: month.operationFee,
               format: (v) => ofMoney(v, digits: 0),
+              exact: ofMoney(month.operationFee),
               badgeText: feeDelta.text,
               badgeUp: feeDelta.up,
               badgeTone: feeDelta.tone,
-              supporting: '${feeShare.toStringAsFixed(1)}% of inflow',
+              supporting: context.l10n
+                  .t('{v1}% of inflow')
+                  .replaceAll('{v1}', feeShare.toStringAsFixed(1)),
               footer: ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
@@ -411,30 +428,34 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
               width: width,
               highlight: _highlightedCard == 3,
               onTap: () => setState(() => _highlightedCard = 3),
-              label: 'Net cash flow',
+              label: context.l10n.t('Net cash flow'),
               value: month.net,
               format: (v) => ofMoney(v, digits: 0),
+              exact: ofMoney(month.net),
               badgeText: netDelta.text,
               badgeUp: netDelta.up,
               badgeTone: netDelta.tone,
-              supporting: 'Inflow minus outflow and fees',
+              supporting: context.l10n.t('Inflow minus outflow and fees'),
               footer: Wrap(
                 spacing: 14,
                 runSpacing: 4,
                 children: [
                   _MiniStat(
-                    label: 'Inflow',
+                    label: context.l10n.t('Inflow'),
                     value: moneyFlowCompact(month.inflow),
+                    exact: ofMoney(month.inflow),
                     onHighlight: _highlightedCard == 3,
                   ),
                   _MiniStat(
-                    label: 'Outflow',
+                    label: context.l10n.t('Outflow'),
                     value: moneyFlowCompact(month.outflow),
+                    exact: ofMoney(month.outflow),
                     onHighlight: _highlightedCard == 3,
                   ),
                   _MiniStat(
-                    label: 'Fees',
+                    label: context.l10n.t('Fees'),
                     value: moneyFlowCompact(month.operationFee),
+                    exact: ofMoney(month.operationFee),
                     onHighlight: _highlightedCard == 3,
                   ),
                 ],
@@ -455,15 +476,17 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Inflow vs outflow by month · $_chartYear',
+          context.l10n
+              .t('Inflow vs outflow by month · {v1}')
+              .replaceAll('{v1}', '$_chartYear'),
           style: ofText(size: 11.5, color: p.textMuted),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            _legendDot(p, AppColors.green, 'Inflow'),
+            _legendDot(p, AppColors.green, context.l10n.t('Inflow')),
             const SizedBox(width: 16),
-            _legendDot(p, AppColors.red, 'Outflow'),
+            _legendDot(p, AppColors.red, context.l10n.t('Outflow')),
           ],
         ),
         const SizedBox(height: 10),
@@ -480,8 +503,10 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
 
   Widget _emptyMonth(AppPalette p) {
     return AppEmptyState(
-      title: 'No money flow data for ${moneyFlowMonthLabel(_month)}',
-      subtitle: 'Try a different month.',
+      title: context.l10n
+          .t('No money flow data for {v1}')
+          .replaceAll('{v1}', moneyFlowMonthLabel(_month)),
+      subtitle: context.l10n.t('Try a different month.'),
       icon: Icons.account_balance_wallet_outlined,
     );
   }
@@ -521,7 +546,7 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
       initialDate: _month,
       firstDate: _firstMonth,
       lastDate: _lastMonth,
-      helpText: 'Select a month',
+      helpText: context.l10n.t('Select a month'),
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);
@@ -536,11 +561,15 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
 class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
+
+  /// Full figure behind the compact [value] (`340K` → `340,000`).
+  final String? exact;
   final bool onHighlight;
 
   const _MiniStat({
     required this.label,
     required this.value,
+    this.exact,
     this.onHighlight = false,
   });
 
@@ -560,14 +589,28 @@ class _MiniStat extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(
-          value,
-          style: ofText(
-            size: 11,
-            weight: FontWeight.w600,
-            color: onHighlight ? Colors.white : p.textPrimary,
+        if (exact == null)
+          Text(
+            value,
+            style: ofText(
+              size: 11,
+              weight: FontWeight.w600,
+              color: onHighlight ? Colors.white : p.textPrimary,
+            ),
+          )
+        else
+          ExactValueReveal(
+            exact: exact!,
+            label: label,
+            child: Text(
+              value,
+              style: ofText(
+                size: 11,
+                weight: FontWeight.w600,
+                color: onHighlight ? Colors.white : p.textPrimary,
+              ),
+            ),
           ),
-        ),
       ],
     );
   }

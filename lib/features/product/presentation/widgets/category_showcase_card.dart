@@ -7,6 +7,7 @@ import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/l10n/app_strings.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
+import 'package:posfrontend/shared/widgets/hover_spotlight.dart';
 
 /// One category: its name, its description, and a preview of its products.
 ///
@@ -48,41 +49,47 @@ class CategoryShowcaseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: showBorder ? Border.all(color: p.border) : null,
-        boxShadow: showBorder
-            ? [
-                BoxShadow(
-                  color: p.cardShadow,
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+    // Same pointer treatment as the dashboard cards: a soft violet spotlight
+    // that tracks the cursor, a small lift and a brighter border. Touch never
+    // enters the region, so phones keep the resting card exactly as before.
+    return HoverSpotlight(
+      radius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.surface,
           borderRadius: BorderRadius.circular(16),
-          onTap: onSeeAll,
-          hoverColor: p.surfaceAlt,
-          child: Padding(
-            // A borderless card gets more room: with no outline to set it off,
-            // the padding is the only thing separating this card from the last,
-            // so it carries more of the gap on its own.
-            padding: EdgeInsets.all(showBorder ? 16 : 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _header(context, p),
-                const SizedBox(height: 14),
-                _productGrid(p),
-              ],
+          border: showBorder ? Border.all(color: p.border) : null,
+          boxShadow: showBorder
+              ? [
+                  BoxShadow(
+                    color: p.cardShadow,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onSeeAll,
+            hoverColor: p.surfaceAlt,
+            child: Padding(
+              // A borderless card gets more room: with no outline to set it off,
+              // the padding is the only thing separating this card from the last,
+              // so it carries more of the gap on its own.
+              padding: EdgeInsets.all(showBorder ? 16 : 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _header(context, p),
+                  const SizedBox(height: 14),
+                  _productGrid(p),
+                ],
+              ),
             ),
           ),
         ),
@@ -141,8 +148,17 @@ class CategoryShowcaseCard extends StatelessWidget {
   /// This is what makes it distinct from the description: the name has a
   /// background and the description does not, so the two cannot be mistaken for
   /// each other at a glance even though they sit one or two lines apart and are
-  /// the same width. [selectionTint] is the palette's existing tint for "this is
-  /// the thing you are on", which is exactly what the name is.
+  /// the same width.
+  ///
+  /// The two brightnesses paint it differently on purpose. In light the tint is
+  /// the palette's near-white lavender (`selectionTint`) under near-black text
+  /// — barely a wash, which is all a heading needs there. In dark that same
+  /// token is a *solid, saturated* violet, and behind a 20px heading it reads
+  /// as a heavy block of colour that is louder than the product grid the card
+  /// exists to show. So dark paints a 20% tint of the brand accent over the
+  /// card instead — a soft indigo that still says "this is the heading" — with
+  /// the accent's own lavender for the text, which clears 5.7:1 on it. Same
+  /// shape, same meaning, no bruise.
   ///
   /// One line now that it shares a row with the count. Two lines were needed
   /// while the count sat underneath and the name had the full card width; on a
@@ -150,10 +166,16 @@ class CategoryShowcaseCard extends StatelessWidget {
   /// wrapping name would push the count off the end. A long name ellipsises
   /// instead, and the full text is one tap away on the category's own screen.
   Widget _nameChip(BuildContext context, AppPalette p) {
+    final onDark = context.isDark;
+    final background = onDark
+        ? p.primary.withValues(alpha: 0.2)
+        : p.selectionTint;
+    final foreground = onDark ? p.accentText : p.textPrimary;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: p.selectionTint,
+        color: background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -164,7 +186,7 @@ class CategoryShowcaseCard extends StatelessWidget {
           fontSize: nameSize,
           height: 1.15,
           fontWeight: FontWeight.w900,
-          color: p.textPrimary,
+          color: foreground,
         ),
       ),
     );

@@ -4,8 +4,9 @@
 /// printer sits on the network (IP + port) and what roll it prints on, so the
 /// operator types the NS06H's IP once instead of per sale, and the receipt
 /// layout matches the physical paper. When Wi-Fi is the chosen output, a
-/// finished sale sends its ESC/POS bytes straight to this address over raw
-/// TCP — the OS print dialog is only the manual fallback.
+/// finished sale sends its ESC/POS bytes to this address over raw TCP on
+/// native builds, or through the local print bridge on web — the OS print
+/// dialog is only the manual fallback.
 class PrinterProfile {
   const PrinterProfile({
     required this.id,

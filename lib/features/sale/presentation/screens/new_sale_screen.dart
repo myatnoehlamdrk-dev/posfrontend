@@ -11,16 +11,9 @@ import 'package:posfrontend/features/sale/data/repositories/sale_repository_impl
 import 'package:posfrontend/features/sale/data/repositories/sale_product_repository_impl.dart';
 import 'package:posfrontend/features/sale/presentation/screens/sale_preview_screen.dart';
 import 'package:posfrontend/features/sale/presentation/viewmodels/sale_view_model.dart';
-import 'package:posfrontend/features/sale/presentation/widgets/bluetooth_printer_picker.dart';
 import 'package:posfrontend/features/sale/presentation/widgets/percent_input_formatter.dart';
-import 'package:posfrontend/features/settings/domain/entities/printer_profile.dart';
-import 'package:posfrontend/shared/services/bluetooth_printer_candidate.dart';
 import 'package:posfrontend/shared/services/receipt_print_service.dart';
 import 'package:posfrontend/shared/services/sale_output_service.dart';
-import 'package:posfrontend/shared/services/thermal_printer_transport.dart';
-import 'package:posfrontend/shared/services/usb_printer_candidate.dart';
-import 'package:posfrontend/shared/services/usb_printer_transport.dart';
-import 'package:posfrontend/shared/services/usb_setup_download.dart';
 import 'package:posfrontend/features/sale/presentation/screens/sale_items_screen.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
@@ -33,6 +26,7 @@ import 'package:posfrontend/shared/widgets/app_screen_top_bar.dart';
 import 'package:posfrontend/shared/widgets/app_top_bar.dart'
     show navigateToDashboard;
 import 'package:posfrontend/shared/widgets/cached_product_image.dart';
+import 'package:posfrontend/features/sale/presentation/widgets/print_settings_sheet.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
 class NewSaleScreen extends StatefulWidget {
@@ -59,11 +53,6 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   Color get _titleColor => _p.textPrimary;
   Color get _mutedColor => _p.textSecondary;
 
-  /// The one purple the whole app's actions are painted in, and the same one
-  /// the welcome screen's `Get started` button uses. It replaces the theme's
-  /// own violet here so selecting a payment method, toggling a switch and
-  /// saving the sale all read as the same accent as the rest of the product.
-  Color get _accentColor => AppColors.brandPurple;
   Color get _borderColor => _p.border;
 
   final TextEditingController _discountCtrl = TextEditingController(text: '0');
@@ -74,15 +63,6 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   final TextEditingController _customerPhoneCtrl = TextEditingController();
   final TextEditingController _customerLocationCtrl = TextEditingController();
   late final SaleViewModel _viewModel;
-
-  /// The one output choice both sale surfaces read, mirrored into local
-  /// state so the sheet can edit it without awaiting prefs on every tap.
-  String _output = SalePrintSettings.outputPdf;
-  String _paperSize = '58mm';
-  String _btPrinterAddress = '';
-  String _btPrinterName = '';
-  PrinterProfile? _wifiPrinter;
-  UsbPrinterCandidate? _usbPrinter;
 
   @override
   void initState() {
@@ -103,36 +83,6 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     if (widget.initialCustomerPhone != null) {
       _customerPhoneCtrl.text = widget.initialCustomerPhone!;
     }
-    _loadPrintSettings();
-  }
-
-  Future<void> _loadPrintSettings() async {
-    final settings = await SalePrintSettings.load();
-    final printer = await SaleOutputService.defaultNetworkPrinter();
-    final usb = UsbPrinterTransport.isSupported
-        ? await UsbPrinterTransport.loadSelected()
-        : null;
-    if (!mounted) return;
-    setState(() {
-      _output = settings.output;
-      _paperSize = settings.paperSize;
-      _btPrinterAddress = settings.btPrinterAddress;
-      _btPrinterName = settings.btPrinterName;
-      _wifiPrinter = printer;
-      _usbPrinter = usb;
-    });
-  }
-
-  /// Persists everything the sheet holds. The keys live in
-  /// [SalePrintSettings] alone — the sheet used to carry its own copies of
-  /// them, which is exactly how the two surfaces drifted apart before.
-  Future<void> _savePrintSettings() async {
-    await SalePrintSettings.setOutput(_output);
-    await SalePrintSettings.setPaperSize(_paperSize);
-    await SalePrintSettings.setBluetoothPrinter(
-      address: _btPrinterAddress,
-      name: _btPrinterName,
-    );
   }
 
   Future<void> _submitSale() async {
@@ -207,7 +157,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       }
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && messenger.mounted) {
         messenger
           ..hideCurrentSnackBar()
@@ -230,10 +180,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       // banners share one messenger, and a print failure that landed first
       // used to be wiped out by the callback's hideCurrentSnackBar above —
       // the operator saw "saved successfully", no paper, and no explanation.
-      // The output choice is read from the sheet's live state: whatever the
-      // operator last picked is what this sale follows. The sale is already
-      // stored, so a failure here is only a snackbar — it never undoes it.
-      _runOutput(saleArgs, _printSettings);
+      // Both sale surfaces now share one sheet and one set of preference keys,
+      // so reading them here follows whatever was picked last — Quick Sale
+      // included. The sale is stored, so a print failure is only a snackbar.
+      final settings = await SalePrintSettings.load();
+      if (!mounted) return;
+      _runOutput(saleArgs, settings);
     });
   }
 
@@ -258,7 +210,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             final isWide = constraints.maxWidth >= 768;
             final body = _content(isWide);
 
-            return Scaffold(backgroundColor: _p.scaffoldBg, body: body);
+            return Scaffold(backgroundColor: Colors.transparent, body: body);
           },
         );
       },
@@ -947,24 +899,30 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   /// should still end with paper.
   void _runOutput(Map<String, dynamic> args, SalePrintSettings settings) async {
     try {
-      await SaleOutputService.printAfterSale(args, settings);
+      await SaleOutputService.printAfterSale(args, settings, context: context);
     } catch (e) {
       if (!mounted) return;
+      final directThermal =
+          settings.isThermal || settings.output == SalePrintSettings.outputWindow;
       final messageKey = settings.output == SalePrintSettings.outputPdf
-          ? 'PDF export failed: {v1}'
+          ? 'Print failed: {v1}'
           : 'Thermal printing failed: {v1}';
       showErrorDetail(
         context,
         context.l10n
             .t(messageKey)
             .replaceAll('{v1}', context.l10n.t(e.toString())),
-        actionLabel: settings.isThermal
+        actionLabel: directThermal
             ? context.l10n.t('Open print dialog')
             : null,
-        onAction: settings.isThermal
+        onAction: directThermal
             ? () async {
                 try {
-                  await ReceiptPrintService.printReceipt(args, settings);
+                  await ReceiptPrintService.printReceipt(
+                    args,
+                    settings,
+                    context: context,
+                  );
                 } catch (fallbackError) {
                   if (!mounted) return;
                   showErrorDetail(
@@ -983,595 +941,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     }
   }
 
-  /// The settings sheet's live values, packaged the way the service reads
-  /// them — one implementation behind both sale surfaces.
-  SalePrintSettings get _printSettings => SalePrintSettings(
-    output: _output,
-    paperSize: _paperSize,
-    btPrinterAddress: _btPrinterAddress,
-    btPrinterName: _btPrinterName,
-  );
-
-  void _showPrintSettings() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: _borderColor,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            context.l10n.t('Print Settings'),
-                            style: TextStyle(
-                              fontSize: AppTypography.titleSmallSize,
-                              fontWeight: FontWeight.w600,
-                              color: _titleColor,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(ctx),
-                            child: Icon(Icons.close, color: _mutedColor),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      _sectionTitle('Output'),
-                      const SizedBox(height: 10),
-                      _outputOption(
-                        setSheetState,
-                        title: context.l10n.t('PDF'),
-                        subtitle: context.l10n.t('Save PDF file after sale'),
-                        value: SalePrintSettings.outputPdf,
-                        icon: Icons.picture_as_pdf,
-                      ),
-                      const SizedBox(height: 8),
-                      // WebUSB is the browser's only direct thermal path, so
-                      // on the web build it sits above the pair the browser
-                      // cannot reach (Bluetooth SPP / raw TCP).
-                      if (UsbPrinterTransport.isSupported) ...[
-                        _outputOption(
-                          setSheetState,
-                          title: context.l10n.t('USB'),
-                          subtitle: context.l10n.t(
-                            'Print directly to a USB thermal printer',
-                          ),
-                          value: SalePrintSettings.outputUsb,
-                          icon: Icons.usb,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      _outputOption(
-                        setSheetState,
-                        title: context.l10n.t('Bluetooth'),
-                        subtitle: context.l10n.t(
-                          'Print directly to a Bluetooth thermal printer',
-                        ),
-                        value: SalePrintSettings.outputBluetooth,
-                        icon: Icons.bluetooth,
-                        enabled: ThermalPrinterTransport.isSupported,
-                      ),
-                      const SizedBox(height: 8),
-                      _outputOption(
-                        setSheetState,
-                        title: context.l10n.t('Wi-Fi'),
-                        subtitle: context.l10n.t(
-                          'Print directly to a network thermal printer',
-                        ),
-                        value: SalePrintSettings.outputWifi,
-                        icon: Icons.wifi,
-                        enabled: ThermalPrinterTransport.isSupported,
-                      ),
-                      if (!ThermalPrinterTransport.isSupported &&
-                          !UsbPrinterTransport.isSupported) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          context.l10n.t(
-                            'Thermal printing is not available here',
-                          ),
-                          style: TextStyle(fontSize: AppTypography.labelSmallSize, color: _mutedColor),
-                        ),
-                      ],
-                      if (_output == SalePrintSettings.outputUsb)
-                        _usbSection(ctx, setSheetState),
-                      if (_output == SalePrintSettings.outputBluetooth)
-                        _bluetoothSection(ctx, setSheetState),
-                      if (_output == SalePrintSettings.outputWifi)
-                        _wifiSection(),
-                      if (_output != SalePrintSettings.outputPdf)
-                        _paperSizeSection(ctx, setSheetState),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _sectionTitle(String key) => Text(
-    context.l10n.t(key),
-    style: TextStyle(
-      fontSize: AppTypography.bodySmallSize,
-      fontWeight: FontWeight.w600,
-      color: _titleColor,
-    ),
-  );
-
-  /// One of the three outputs. Disabled options (the thermal pair in a
-  /// browser) stay visible so the choice reads as deliberate rather than
-  /// mysteriously missing, but they cannot be tapped.
-  Widget _outputOption(
-    StateSetter setSheetState, {
-    required String title,
-    required String subtitle,
-    required String value,
-    required IconData icon,
-    bool enabled = true,
-  }) {
-    final isSelected = _output == value;
-    return GestureDetector(
-      onTap: enabled
-          ? () {
-              setSheetState(() => _output = value);
-              setState(() => _output = value);
-              _savePrintSettings();
-            }
-          : null,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.45,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isSelected ? _p.selectionTint : _p.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isSelected ? _accentColor : _borderColor),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: isSelected ? _accentColor : _mutedColor,
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: AppTypography.bodySmallSize,
-                        fontWeight: FontWeight.w500,
-                        color: isSelected ? _accentColor : _titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(fontSize: AppTypography.labelSmallSize, color: _mutedColor),
-                    ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                Icon(Icons.check_circle, color: _accentColor, size: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Which USB printer [SalePrintSettings.outputUsb] prints to — the device
-  /// the browser's WebUSB chooser granted, remembered so the sheet can say
-  /// what is selected without re-opening the chooser.
-  Widget _usbSection(BuildContext ctx, StateSetter setSheetState) {
-    final chosen = _usbPrinter != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 20),
-        _sectionTitle('USB Printer'),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _borderColor),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _p.chipBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.usb,
-                  color: chosen ? _accentColor : _mutedColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      chosen
-                          ? _usbPrinter!.name
-                          : context.l10n.t('No printer selected'),
-                      style: TextStyle(
-                        fontSize: AppTypography.bodySmallSize,
-                        fontWeight: FontWeight.w600,
-                        color: _titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      chosen
-                          ? 'id:${_usbPrinter!.vendorId.toRadixString(16).padLeft(4, '0')}:${_usbPrinter!.productId.toRadixString(16).padLeft(4, '0')}'
-                          : context.l10n.t('Plug in the printer, then choose'),
-                      style: TextStyle(fontSize: AppTypography.labelSmallSize, color: _mutedColor),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => _pickUsbPrinter(ctx, setSheetState),
-                child: Text(
-                  context.l10n.t(chosen ? 'Change' : 'Choose'),
-                  style: TextStyle(
-                    color: _accentColor,
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTypography.labelMediumSize,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // The one-time driver swap lives outside the browser, so the link to
-        // it sits with the USB card it applies to — where a till would hit
-        // the error it prevents.
-        if (UsbPrinterTransport.isSupported)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _openUsbSetupDownload,
-              icon: const Icon(Icons.download_rounded, size: 16),
-              label: Text(
-                context.l10n.t('Download USB setup for this computer'),
-                style: TextStyle(
-                  color: _accentColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.labelMediumSize,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// Fetches the one-time Windows driver package. A refused launch (popup
-  /// blocker) says so rather than leaving the operator with nothing.
-  Future<void> _openUsbSetupDownload() async {
-    final ok = await UsbSetupDownload.open();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.l10n.t('The download could not be started. Try again.'),
-          ),
-        ),
-      );
-    }
-  }
-
-  /// Opens the browser's WebUSB chooser. Must stay on the tap's user
-  /// gesture — Chrome rejects [requestDevice] after an await.
-  Future<void> _pickUsbPrinter(
-    BuildContext sheetCtx,
-    StateSetter setSheetState,
-  ) async {
-    try {
-      final picked = await UsbPrinterTransport.requestDevice();
-      if (!sheetCtx.mounted) return;
-      setSheetState(() => _usbPrinter = picked);
-      setState(() => _usbPrinter = picked);
-      // Choosing a USB printer is an explicit intent to print to it.
-      setState(() => _output = SalePrintSettings.outputUsb);
-      setSheetState(() => _output = SalePrintSettings.outputUsb);
-      await _savePrintSettings();
-    } catch (e) {
-      if (!sheetCtx.mounted) return;
-      showErrorDetail(sheetCtx, e.toString());
-    }
-  }
-
-  /// Which Bluetooth printer the [SalePrintSettings.outputBluetooth] output
-  /// prints to — remembered, not re-discovered, so the sheet can say what is
-  /// selected even with the adapter off.
-  Widget _bluetoothSection(BuildContext ctx, StateSetter setSheetState) {
-    final chosen = _btPrinterAddress.isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 20),
-        _sectionTitle('Bluetooth Printer'),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _borderColor),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _p.chipBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.bluetooth,
-                  color: chosen ? _accentColor : _mutedColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      chosen && _btPrinterName.isNotEmpty
-                          ? _btPrinterName
-                          : context.l10n.t('No printer selected'),
-                      style: TextStyle(
-                        fontSize: AppTypography.bodySmallSize,
-                        fontWeight: FontWeight.w600,
-                        color: _titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      chosen ? _btPrinterAddress : '',
-                      style: TextStyle(fontSize: AppTypography.labelSmallSize, color: _mutedColor),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => _pickBluetoothPrinter(ctx, setSheetState),
-                child: Text(
-                  context.l10n.t(chosen ? 'Change' : 'Choose'),
-                  style: TextStyle(
-                    color: _accentColor,
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTypography.labelMediumSize,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Where [SalePrintSettings.outputWifi] prints: the default network printer
-  /// from Printer settings, shown so the operator can confirm the till is
-  /// pointed at the right machine without leaving the sale.
-  Widget _wifiSection() {
-    final printer = _wifiPrinter;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 20),
-        _sectionTitle('Network Printer'),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _borderColor),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _p.chipBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.wifi,
-                  color: printer != null ? _accentColor : _mutedColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      printer != null
-                          ? printer.name
-                          : context.l10n.t('No printer configured'),
-                      style: TextStyle(
-                        fontSize: AppTypography.bodySmallSize,
-                        fontWeight: FontWeight.w600,
-                        color: _titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      printer != null
-                          ? '${printer.host}:${printer.port}'
-                          : context.l10n.t(
-                              'Add a printer in Settings > Printers',
-                            ),
-                      style: TextStyle(fontSize: AppTypography.labelSmallSize, color: _mutedColor),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _paperSizeSection(BuildContext ctx, StateSetter setSheetState) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 20),
-        _sectionTitle('Paper Size'),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _paperSizeOption(
-                ctx,
-                setSheetState,
-                '58mm',
-                Icons.crop_free,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _paperSizeOption(
-                ctx,
-                setSheetState,
-                '80mm',
-                Icons.aspect_ratio,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Opens the picker above the settings sheet, then stores the choice.
-  Future<void> _pickBluetoothPrinter(
-    BuildContext sheetCtx,
-    StateSetter setSheetState,
-  ) async {
-    final picked = await showModalBottomSheet<BluetoothPrinterCandidate>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) =>
-          BluetoothPrinterPicker(selectedAddress: _btPrinterAddress),
-    );
-    if (picked == null || !mounted) return;
-    await SalePrintSettings.setBluetoothPrinter(
-      address: picked.address,
-      name: picked.name,
-    );
-    if (!mounted) return;
-    setState(() {
-      _btPrinterAddress = picked.address;
-      _btPrinterName = picked.name;
-    });
-    // The settings sheet is its own route above this screen: the screen's
-    // setState does not repaint it, so nudge it too.
-    setSheetState(() {});
-  }
-
-  Widget _paperSizeOption(
-    BuildContext ctx,
-    StateSetter setSheetState,
-    String label,
-    IconData icon,
-  ) {
-    final isSelected = _paperSize == label;
-    return GestureDetector(
-      onTap: () {
-        setSheetState(() => _paperSize = label);
-        setState(() => _paperSize = label);
-        _savePrintSettings();
-      },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected ? _p.selectionTint : _p.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: isSelected ? _accentColor : _borderColor),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? _accentColor : _mutedColor,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: AppTypography.bodySmallSize,
-                fontWeight: FontWeight.w500,
-                color: isSelected ? _accentColor : _titleColor,
-              ),
-            ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              Icon(Icons.check_circle, color: _accentColor, size: 18),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  /// Opens the shared print sheet. New Sale no longer owns a private copy of
+  /// this UI: the same chooser is reachable from Quick Sale's Current Sale
+  /// card, and both write the same preference keys.
+  void _showPrintSettings() => PrintSettingsSheet.show(context);
 
   Widget _footerActions() {
     return Row(

@@ -68,6 +68,16 @@ class DashboardViewModel extends BaseViewModel {
   bool _trendsLoaded = false;
   bool get trendsLoaded => _trendsLoaded;
 
+  /// Top payment method by transaction count.
+  ({String method, int count, double percent, List<({String method, int count, double percent})> distribution})?
+      _topPayment;
+  ({String method, int count, double percent, List<({String method, int count, double percent})> distribution})?
+      get topPayment => _topPayment;
+
+  /// Full payment distribution (all methods), sorted by count descending.
+  List<({String method, int count, double percent})> get paymentDistribution =>
+      _topPayment?.distribution ?? const [];
+
   Future<void> load() async {
     final result = await runAsync(
       (token) => _repository.getDashboardData(days: _windowDays),
@@ -78,7 +88,17 @@ class DashboardViewModel extends BaseViewModel {
     await Future.wait([
       loadMonthlySales(year: _selectedYear),
       _loadTablePreviews(),
+      _loadTopPayment(),
     ]);
+  }
+
+  Future<void> _loadTopPayment() async {
+    try {
+      _topPayment = await _repository.getTopPaymentMethod(days: _windowDays);
+    } catch (_) {
+      // Non-critical: top payment is optional
+    }
+    notifyListeners();
   }
 
   Future<void> loadMonthlySales({required int year}) async {
@@ -111,7 +131,7 @@ class DashboardViewModel extends BaseViewModel {
           final page = await _repository.getTable(
             endpoint: request.endpoint,
             page: 1,
-            perPage: DashboardTablePreviews.rowsPerPage,
+            perPage: request.perPage,
             query: request.query,
           );
           return MapEntry(request.key, page);
@@ -166,6 +186,10 @@ class DashboardViewModel extends BaseViewModel {
         MetricTrendKey.products: summary.products.series,
       if (summary.lowStock.series.length > 1)
         MetricTrendKey.lowStock: summary.lowStock.series,
+      if (summary.orders.series.length > 1)
+        MetricTrendKey.orders: summary.orders.series,
+      if (summary.avgOrderValue.series.length > 1)
+        MetricTrendKey.avgOrderValue: summary.avgOrderValue.series,
     };
 
     _trendsLoaded = true;
