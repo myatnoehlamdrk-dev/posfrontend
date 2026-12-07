@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
+import 'package:posfrontend/shared/widgets/exact_value_reveal.dart';
 
 import '../operation_fee_models.dart';
 import '../operation_fee_style.dart';
@@ -45,7 +47,7 @@ class CostAllocationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Cost allocation',
+                      context.l10n.t('Cost allocation'),
                       style: ofText(
                         size: 16,
                         weight: FontWeight.w700,
@@ -54,7 +56,7 @@ class CostAllocationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Choose how fees affect products',
+                      context.l10n.t('Choose how fees affect products'),
                       style: ofText(size: 11.5, color: p.textSecondary),
                     ),
                   ],
@@ -102,7 +104,7 @@ class CostAllocationCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Choose product',
+                  context.l10n.t('Choose product'),
                   style: ofText(
                     size: 12.5,
                     weight: FontWeight.w600,
@@ -166,7 +168,7 @@ class _AllocationOption extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    method.label,
+                    context.l10n.t(method.label),
                     style: ofText(
                       size: 12.5,
                       weight: FontWeight.w600,
@@ -175,7 +177,7 @@ class _AllocationOption extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    method.description,
+                    context.l10n.t(method.description),
                     style: ofText(size: 11, color: p.textSecondary),
                   ),
                 ],
@@ -224,7 +226,7 @@ class ProductImpactPreview extends StatelessWidget {
           Row(
             children: [
               Text(
-                'PRODUCT IMPACT PREVIEW',
+                context.l10n.t('PRODUCT IMPACT PREVIEW'),
                 style: ofText(
                   size: 10,
                   weight: FontWeight.w600,
@@ -242,7 +244,7 @@ class ProductImpactPreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  selected.label,
+                  context.l10n.t(selected.label),
                   style: ofText(
                     size: 9.5,
                     weight: FontWeight.w600,
@@ -263,7 +265,10 @@ class ProductImpactPreview extends StatelessWidget {
     final p = context.palette;
 
     if (isLoading && impact == null) {
-      return _message(p, 'Calculating from this month\'s sales…');
+      return _message(
+        p,
+        context.l10n.t("Calculating from this month's sales…"),
+      );
     }
 
     if (error != null) {
@@ -275,7 +280,9 @@ class ProductImpactPreview extends StatelessWidget {
     if (data == null) {
       return _message(
         p,
-        'No product sales in this month yet, so there is nothing to allocate.',
+        context.l10n.t(
+          'No product sales in this month yet, so there is nothing to allocate.',
+        ),
       );
     }
 
@@ -289,9 +296,9 @@ class ProductImpactPreview extends StatelessWidget {
     };
 
     final chipLabel = switch (selected) {
-      AllocationMethod.revenue => 'Revenue kept after fee',
-      AllocationMethod.grossProfit => 'Profit kept after fee',
-      AllocationMethod.unitsSold => 'True profit margin',
+      AllocationMethod.revenue => context.l10n.t('Revenue kept after fee'),
+      AllocationMethod.grossProfit => context.l10n.t('Profit kept after fee'),
+      AllocationMethod.unitsSold => context.l10n.t('True profit margin'),
     };
 
     // A negative "kept" figure is a loss. Showing it in the success palette
@@ -336,8 +343,8 @@ class ProductImpactPreview extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     data.sku.isEmpty
-                        ? _unitsLabel(data)
-                        : 'SKU: ${data.sku} · ${_unitsLabel(data)}',
+                        ? _unitsLabel(context, data)
+                        : 'SKU: ${data.sku} · ${_unitsLabel(context, data)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ofText(size: 10.5, color: p.textMuted),
@@ -348,7 +355,7 @@ class ProductImpactPreview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        ..._figures(p, data),
+        ..._figures(context, p, data),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -376,17 +383,21 @@ class ProductImpactPreview extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Month operation fee ${ofMoney(data.monthlyFee)}. The total is the '
-          'same for every basis; this product carries '
-          '${ofMoney(data.allocatedFee)} under '
-          '${selected.label.toLowerCase()}.',
+          context.l10n
+              .t(
+                'Month operation fee {v1}. The total is the same for every basis; this product carries {v2} under {v3}.',
+              )
+              .replaceAll('{v1}', ofMoney(data.monthlyFee))
+              .replaceAll('{v2}', ofMoney(data.allocatedFee))
+              .replaceAll('{v3}', context.l10n.t(selected.label).toLowerCase()),
           style: ofText(size: 10.5, color: p.textMuted, height: 1.35),
         ),
         if (!data.hasSales) ...[
           const SizedBox(height: 10),
           Text(
-            'No sales this month, so no operation fee is allocated to this '
-            'product. The figures show price and cost only.',
+            context.l10n.t(
+              'No sales this month, so no operation fee is allocated to this product. The figures show price and cost only.',
+            ),
             style: ofText(size: 10.5, color: p.textMuted, height: 1.35),
           ),
         ],
@@ -395,14 +406,21 @@ class ProductImpactPreview extends StatelessWidget {
   }
 
   /// The rows that change with the selected allocation basis.
-  List<Widget> _figures(AppPalette p, OperationFeeProductImpact data) {
+  List<Widget> _figures(
+    BuildContext context,
+    AppPalette p,
+    OperationFeeProductImpact data,
+  ) {
     switch (selected) {
       case AllocationMethod.revenue:
         return [
-          _BreakdownRow(label: 'Product revenue', value: ofMoney(data.revenue)),
+          _BreakdownRow(
+            label: context.l10n.t('Product revenue'),
+            value: ofMoney(data.revenue),
+          ),
           const SizedBox(height: 6),
           _BreakdownRow(
-            label: 'Operation fee cost',
+            label: context.l10n.t('Operation fee cost'),
             value: '- ${ofMoney(data.allocatedFee)}',
             valueColor: p.accentText,
           ),
@@ -410,7 +428,7 @@ class ProductImpactPreview extends StatelessWidget {
           const _DashedDivider(),
           const SizedBox(height: 10),
           _BreakdownRow(
-            label: 'Revenue after fee',
+            label: context.l10n.t('Revenue after fee'),
             value: ofMoney(data.revenue - data.allocatedFee),
             valueColor: data.revenue - data.allocatedFee < 0
                 ? p.dangerFg
@@ -421,12 +439,12 @@ class ProductImpactPreview extends StatelessWidget {
       case AllocationMethod.grossProfit:
         return [
           _BreakdownRow(
-            label: 'Product gross profit',
+            label: context.l10n.t('Product gross profit'),
             value: ofMoney(data.grossProfit),
           ),
           const SizedBox(height: 6),
           _BreakdownRow(
-            label: 'Operation fee cost',
+            label: context.l10n.t('Operation fee cost'),
             value: '- ${ofMoney(data.allocatedFee)}',
             valueColor: p.accentText,
           ),
@@ -434,7 +452,7 @@ class ProductImpactPreview extends StatelessWidget {
           const _DashedDivider(),
           const SizedBox(height: 10),
           _BreakdownRow(
-            label: 'Profit after fee',
+            label: context.l10n.t('Profit after fee'),
             value: ofMoney(data.grossProfit - data.allocatedFee),
             valueColor: data.grossProfit - data.allocatedFee < 0
                 ? p.dangerFg
@@ -445,17 +463,17 @@ class ProductImpactPreview extends StatelessWidget {
       case AllocationMethod.unitsSold:
         return [
           _BreakdownRow(
-            label: 'Sell price / unit',
+            label: context.l10n.t('Sell price / unit'),
             value: ofMoney(data.unitSellingPrice),
           ),
           const SizedBox(height: 6),
           _BreakdownRow(
-            label: 'Buy price / unit',
+            label: context.l10n.t('Buy price / unit'),
             value: ofMoney(data.unitCost),
           ),
           const SizedBox(height: 6),
           _BreakdownRow(
-            label: 'Fee / unit',
+            label: context.l10n.t('Fee / unit'),
             value: '+ ${ofMoney(data.unitAllocatedFee)}',
             valueColor: p.accentText,
           ),
@@ -463,7 +481,7 @@ class ProductImpactPreview extends StatelessWidget {
           const _DashedDivider(),
           const SizedBox(height: 10),
           _BreakdownRow(
-            label: 'True cost / unit',
+            label: context.l10n.t('True cost / unit'),
             value: ofMoney(data.trueUnitCost),
             valueColor: data.trueUnitCost > data.unitSellingPrice
                 ? p.dangerFg
@@ -481,10 +499,12 @@ class ProductImpactPreview extends StatelessWidget {
     return (base - fee) / base * 100;
   }
 
-  String _unitsLabel(OperationFeeProductImpact data) {
+  String _unitsLabel(BuildContext context, OperationFeeProductImpact data) {
     return data.hasSales
-        ? '${ofCount(data.units)} units sold'
-        : 'No sales this month';
+        ? context.l10n
+              .t('{v1} units sold')
+              .replaceAll('{v1}', ofCount(data.units))
+        : context.l10n.t('No sales this month');
   }
 
   Widget _message(AppPalette p, String text, {bool isError = false}) {
@@ -540,12 +560,16 @@ class _BreakdownRow extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          value,
-          style: ofText(
-            size: 12,
-            weight: bold ? FontWeight.w700 : FontWeight.w600,
-            color: valueColor ?? p.textPrimary,
+        ExactValueReveal(
+          exact: value,
+          label: label,
+          child: Text(
+            value,
+            style: ofText(
+              size: 12,
+              weight: bold ? FontWeight.w700 : FontWeight.w600,
+              color: valueColor ?? p.textPrimary,
+            ),
           ),
         ),
       ],

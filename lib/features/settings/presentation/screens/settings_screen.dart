@@ -223,7 +223,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Text(
-        title,
+        context.l10n.t(title),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
@@ -238,121 +238,128 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return HoverSpotlight(
       radius: BorderRadius.circular(16),
       child: GestureDetector(
-      onTap: () {},
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.palette.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border),
-          boxShadow: [
-            BoxShadow(
-              color: context.palette.cardShadow,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF97316), Color(0xFFD97706)],
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: orange.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+        onTap: () {},
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+            boxShadow: [
+              BoxShadow(
+                color: context.palette.cardShadow,
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-              child: Center(
-                child: Text(
-                  _initial(_userName(context)),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: AppTypography.titleSmallSize,
-                    fontWeight: FontWeight.w700,
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFF97316), Color(0xFFD97706)],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: orange.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    _initial(_userName(context)),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: AppTypography.titleSmallSize,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          _userName(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: AppTypography.bodyLargeSize,
-                            fontWeight: FontWeight.w700,
-                            color: titleColor,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandPurple.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.brandPurple.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check,
-                              size: 10,
-                              color: AppColors.brandPurple,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _userName(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: AppTypography.bodyLargeSize,
+                              fontWeight: FontWeight.w700,
+                              color: titleColor,
                             ),
-                            const SizedBox(width: 3),
-                            Text(
-                              _userRole(context),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandPurple,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandPurple.withValues(
+                              alpha: 0.15,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: AppColors.brandPurple.withValues(
+                                alpha: 0.3,
                               ),
                             ),
-                          ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check,
+                                size: 10,
+                                color: AppColors.brandPurple,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                _userRole(context),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.brandPurple,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _email(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppTypography.labelMediumSize,
+                        color: gray,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _email(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: AppTypography.labelMediumSize, color: gray),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, color: gray, size: 24),
-          ],
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right, color: gray, size: 24),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -376,8 +383,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
         label: isDark ? 'Dark Mode' : 'Light Mode',
         subtitle: isDark
-            ? 'Deep obsidian dark theme'
-            : 'Crisp daylight theme',
+            ? context.l10n.t('Deep obsidian dark theme')
+            : context.l10n.t('Crisp daylight theme'),
         tint: AppColors.brandPurple,
         trailing: Switch(
           // No explicit thumb/track colours: the theme's switchTheme already
@@ -396,14 +403,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: _settingsRow(
         icon: Icons.language,
         label: context.l10n.t('Language'),
-        subtitle: 'Interface and receipt localization',
+        subtitle: context.l10n.t('Interface and receipt localization'),
         tint: const Color(0xFF38BDF8),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               _viewModel.language,
-              style: TextStyle(fontSize: AppTypography.bodySmallSize, color: gray),
+              style: TextStyle(
+                fontSize: AppTypography.bodySmallSize,
+                color: gray,
+              ),
             ),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right, color: gray, size: 24),
@@ -419,14 +429,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: _settingsRow(
         icon: Icons.business_outlined,
         label: context.l10n.t('Shop Type'),
-        subtitle: 'Configure your storefront and inventory mode',
+        subtitle: context.l10n.t(
+          'Configure your storefront and inventory mode',
+        ),
         tint: AppColors.brandPurple,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               _viewModel.shopTypeLabel(_viewModel.shopType),
-              style: TextStyle(fontSize: AppTypography.bodySmallSize, color: gray),
+              style: TextStyle(
+                fontSize: AppTypography.bodySmallSize,
+                color: gray,
+              ),
             ),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right, color: gray, size: 24),
@@ -491,7 +506,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: _settingsRow(
         icon: Icons.print_outlined,
         label: context.l10n.t('Printers'),
-        subtitle: 'ESC/POS thermal receipt printers',
+        subtitle: context.l10n.t('ESC/POS thermal receipt printers'),
         tint: const Color(0xFF10B981),
         trailing: Icon(Icons.chevron_right, color: gray, size: 24),
         onTap: _openPrinterSettings,
@@ -548,7 +563,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Storefront cover banner shown to visitors',
+                        context.l10n.t(
+                          'Storefront cover banner shown to visitors',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -617,10 +634,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted || _viewModel.isUploadingImage) return;
 
     if (_viewModel.imageUploadFellBack) {
-      showWarningMessage(
-        context,
-        AppStrings.of(context).imageSavedLocally,
-      );
+      showWarningMessage(context, AppStrings.of(context).imageSavedLocally);
     }
   }
 
@@ -631,7 +645,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _settingsRow(
             icon: Icons.feedback_outlined,
             label: context.l10n.t('Feedback'),
-            subtitle: 'Report an issue or request a new POS feature',
+            subtitle: context.l10n.t(
+              'Report an issue or request a new POS feature',
+            ),
             tint: const Color(0xFFF59E0B),
             trailing: Icon(Icons.chevron_right, color: gray, size: 24),
             onTap: _showFeedbackForm,
@@ -640,7 +656,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _settingsRow(
             icon: Icons.star_outline,
             label: context.l10n.t('Rate App'),
-            subtitle: 'Share your experience with our commerce suite',
+            subtitle: context.l10n.t(
+              'Share your experience with our commerce suite',
+            ),
             tint: const Color(0xFFEAB308),
             trailing: Icon(Icons.chevron_right, color: gray, size: 24),
             onTap: _rateApp,
@@ -657,7 +675,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _settingsRow(
             icon: Icons.info_outline,
             label: context.l10n.t('About'),
-            subtitle: 'Version, release notes & system diagnostics',
+            subtitle: context.l10n.t(
+              'Version, release notes & system diagnostics',
+            ),
             tint: AppColors.brandPurple,
             trailing: Icon(Icons.chevron_right, color: gray, size: 24),
             onTap: _showAboutDialog,
@@ -666,7 +686,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _settingsRow(
             icon: Icons.privacy_tip_outlined,
             label: context.l10n.t('Privacy Policy'),
-            subtitle: 'How your inventory and customer data are protected',
+            subtitle: context.l10n.t(
+              'How your inventory and customer data are protected',
+            ),
             tint: const Color(0xFF14B8A6),
             trailing: Icon(Icons.chevron_right, color: gray, size: 24),
             onTap: _showPrivacyPolicy,
@@ -675,7 +697,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _settingsRow(
             icon: Icons.description_outlined,
             label: context.l10n.t('Terms of Service'),
-            subtitle: 'Merchant agreement and marketplace guidelines',
+            subtitle: context.l10n.t(
+              'Merchant agreement and marketplace guidelines',
+            ),
             tint: const Color(0xFF94A3B8),
             trailing: Icon(Icons.chevron_right, color: gray, size: 24),
             onTap: _showTermsOfService,
@@ -910,8 +934,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 childAspectRatio: 1.0,
                                 physics: const NeverScrollableScrollPhysics(),
                                 children: ShopType.values.map((type) {
-                                  final selected =
-                                      type == _viewModel.shopType;
+                                  final selected = type == _viewModel.shopType;
                                   return _shopTypeCard(
                                     type: type,
                                     selected: selected,
@@ -1135,8 +1158,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           // it here rather than spending a round trip on it.
                           if (message.length < 3) {
                             setDialogState(() {
-                              validationError =
-                                  'Please enter at least 3 characters.';
+                              validationError = context.l10n.t(
+                                'Please enter at least 3 characters.',
+                              );
                             });
                             return;
                           }
@@ -1166,7 +1190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               isSubmitting = false;
                               validationError =
                                   _viewModel.errorMessage ??
-                                  'Failed to submit feedback';
+                                  context.l10n.t('Failed to submit feedback');
                             });
                           }
                         },
@@ -1244,7 +1268,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: gray, fontSize: AppTypography.bodySmallSize)),
+        Text(
+          label,
+          style: TextStyle(color: gray, fontSize: AppTypography.bodySmallSize),
+        ),
         Text(
           value,
           style: TextStyle(

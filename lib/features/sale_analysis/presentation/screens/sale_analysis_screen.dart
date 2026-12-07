@@ -11,6 +11,7 @@ import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_fi
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/trend_delta.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finance_view_model.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
@@ -103,16 +104,16 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
             child: Column(
               children: [
                 AppScreenTopBar(
-                  title: 'Finance',
+                  title: context.l10n.t('Finance'),
                   showMenuButton: !isWide,
                   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
                 ),
                 TabBar(
                   controller: _tabController,
-                  tabs: const [
-                    Tab(text: 'Overview'),
-                    Tab(text: 'Money Flow'),
-                    Tab(text: 'Operation Fee'),
+                  tabs: [
+                    Tab(text: context.l10n.t('Overview')),
+                    Tab(text: context.l10n.t('Money Flow')),
+                    Tab(text: context.l10n.t('Operation Fee')),
                   ],
                 ),
                 Expanded(
@@ -158,9 +159,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
         : OverviewMonth(
             month: previousReal.month,
             revenue: previousReal.inflow,
-            cogsValue: _vm
-                .cogsFor(previousReal.month.month)
-                .toDouble(),
+            cogsValue: _vm.cogsFor(previousReal.month.month).toDouble(),
             operationFee: previousReal.operationFee,
             unitsSold: _vm.unitsFor(previousReal.month.month),
             transactions: _vm.txnsFor(previousReal.month.month),
@@ -211,7 +210,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'All amounts in MMK.',
+                        context.l10n.t('All amounts in MMK.'),
                         style: ofText(size: 11, color: p.textMuted),
                       ),
                       const SizedBox(height: 20),
@@ -233,7 +232,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Sales overview',
+          context.l10n.t('Sales overview'),
           style: ofText(
             size: 27,
             weight: FontWeight.w700,
@@ -243,7 +242,9 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
         ),
         const SizedBox(height: 5),
         Text(
-          'One month at a time, with the profit trend across the whole year.',
+          context.l10n.t(
+            'One month at a time, with the profit trend across the whole year.',
+          ),
           style: ofText(size: 13, color: p.textSecondary),
         ),
       ],
@@ -293,11 +294,13 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
           required String label,
           required num value,
           required String Function(num value) format,
+          required String exact,
           required TrendDelta delta,
           required String supporting,
           required List<double> spark,
           required Color sparkColor,
           Widget? footer,
+          String? supportingExact,
         }) {
           final highlighted = _overviewHighlightedCard == index;
           return OfSummaryCard(
@@ -307,10 +310,12 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
             label: label,
             value: value,
             format: format,
+            exact: exact,
             badgeText: delta.text,
             badgeUp: delta.up,
             badgeTone: delta.tone,
             supporting: supporting,
+            supportingExact: supportingExact,
             footer:
                 footer ??
                 Align(
@@ -331,61 +336,77 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
           children: [
             card(
               index: 0,
-              label: 'Revenue',
+              label: context.l10n.t('Revenue'),
               value: data.revenue,
               format: _moneyCounter(data.revenue),
+              exact: ofMoney(data.revenue),
               delta: trendDelta(
                 data.revenue,
                 previous?.revenue,
                 higherIsBetter: true,
               ),
               supporting: previous == null
-                  ? 'No earlier month on record'
-                  : 'vs. ${_money(previous.revenue)} last month',
+                  ? context.l10n.t('No earlier month on record')
+                  : context.l10n
+                        .t('vs. {v1} last month')
+                        .replaceAll('{v1}', _money(previous.revenue)),
+              supportingExact: previous == null
+                  ? null
+                  : context.l10n
+                        .t('vs. {v1} last month')
+                        .replaceAll('{v1}', ofMoney(previous.revenue)),
               spark: _spark((m) => m.revenue),
               sparkColor: AppColors.green,
             ),
             card(
               index: 1,
-              label: 'Cost of goods',
+              label: context.l10n.t('Cost of goods'),
               value: data.cogs,
               format: _moneyCounter(data.cogs),
+              exact: ofMoney(data.cogs),
               delta: trendDelta(
                 data.cogs,
                 previous?.cogs,
                 higherIsBetter: false,
               ),
               supporting: data.revenue == 0
-                  ? 'No sales this month'
-                  : '${(data.cogs / data.revenue * 100).toStringAsFixed(1)}% of revenue',
+                  ? context.l10n.t('No sales this month')
+                  : context.l10n
+                        .t('{v1}% of revenue')
+                        .replaceAll(
+                          '{v1}',
+                          (data.cogs / data.revenue * 100).toStringAsFixed(1),
+                        ),
               spark: _spark((m) => m.cogs),
               sparkColor: AppColors.red,
             ),
             card(
               index: 2,
-              label: 'Gross profit',
+              label: context.l10n.t('Gross profit'),
               value: data.grossProfit,
               format: _moneyCounter(data.grossProfit),
+              exact: ofMoney(data.grossProfit),
               delta: trendDelta(
                 data.grossProfit,
                 previous?.grossProfit,
                 higherIsBetter: true,
               ),
-              supporting: 'Revenue minus cost of goods',
+              supporting: context.l10n.t('Revenue minus cost of goods'),
               spark: _spark((m) => m.grossProfit),
               sparkColor: p.primary,
             ),
             card(
               index: 3,
-              label: 'Gross margin',
+              label: context.l10n.t('Gross margin'),
               value: data.marginPct,
               format: (v) => '${v.toStringAsFixed(1)}%',
+              exact: '${data.marginPct.toStringAsFixed(2)}%',
               delta: trendDelta(
                 data.marginPct,
                 previous?.marginPct,
                 higherIsBetter: true,
               ),
-              supporting: 'Share of revenue kept as profit',
+              supporting: context.l10n.t('Share of revenue kept as profit'),
               spark: _spark((m) => m.marginPct),
               sparkColor: AppColors.teal,
               footer: ClipRRect(
@@ -404,67 +425,76 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
             ),
             card(
               index: 4,
-              label: 'Units sold',
+              label: context.l10n.t('Units sold'),
               value: data.unitsSold,
               format: (v) => ofCount(v),
+              exact: ofCount(data.unitsSold),
               delta: trendDelta(
                 data.unitsSold,
                 previous?.unitsSold,
                 higherIsBetter: true,
               ),
-              supporting: '${data.avgUnits.toStringAsFixed(1)} per transaction',
+              supporting: context.l10n
+                  .t('{v1} per transaction')
+                  .replaceAll('{v1}', data.avgUnits.toStringAsFixed(1)),
               spark: _spark((m) => m.unitsSold.toDouble()),
               sparkColor: AppColors.blue,
             ),
             card(
               index: 5,
-              label: 'Transactions',
+              label: context.l10n.t('Transactions'),
               value: data.transactions,
               format: (v) => ofCount(v),
+              exact: ofCount(data.transactions),
               delta: trendDelta(
                 data.transactions,
                 previous?.transactions,
                 higherIsBetter: true,
               ),
-              supporting: 'Paid and completed sales',
+              supporting: context.l10n.t('Paid and completed sales'),
               spark: _spark((m) => m.transactions.toDouble()),
               sparkColor: AppColors.blueBright,
             ),
             card(
               index: 6,
-              label: 'Average order value',
+              label: context.l10n.t('Average order value'),
               value: data.aov,
               format: _moneyCounter(data.aov),
+              exact: ofMoney(data.aov),
               delta: trendDelta(data.aov, previous?.aov, higherIsBetter: true),
-              supporting: 'Revenue per transaction',
+              supporting: context.l10n.t('Revenue per transaction'),
               spark: _spark((m) => m.aov),
               sparkColor: AppColors.teal,
             ),
             card(
               index: 7,
-              label: 'Avg units / transaction',
+              label: context.l10n.t('Avg units / transaction'),
               value: data.avgUnits,
               format: (v) => v.toStringAsFixed(2),
+              exact: data.avgUnits.toStringAsFixed(2),
               delta: trendDelta(
                 data.avgUnits,
                 previous?.avgUnits,
                 higherIsBetter: true,
               ),
-              supporting: 'Basket size per sale',
+              supporting: context.l10n.t('Basket size per sale'),
               spark: _spark((m) => m.avgUnits),
               sparkColor: p.accentText,
             ),
             card(
               index: 8,
-              label: 'Operation fee',
+              label: context.l10n.t('Operation fee'),
               value: data.operationFee,
               format: _moneyCounter(data.operationFee),
+              exact: ofMoney(data.operationFee),
               delta: trendDelta(
                 data.operationFee,
                 previous?.operationFee,
                 higherIsBetter: false,
               ),
-              supporting: '${feeShare.toStringAsFixed(1)}% of revenue',
+              supporting: context.l10n
+                  .t('{v1}% of revenue')
+                  .replaceAll('{v1}', feeShare.toStringAsFixed(1)),
               spark: _spark((m) => m.operationFee),
               sparkColor: AppColors.orange,
               footer: ClipRRect(
@@ -483,15 +513,16 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
             ),
             card(
               index: 9,
-              label: 'Net profit',
+              label: context.l10n.t('Net profit'),
               value: data.netProfit,
               format: _moneyCounter(data.netProfit),
+              exact: ofMoney(data.netProfit),
               delta: trendDelta(
                 data.netProfit,
                 previous?.netProfit,
                 higherIsBetter: true,
               ),
-              supporting: 'After cost of goods and fees',
+              supporting: context.l10n.t('After cost of goods and fees'),
               spark: _spark((m) => m.netProfit),
               sparkColor: p.accentText,
             ),
@@ -511,7 +542,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Profit trend',
+            context.l10n.t('Profit trend'),
             style: ofText(
               size: 16,
               weight: FontWeight.w700,
@@ -520,7 +551,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'Gross vs net profit · all time',
+            context.l10n.t('Gross vs net profit · all time'),
             style: ofText(size: 11.5, color: p.textMuted),
           ),
           const SizedBox(height: 8),
@@ -528,8 +559,8 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
             spacing: 16,
             runSpacing: 6,
             children: [
-              _legendDot(p, p.primary, 'Gross profit'),
-              _legendDot(p, AppColors.green, 'Net profit'),
+              _legendDot(p, p.primary, context.l10n.t('Gross profit')),
+              _legendDot(p, AppColors.green, context.l10n.t('Net profit')),
             ],
           ),
           const SizedBox(height: 10),
@@ -568,8 +599,10 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
     final name =
         '${overviewMonthAbbr[_overviewMonth.month - 1]} ${_overviewMonth.year}';
     return AppEmptyState(
-      title: 'No sales recorded in $name',
-      subtitle: 'Try a different month or check your filters.',
+      title: context.l10n
+          .t('No sales recorded in {v1}')
+          .replaceAll('{v1}', name),
+      subtitle: context.l10n.t('Try a different month or check your filters.'),
       icon: Icons.receipt_long_outlined,
     );
   }
@@ -650,7 +683,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
       initialDate: _overviewMonth,
       firstDate: _firstMonth,
       lastDate: _lastMonth,
-      helpText: 'Select a month',
+      helpText: context.l10n.t('Select a month'),
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);

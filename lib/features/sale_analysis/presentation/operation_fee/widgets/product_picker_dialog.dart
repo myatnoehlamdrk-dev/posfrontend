@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 
@@ -117,7 +118,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Choose product',
+                      context.l10n.t('Choose product'),
                       style: ofText(
                         size: 17,
                         weight: FontWeight.w700,
@@ -126,7 +127,9 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Search any product to preview how fees affect it.',
+                      context.l10n.t(
+                        'Search any product to preview how fees affect it.',
+                      ),
                       style: ofText(size: 12, color: p.textSecondary),
                     ),
                   ],
@@ -154,7 +157,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
               if (selected != null) Navigator.of(context).pop(selected);
             },
             decoration: InputDecoration(
-              hintText: 'Search by name, SKU or brand',
+              hintText: context.l10n.t('Search by name, SKU or brand'),
               hintStyle: ofText(size: 12.5, color: p.textMuted),
               isDense: true,
               filled: true,
@@ -195,7 +198,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                     ),
                   ),
                   child: Text(
-                    'Cancel',
+                    context.l10n.t('Cancel'),
                     style: ofText(
                       size: 12.5,
                       weight: FontWeight.w600,
@@ -219,7 +222,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                     ),
                   ),
                   child: Text(
-                    'Use product',
+                    context.l10n.t('Use product'),
                     style: ofText(
                       size: 12.5,
                       weight: FontWeight.w600,
@@ -249,7 +252,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
     if (_results.isEmpty) {
       return Center(
         child: Text(
-          'No products found',
+          context.l10n.t('No products found'),
           style: ofText(size: 12, color: p.textSecondary),
         ),
       );
@@ -308,7 +311,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _subtitle(product),
+                        _subtitle(context, product),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ofText(size: 10.5, color: p.textMuted),
@@ -328,12 +331,12 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
     );
   }
 
-  String _subtitle(OperationFeeProductOption product) {
+  String _subtitle(BuildContext context, OperationFeeProductOption product) {
     final parts = <String>[
       if (product.sku.isNotEmpty) 'SKU: ${product.sku}',
       if (product.brand.isNotEmpty) product.brand,
     ];
-    return parts.isEmpty ? 'No SKU' : parts.join(' · ');
+    return parts.isEmpty ? context.l10n.t('No SKU') : parts.join(' · ');
   }
 
   OutlineInputBorder _outline(Color color) {

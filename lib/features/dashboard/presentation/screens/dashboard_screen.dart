@@ -906,59 +906,65 @@ class _PanelCard extends StatelessWidget {
     return HoverSpotlight(
       radius: BorderRadius.circular(DashboardStyle.cardRadius),
       child: Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(DashboardStyle.cardRadius),
-        border: Border.all(color: p.border),
-        boxShadow: DashboardStyle.cardShadow(context),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (title != null || trailing != null)
-            Padding(
-              padding: titlePadding ?? padding,
-              child: Row(
-                children: [
-                  if (title != null) ...[
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Text(
-                            title!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: appText(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: p.textPrimary,
-                              letterSpacing: -0.2,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(DashboardStyle.cardRadius),
+          border: Border.all(color: p.border),
+          boxShadow: DashboardStyle.cardShadow(context),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title != null || trailing != null)
+              Padding(
+                padding: titlePadding ?? padding,
+                child: Row(
+                  children: [
+                    if (title != null) ...[
+                      Expanded(
+                        child: Row(
+                          children: [
+                            // Flexible so a long translation (e.g. the Myanmar
+                            // "Package Stock Status") ellipsizes inside the
+                            // header instead of overflowing it when the card also
+                            // carries a trailing link.
+                            Flexible(
+                              child: Text(
+                                title!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: appText(
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  color: p.textPrimary,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
                             ),
-                          ),
-                          if (badgeLabel != null) ...[
-                            const SizedBox(width: 8),
-                            _TagChip(label: badgeLabel!),
+                            if (badgeLabel != null) ...[
+                              const SizedBox(width: 8),
+                              _TagChip(label: badgeLabel!),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
+                    ?trailing,
                   ],
-                  ?trailing,
-                ],
+                ),
               ),
-            ),
-          if (title != null) const SizedBox(height: 8),
-          if (fill)
-            Expanded(
-              child: Padding(padding: padding, child: child),
-            )
-          else
-            Padding(padding: padding, child: child),
-        ],
-      ),
+            if (title != null) const SizedBox(height: 8),
+            if (fill)
+              Expanded(
+                child: Padding(padding: padding, child: child),
+              )
+            else
+              Padding(padding: padding, child: child),
+          ],
+        ),
       ),
     );
   }
@@ -1070,115 +1076,115 @@ class _SalesKpiCard extends StatelessWidget {
     return HoverSpotlight(
       radius: BorderRadius.circular(18),
       child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: p.border),
-        boxShadow: DashboardStyle.cardShadow(context),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.border),
+          boxShadow: DashboardStyle.cardShadow(context),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 22, color: iconColor),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: appText(
-                    size: AppTypography.labelSmallSize,
-                    weight: FontWeight.w500,
-                    color: p.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          value,
-                          maxLines: 1,
-                          style:
-                              appText(
-                                size: 22,
-                                weight: FontWeight.w700,
-                                color: p.textPrimary,
-                                letterSpacing: -0.4,
-                              ).copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      ),
-                    ),
-                    if (trend != null) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: trendColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(trendIcon, size: 11, color: trendColor),
-                            if (trend!.percent != null) ...[
-                              const SizedBox(width: 2),
-                              Text(
-                                '${trend!.percent!.abs().toStringAsFixed(1)}%',
-                                style: appText(
-                                  size: 10,
-                                  weight: FontWeight.w600,
-                                  color: trendColor,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 4),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    subtitle!,
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: appText(size: 11, color: p.textMuted),
+                    style: appText(
+                      size: AppTypography.labelSmallSize,
+                      weight: FontWeight.w500,
+                      color: p.textSecondary,
+                    ),
                   ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            value,
+                            maxLines: 1,
+                            style:
+                                appText(
+                                  size: 22,
+                                  weight: FontWeight.w700,
+                                  color: p.textPrimary,
+                                  letterSpacing: -0.4,
+                                ).copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ),
+                      ),
+                      if (trend != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: trendColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(trendIcon, size: 11, color: trendColor),
+                              if (trend!.percent != null) ...[
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${trend!.percent!.abs().toStringAsFixed(1)}%',
+                                  style: appText(
+                                    size: 10,
+                                    weight: FontWeight.w600,
+                                    color: trendColor,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: appText(size: 11, color: p.textMuted),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          if (showVisual && rightVisual != null) ...[
-            const SizedBox(width: 12),
-            rightVisual!,
+            if (showVisual && rightVisual != null) ...[
+              const SizedBox(width: 12),
+              rightVisual!,
+            ],
           ],
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -1490,61 +1496,61 @@ class _HeroBentoContainer extends StatelessWidget {
     return HoverSpotlight(
       radius: BorderRadius.circular(DashboardStyle.cardRadius),
       child: Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(DashboardStyle.cardRadius),
-        border: Border.all(color: p.border),
-        boxShadow: DashboardStyle.cardShadow(context),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final left = _HeroLeftSection(
-            totalSales: totalSales,
-            trend: revenueTrend,
-            sparkline: revenueSparkline,
-            onNewSaleTap: onNewSaleTap,
-          );
-          final stacked = constraints.maxWidth < 860;
-          final rightWidth = stacked
-              ? constraints.maxWidth
-              : (constraints.maxWidth - 1) * (58 / 100);
-          final right = _HeroRightSection(
-            stats: stats,
-            itemsSoldTrend: itemsSoldTrend,
-            itemsSoldSeries: itemsSoldSeries,
-            onRestockTap: onRestockTap,
-            // The three cards decide for themselves between a row and a stack
-            // from the width they were actually given — no nested LayoutBuilder,
-            // which cannot live under an IntrinsicHeight.
-            compact: rightWidth < 560,
-            stretch: !stacked,
-          );
-
-          // Stacked below the two-column breakpoint rather than squeezing the
-          // three metric cards into a phone's width.
-          if (stacked) {
-            return Column(
-              children: [
-                left,
-                Divider(height: 1, color: p.border),
-                right,
-              ],
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(DashboardStyle.cardRadius),
+          border: Border.all(color: p.border),
+          boxShadow: DashboardStyle.cardShadow(context),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final left = _HeroLeftSection(
+              totalSales: totalSales,
+              trend: revenueTrend,
+              sparkline: revenueSparkline,
+              onNewSaleTap: onNewSaleTap,
             );
-          }
+            final stacked = constraints.maxWidth < 860;
+            final rightWidth = stacked
+                ? constraints.maxWidth
+                : (constraints.maxWidth - 1) * (58 / 100);
+            final right = _HeroRightSection(
+              stats: stats,
+              itemsSoldTrend: itemsSoldTrend,
+              itemsSoldSeries: itemsSoldSeries,
+              onRestockTap: onRestockTap,
+              // The three cards decide for themselves between a row and a stack
+              // from the width they were actually given — no nested LayoutBuilder,
+              // which cannot live under an IntrinsicHeight.
+              compact: rightWidth < 560,
+              stretch: !stacked,
+            );
 
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 42, child: left),
-                Container(width: 1, color: p.border),
-                Expanded(flex: 58, child: right),
-              ],
-            ),
-          );
-        },
-      ),
+            // Stacked below the two-column breakpoint rather than squeezing the
+            // three metric cards into a phone's width.
+            if (stacked) {
+              return Column(
+                children: [
+                  left,
+                  Divider(height: 1, color: p.border),
+                  right,
+                ],
+              );
+            }
+
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 42, child: left),
+                  Container(width: 1, color: p.border),
+                  Expanded(flex: 58, child: right),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -2026,77 +2032,77 @@ class _NestedMetricCard extends StatelessWidget {
     return HoverSpotlight(
       radius: BorderRadius.circular(AppRadius.lg),
       child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.surfaceAlt,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: p.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: appText(
-                    size: AppTypography.labelSmallSize,
-                    weight: FontWeight.w600,
-                    color: p.textSecondary,
-                  ),
-                ),
-              ),
-              if (badge != null && badgeColor != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeColor!.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(
-                      color: badgeColor!.withValues(alpha: 0.28),
-                    ),
-                  ),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: p.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
                   child: Text(
-                    badge!,
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: appText(
-                      size: 10,
+                      size: AppTypography.labelSmallSize,
                       weight: FontWeight.w600,
-                      color: badgeColor!,
+                      color: p.textSecondary,
                     ),
                   ),
                 ),
+                if (badge != null && badgeColor != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor!.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: badgeColor!.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Text(
+                      badge!,
+                      style: appText(
+                        size: 10,
+                        weight: FontWeight.w600,
+                        color: badgeColor!,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: appText(
-                size: 30,
-                weight: FontWeight.w700,
-                color: p.textPrimary,
-                height: 1.05,
-                letterSpacing: -0.6,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
-          ),
-          const SizedBox(height: 12),
-          child,
-          if (action != null) ...[const SizedBox(height: 10), action!],
-        ],
-      ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: appText(
+                  size: 30,
+                  weight: FontWeight.w700,
+                  color: p.textPrimary,
+                  height: 1.05,
+                  letterSpacing: -0.6,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            child,
+            if (action != null) ...[const SizedBox(height: 10), action!],
+          ],
+        ),
       ),
     );
   }
@@ -4732,14 +4738,21 @@ class _StockStatusPanel extends StatelessWidget {
                 const SizedBox(width: 10),
                 SizedBox(
                   width: 100,
-                  child: Text(
-                    context.l10n.t(rows[i].label),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: appText(
-                      size: AppTypography.labelMediumSize,
-                      weight: FontWeight.w600,
-                      color: p.textPrimary,
+                  // The Myanmar "Out of Stock" label ("စတော့ကုန်နေသည်") is
+                  // wider than this slot at 13px, and a translated title must
+                  // never be clipped. Scale down only when it does not fit;
+                  // English labels keep their natural size.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      context.l10n.t(rows[i].label),
+                      maxLines: 1,
+                      style: appText(
+                        size: AppTypography.labelMediumSize,
+                        weight: FontWeight.w600,
+                        color: p.textPrimary,
+                      ),
                     ),
                   ),
                 ),

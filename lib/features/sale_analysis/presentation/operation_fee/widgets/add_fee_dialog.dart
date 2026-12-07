@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 
@@ -37,11 +38,11 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
     final rate = double.tryParse(rateText.replaceAll(',', ''));
 
     setState(() {
-      _nameError = name.isEmpty ? 'Fee name is required' : null;
+      _nameError = name.isEmpty ? context.l10n.t('Fee name is required') : null;
       if (rateText.isEmpty) {
-        _rateError = 'Rate is required';
+        _rateError = context.l10n.t('Rate is required');
       } else if (rate == null || rate < 0) {
-        _rateError = 'Rate must be zero or greater';
+        _rateError = context.l10n.t('Rate must be zero or greater');
       } else {
         _rateError = null;
       }
@@ -92,7 +93,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Add operation fee',
+                        context.l10n.t('Add operation fee'),
                         style: ofText(
                           size: 17,
                           weight: FontWeight.w700,
@@ -101,11 +102,8 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Create a new cost rule for your shop.',
-                        style: ofText(
-                          size: 12,
-                          color: p.textSecondary,
-                        ),
+                        context.l10n.t('Create a new cost rule for your shop.'),
+                        style: ofText(size: 12, color: p.textSecondary),
                       ),
                     ],
                   ),
@@ -115,11 +113,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close,
-                      size: 20,
-                      color: p.textSecondary,
-                    ),
+                    child: Icon(Icons.close, size: 20, color: p.textSecondary),
                   ),
                 ),
               ],
@@ -132,7 +126,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
               style: ofText(size: 13, color: p.textPrimary),
               decoration: _inputDecoration(
                 context,
-                hint: 'e.g. Business insurance',
+                hint: context.l10n.t('e.g. Business insurance'),
                 error: _nameError,
               ),
               onChanged: (_) {
@@ -166,7 +160,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                     for (final method in FeeCalculation.values)
                       DropdownMenuItem(
                         value: method,
-                        child: Text(method.label),
+                        child: Text(context.l10n.t(method.label)),
                       ),
                   ],
                   onChanged: (m) {
@@ -177,14 +171,17 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
             ),
             const SizedBox(height: 16),
             _FieldLabel(
-              _calculation.isPercentage ? 'Percentage' : 'Amount',
+              _calculation.isPercentage
+                  ? context.l10n.t('Percentage')
+                  : context.l10n.t('Amount'),
               p: p,
             ),
             const SizedBox(height: 6),
             TextField(
               controller: _rateController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               style: ofText(size: 13, color: p.textPrimary),
               decoration: _inputDecoration(
                 context,
@@ -212,7 +209,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                       ),
                     ),
                     child: Text(
-                      'Cancel',
+                      context.l10n.t('Cancel'),
                       style: ofText(
                         size: 12.5,
                         weight: FontWeight.w600,
@@ -234,7 +231,7 @@ class _AddFeeDialogState extends State<AddFeeDialog> {
                       ),
                     ),
                     child: Text(
-                      'Add fee rule',
+                      context.l10n.t('Add fee rule'),
                       style: ofText(
                         size: 12.5,
                         weight: FontWeight.w600,
@@ -295,7 +292,7 @@ class _FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text,
+      context.l10n.t(text),
       style: ofText(
         size: 11.5,
         weight: FontWeight.w600,

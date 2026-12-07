@@ -237,58 +237,70 @@ class _AppDrawerState extends State<AppDrawer>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'smart',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'smart',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                  ),
-                                  TextSpan(
-                                    text: 'pos',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.white,
+                                    TextSpan(
+                                      text: 'pos',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                  ),
-                                  const TextSpan(
-                                    text: '.',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
-                                ],
-                              ),
-                              style: const TextStyle(
-                                fontSize: AppTypography.titleLargeSize,
-                                letterSpacing: -1,
-                                height: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                active.localized(context.l10n),
+                                    const TextSpan(
+                                      text: '.',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: AppTypography.labelSmallSize,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTypography.titleLargeSize,
+                                  letterSpacing: -1,
+                                  height: 1,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                // Some translations (the Myanmar "Purchase
+                                // Item" label, for example) are wider than the
+                                // ~140px left next to the logo. Let the badge
+                                // wrap to a second line instead of overflowing
+                                // the drawer.
+                                child: Text(
+                                  active.localized(context.l10n),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: AppTypography.labelSmallSize,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -345,8 +357,11 @@ class _AppDrawerState extends State<AppDrawer>
       final start = (i * 0.06).clamp(0.0, 0.5);
       final animation = CurvedAnimation(
         parent: _controller,
-        curve: Interval(start, (start + 0.5).clamp(0.0, 1.0),
-            curve: Curves.easeOutCubic),
+        curve: Interval(
+          start,
+          (start + 0.5).clamp(0.0, 1.0),
+          curve: Curves.easeOutCubic,
+        ),
       );
       items.add(
         FadeTransition(
@@ -388,7 +403,9 @@ class _AppDrawerState extends State<AppDrawer>
             : null,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active ? p.primary.withValues(alpha: 0.35) : Colors.transparent,
+          color: active
+              ? p.primary.withValues(alpha: 0.35)
+              : Colors.transparent,
         ),
       ),
       child: Material(
@@ -635,16 +652,17 @@ void navigateToDestination(
         begin: const Offset(0.04, 0.02),
         end: Offset.zero,
       ).animate(curved);
-      final outgoing = Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(-0.02, 0),
-      ).animate(
-        CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        ),
-      );
+      final outgoing =
+          Tween<Offset>(
+            begin: Offset.zero,
+            end: const Offset(-0.02, 0),
+          ).animate(
+            CurvedAnimation(
+              parent: secondaryAnimation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            ),
+          );
       return SlideTransition(
         position: outgoing,
         child: FadeTransition(

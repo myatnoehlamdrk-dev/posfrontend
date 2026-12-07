@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
+import 'package:posfrontend/shared/widgets/exact_value_reveal.dart';
 
 import '../operation_fee_models.dart';
 import '../operation_fee_style.dart';
@@ -18,7 +20,7 @@ class FeeRulesCard extends StatelessWidget {
   final VoidCallback onAddFee;
   final void Function(OperationFee fee, bool active) onActiveChanged;
   final void Function(OperationFee fee, FeeCalculation method)
-      onCalculationChanged;
+  onCalculationChanged;
   final void Function(OperationFee fee, String text) onRateChanged;
   final void Function(OperationFee fee) onDelete;
 
@@ -57,7 +59,7 @@ class FeeRulesCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Fee rules',
+                        context.l10n.t('Fee rules'),
                         style: ofText(
                           size: 16,
                           weight: FontWeight.w700,
@@ -66,11 +68,14 @@ class FeeRulesCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '$activeCount active ${activeCount == 1 ? 'fee' : 'fees'} applied this month',
-                        style: ofText(
-                          size: 11.5,
-                          color: p.textSecondary,
-                        ),
+                        context.l10n
+                            .t(
+                              activeCount == 1
+                                  ? '{v1} active fee applied this month'
+                                  : '{v1} active fees applied this month',
+                            )
+                            .replaceAll('{v1}', '$activeCount'),
+                        style: ofText(size: 11.5, color: p.textSecondary),
                       ),
                     ],
                   ),
@@ -80,7 +85,7 @@ class FeeRulesCard extends StatelessWidget {
                   onPressed: onAddFee,
                   icon: const Icon(Icons.add, size: 16),
                   label: Text(
-                    'Add fee',
+                    context.l10n.t('Add fee'),
                     style: ofText(
                       size: 12.5,
                       weight: FontWeight.w600,
@@ -105,18 +110,19 @@ class FeeRulesCard extends StatelessWidget {
           ),
           if (useTable) ...[
             const _TableHeader(),
-            for (final fee in fees)             _FeeRuleRow(
-              fee: fee,
-              rateController: rateControllers[fee.id],
-              revenue: revenue,
-              orders: orders,
-              month: month,
-              year: year,
-              onActiveChanged: onActiveChanged,
-              onCalculationChanged: onCalculationChanged,
-              onRateChanged: onRateChanged,
-              onDelete: onDelete,
-            ),
+            for (final fee in fees)
+              _FeeRuleRow(
+                fee: fee,
+                rateController: rateControllers[fee.id],
+                revenue: revenue,
+                orders: orders,
+                month: month,
+                year: year,
+                onActiveChanged: onActiveChanged,
+                onCalculationChanged: onCalculationChanged,
+                onRateChanged: onRateChanged,
+                onDelete: onDelete,
+              ),
           ] else
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -163,16 +169,22 @@ class _TableHeader extends StatelessWidget {
         children: [
           const SizedBox(width: 44),
           const SizedBox(width: 44),
-          Expanded(flex: 3, child: Text('FEE NAME', style: style)),
-          SizedBox(width: 150, child: Text('CALCULATION', style: style)),
+          Expanded(
+            flex: 3,
+            child: Text(context.l10n.t('FEE NAME'), style: style),
+          ),
+          SizedBox(
+            width: 150,
+            child: Text(context.l10n.t('CALCULATION'), style: style),
+          ),
           SizedBox(
             width: 112,
-            child: Text('RATE', style: style),
+            child: Text(context.l10n.t('RATE'), style: style),
           ),
           SizedBox(
             width: 108,
             child: Text(
-              'MONTHLY COST',
+              context.l10n.t('MONTHLY COST'),
               style: style,
               textAlign: TextAlign.right,
             ),
@@ -193,7 +205,7 @@ class _FeeRuleRow extends StatelessWidget {
   final int? year;
   final void Function(OperationFee fee, bool active) onActiveChanged;
   final void Function(OperationFee fee, FeeCalculation method)
-      onCalculationChanged;
+  onCalculationChanged;
   final void Function(OperationFee fee, String text) onRateChanged;
   final void Function(OperationFee fee) onDelete;
 
@@ -213,7 +225,12 @@ class _FeeRuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final cost = fee.monthlyCost(revenue: revenue, orders: orders, month: month, year: year);
+    final cost = fee.monthlyCost(
+      revenue: revenue,
+      orders: orders,
+      month: month,
+      year: year,
+    );
     final tint = feeTintFor(context, fee.tint);
     return Container(
       decoration: BoxDecoration(
@@ -269,7 +286,7 @@ class _FeeRuleRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      fee.category.label,
+                      context.l10n.t(fee.category.label),
                       style: ofText(size: 11, color: p.textMuted),
                     ),
                   ],
@@ -295,13 +312,17 @@ class _FeeRuleRow extends StatelessWidget {
               ),
               SizedBox(
                 width: 108,
-                child: Text(
-                  ofMoney(cost),
-                  textAlign: TextAlign.right,
-                  style: ofText(
-                    size: 13.5,
-                    weight: FontWeight.w700,
-                    color: p.textPrimary,
+                child: ExactValueReveal(
+                  exact: ofMoney(cost),
+                  label: context.l10n.t('Monthly cost'),
+                  child: Text(
+                    ofMoney(cost),
+                    textAlign: TextAlign.right,
+                    style: ofText(
+                      size: 13.5,
+                      weight: FontWeight.w700,
+                      color: p.textPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -330,7 +351,7 @@ class FeeRuleMobileCard extends StatelessWidget {
   final int? year;
   final void Function(OperationFee fee, bool active) onActiveChanged;
   final void Function(OperationFee fee, FeeCalculation method)
-      onCalculationChanged;
+  onCalculationChanged;
   final void Function(OperationFee fee, String text) onRateChanged;
   final void Function(OperationFee fee) onDelete;
 
@@ -351,7 +372,12 @@ class FeeRuleMobileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final cost = fee.monthlyCost(revenue: revenue, orders: orders, month: month, year: year);
+    final cost = fee.monthlyCost(
+      revenue: revenue,
+      orders: orders,
+      month: month,
+      year: year,
+    );
     final tint = feeTintFor(context, fee.tint);
     return Container(
       margin: const EdgeInsets.only(top: 10),
@@ -406,16 +432,13 @@ class FeeRuleMobileCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        fee.category.label,
+                        context.l10n.t(fee.category.label),
                         style: ofText(size: 11, color: p.textMuted),
                       ),
                     ],
                   ),
                 ),
-                _FeeMenu(
-                  color: p.textMuted,
-                  onDelete: () => onDelete(fee),
-                ),
+                _FeeMenu(color: p.textMuted, onDelete: () => onDelete(fee)),
               ],
             ),
             const SizedBox(height: 10),
@@ -442,18 +465,22 @@ class FeeRuleMobileCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Monthly cost',
+                  context.l10n.t('Monthly cost'),
                   style: ofText(size: 11.5, color: p.textMuted),
                 ),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    ofMoney(cost),
-                    style: ofText(
-                      size: 13.5,
-                      weight: FontWeight.w700,
-                      color: p.textPrimary,
+                  child: ExactValueReveal(
+                    exact: ofMoney(cost),
+                    label: context.l10n.t('Monthly cost'),
+                    child: Text(
+                      ofMoney(cost),
+                      style: ofText(
+                        size: 13.5,
+                        weight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -497,7 +524,10 @@ class _CalculationDropdown extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           items: [
             for (final method in FeeCalculation.values)
-              DropdownMenuItem(value: method, child: Text(method.label)),
+              DropdownMenuItem(
+                value: method,
+                child: Text(context.l10n.t(method.label)),
+              ),
           ],
           onChanged: (m) {
             if (m != null) onChanged(m);
@@ -561,7 +591,7 @@ class _FeeMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'Fee options',
+      tooltip: context.l10n.t('Fee options'),
       padding: EdgeInsets.zero,
       icon: Icon(Icons.more_vert, size: 18, color: color),
       onSelected: (_) => onDelete(),
@@ -571,7 +601,7 @@ class _FeeMenu extends StatelessWidget {
           PopupMenuItem(
             value: 'delete',
             child: Text(
-              'Delete fee',
+              context.l10n.t('Delete fee'),
               style: ofText(size: 12.5, color: p.textPrimary),
             ),
           ),
@@ -609,7 +639,7 @@ class _FeeFooter extends StatelessWidget {
           Expanded(
             child: Text.rich(
               TextSpan(
-                text: 'Estimated monthly operation fees',
+                text: context.l10n.t('Estimated monthly operation fees'),
                 children: [
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
@@ -639,12 +669,12 @@ class _FeeFooter extends StatelessWidget {
 }
 
 IconData feeIconFor(FeeIcon icon) => switch (icon) {
-      FeeIcon.premises => Icons.storefront_outlined,
-      FeeIcon.transaction => Icons.credit_card,
-      FeeIcon.fulfilment => Icons.inventory_2_outlined,
-      FeeIcon.people => Icons.groups_outlined,
-      FeeIcon.other => Icons.receipt_long_outlined,
-    };
+  FeeIcon.premises => Icons.storefront_outlined,
+  FeeIcon.transaction => Icons.credit_card,
+  FeeIcon.fulfilment => Icons.inventory_2_outlined,
+  FeeIcon.people => Icons.groups_outlined,
+  FeeIcon.other => Icons.receipt_long_outlined,
+};
 
 /// (background, foreground) pair for a fee icon chip, derived from the active
 /// theme so the tints stay legible in both light and dark mode.
@@ -653,13 +683,11 @@ IconData feeIconFor(FeeIcon icon) => switch (icon) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
 
   final Color hue = switch (tint) {
-    FeeTint.blue =>
-      isDark ? const Color(0xFF93C5FD) : const Color(0xFF3B82F6),
+    FeeTint.blue => isDark ? const Color(0xFF93C5FD) : const Color(0xFF3B82F6),
     FeeTint.violet => isDark ? const Color(0xFFC4B5FD) : p.primary,
     FeeTint.orange =>
       isDark ? const Color(0xFFFDBA74) : const Color(0xFFD97706),
-    FeeTint.green =>
-      isDark ? const Color(0xFF86EFAC) : const Color(0xFF16A34A),
+    FeeTint.green => isDark ? const Color(0xFF86EFAC) : const Color(0xFF16A34A),
     FeeTint.gray => p.textSecondary,
   };
 

@@ -58,8 +58,7 @@ class HorizontalAccordionSlider extends StatefulWidget {
       _HorizontalAccordionSliderState();
 }
 
-class _HorizontalAccordionSliderState
-    extends State<HorizontalAccordionSlider>
+class _HorizontalAccordionSliderState extends State<HorizontalAccordionSlider>
     with SingleTickerProviderStateMixin {
   late int _activeIndex;
   late final AnimationController _textAnimController;
@@ -68,7 +67,10 @@ class _HorizontalAccordionSliderState
   void initState() {
     super.initState();
     final count = widget.items.length.clamp(0, widget.maxItems);
-    _activeIndex = widget.initialActiveIndex.clamp(0, count > 0 ? count - 1 : 0);
+    _activeIndex = widget.initialActiveIndex.clamp(
+      0,
+      count > 0 ? count - 1 : 0,
+    );
     _textAnimController = AnimationController(
       duration: const Duration(milliseconds: 1000),
       vsync: this,
@@ -99,7 +101,12 @@ class _HorizontalAccordionSliderState
 
   Color _accentFor(int index) => _accents[index % _accents.length];
 
-  Widget _buildSlide(HorizontalAccordionSlide item, int index, bool active, int totalItems) {
+  Widget _buildSlide(
+    HorizontalAccordionSlide item,
+    int index,
+    bool active,
+    int totalItems,
+  ) {
     final accent = _accentFor(index);
 
     final image = (item.imageUrl.isNotEmpty)
@@ -113,6 +120,10 @@ class _HorizontalAccordionSliderState
           )
         : _errorTile(accent);
 
+    // A light hand: the scrim exists to keep the white copy legible, not to
+    // tint the photo. The old 0.75–0.85 black wash covered the whole tile and
+    // made the product look grey; this one stays clear over the top half and
+    // only deepens under the copy at the bottom.
     final overlayFill = widget.dimImage
         ? Positioned.fill(
             child: DecoratedBox(
@@ -122,10 +133,10 @@ class _HorizontalAccordionSliderState
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withValues(alpha: active ? 0.75 : 0.55),
-                    Colors.black.withValues(alpha: active ? 0.85 : 0.65),
+                    Colors.black.withValues(alpha: active ? 0.16 : 0.10),
+                    Colors.black.withValues(alpha: active ? 0.52 : 0.38),
                   ],
-                  stops: const [0.0, 0.6, 1.0],
+                  stops: const [0.0, 0.5, 1.0],
                 ),
               ),
             ),
@@ -205,7 +216,9 @@ class _HorizontalAccordionSliderState
             image,
             overlayFill,
             // Top-right: branch name + slide indicator
-            if (item.brand != null || widget.dimImage || widget.showSlideIndicator)
+            if (item.brand != null ||
+                widget.dimImage ||
+                widget.showSlideIndicator)
               Positioned(
                 top: 16,
                 right: 16,
@@ -224,7 +237,9 @@ class _HorizontalAccordionSliderState
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: accent.withValues(alpha: 0.6)),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.6),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -330,23 +345,26 @@ class _HorizontalAccordionSliderState
     final subtitleColor = plain ? p.accentText : accent;
     final titleColor = plain ? p.textPrimary : Colors.white;
     final priceColor = plain ? p.primary : Colors.white;
+    // The scrim is deliberately light now, so the copy carries more of its own
+    // contrast: a denser shadow keeps the title and price readable on a pale
+    // product photo without bringing the black wash back.
     final onImageShadows = <Shadow>[
       Shadow(
-        color: Colors.black.withValues(alpha: 0.7),
-        blurRadius: 6,
-        offset: const Offset(0, 3),
+        color: Colors.black.withValues(alpha: 0.85),
+        blurRadius: 8,
+        offset: const Offset(0, 2),
       ),
     ];
     final children = <Widget>[
       if (item.subtitle != null && item.subtitle!.isNotEmpty) ...[
         SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.3),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(
-            parent: _textAnimController,
-            curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic),
-          )),
+          position: Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
+              .animate(
+                CurvedAnimation(
+                  parent: _textAnimController,
+                  curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic),
+                ),
+              ),
           child: FadeTransition(
             opacity: CurvedAnimation(
               parent: _textAnimController,
@@ -369,13 +387,13 @@ class _HorizontalAccordionSliderState
         const SizedBox(height: 10),
       ],
       SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.4),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(
-          parent: _textAnimController,
-          curve: const Interval(0.15, 0.75, curve: Curves.easeOutCubic),
-        )),
+        position: Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
+            .animate(
+              CurvedAnimation(
+                parent: _textAnimController,
+                curve: const Interval(0.15, 0.75, curve: Curves.easeOutCubic),
+              ),
+            ),
         child: FadeTransition(
           opacity: CurvedAnimation(
             parent: _textAnimController,
@@ -399,13 +417,13 @@ class _HorizontalAccordionSliderState
       if (item.price != null) ...[
         const SizedBox(height: 12),
         SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.4),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(
-            parent: _textAnimController,
-            curve: const Interval(0.3, 0.85, curve: Curves.easeOutCubic),
-          )),
+          position: Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
+              .animate(
+                CurvedAnimation(
+                  parent: _textAnimController,
+                  curve: const Interval(0.3, 0.85, curve: Curves.easeOutCubic),
+                ),
+              ),
           child: FadeTransition(
             opacity: CurvedAnimation(
               parent: _textAnimController,
@@ -425,13 +443,13 @@ class _HorizontalAccordionSliderState
       ],
       const SizedBox(height: 18),
       SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.5),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(
-          parent: _textAnimController,
-          curve: const Interval(0.45, 1.0, curve: Curves.easeOutCubic),
-        )),
+        position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero)
+            .animate(
+              CurvedAnimation(
+                parent: _textAnimController,
+                curve: const Interval(0.45, 1.0, curve: Curves.easeOutCubic),
+              ),
+            ),
         child: FadeTransition(
           opacity: CurvedAnimation(
             parent: _textAnimController,
@@ -439,11 +457,19 @@ class _HorizontalAccordionSliderState
           ),
           child: SizedBox(
             height: 44,
-            child: FilledButton(
+            child: OutlinedButton(
               onPressed: item.onTap,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: Colors.white,
+              style: OutlinedButton.styleFrom(
+                // Outline rather than a solid accent block: the CTA should not
+                // compete with the product photo. On the dimmed catalog slide
+                // the ring and label are white so they read off any image; on
+                // the undimmed detail hero they follow the theme instead.
+                foregroundColor: plain ? p.primary : Colors.white,
+                side: BorderSide(
+                  color: plain ? p.primary : Colors.white,
+                  width: 1.6,
+                ),
+                backgroundColor: Colors.transparent,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -454,7 +480,10 @@ class _HorizontalAccordionSliderState
                   letterSpacing: 0.8,
                 ),
               ),
-              child: Text(widget.actionLabel ?? 'View Details'),
+              child: Text(
+                widget.actionLabel ?? 'View Details',
+                style: TextStyle(shadows: plain ? null : onImageShadows),
+              ),
             ),
           ),
         ),
@@ -500,7 +529,7 @@ class _HorizontalAccordionSliderState
       );
     }
 
-return LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         // Responsive maxItems: wider screens can show more slides
@@ -532,10 +561,10 @@ return LayoutBuilder(
               final left = index == 0
                   ? 0.0
                   : index < _activeIndex
-                      ? index * inactiveWidth
-                      : index == _activeIndex
-                          ? _activeIndex * inactiveWidth
-                          : activeWidth + (index - 1) * inactiveWidth;
+                  ? index * inactiveWidth
+                  : index == _activeIndex
+                  ? _activeIndex * inactiveWidth
+                  : activeWidth + (index - 1) * inactiveWidth;
               return AnimatedPositioned(
                 key: ValueKey('slide_$index'),
                 duration: const Duration(milliseconds: 600),
