@@ -22,6 +22,11 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- Enables Flutter GPU (Impeller), which flutter_scene renders
+             through. On devices without Vulkan this runs on OpenGL ES. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableFlutterGPU"
+            android:value="true" />
         <!-- Notification small icon: the white-silhouette logo. Without this
              the system falls back to the full-colour launcher icon, which
              Android masks into a solid white rectangle in the status bar. -->
