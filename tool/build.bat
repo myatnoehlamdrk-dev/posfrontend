@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
+call "%~dp0env.bat"
 
 rem Builds with the same BASE_URL as tool\run.bat, so what you tested and what
 rem you ship cannot drift apart. Usage: tool\build.bat [apk^|web^|all]

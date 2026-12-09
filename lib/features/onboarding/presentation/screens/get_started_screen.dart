@@ -1,50 +1,63 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_scene/scene.dart' as scene;
 import 'package:flutter_scene/gpu.dart' as gpu;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:posfrontend/features/auth/presentation/screens/login_screen.dart';
+import 'package:posfrontend/features/onboarding/presentation/widgets/live_camera_feed.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 /// Fixed brand colours for the welcome screen.
 ///
-/// Deliberately not read from the app theme: the page is a piece of brand
-/// artwork and must look identical in light and dark mode. The values match the
-/// app's real tokens so the preview phone reads as the same product.
+/// This page is a piece of brand artwork: it deliberately does not inherit the
+/// app theme, so it looks identical in light and dark mode. The values match
+/// the product's real tokens (violet #7952DB, ink #15131C) so the phone preview
+/// reads as the same app the visitor is about to sign into.
 class _Palette {
-  static const page = Color(0xFFFCFBFE);
-  static const ink = Color(0xFF111827);
-  static const muted = Color(0xFF6A7078);
-  static const primary = Color(0xFF7952DB);
-  static const selection = Color(0xFFF5F0FF);
-  static const border = Color(0xFFE5E7EB);
+  static const page = Color(0xFFF8F6FD);
+  static const pageDeep = Color(0xFFF2EDFC);
+  static const ink = Color(0xFF15131C);
+  static const muted = Color(0xFF6F6A7E);
+  static const faint = Color(0xFF9B96AA);
   static const surface = Color(0xFFFFFFFF);
-  static const scaffold = Color(0xFFF3F4F6);
-  static const successFg = Color(0xFF15803D);
-  static const warningFg = Color(0xFFB45309);
-  static const dangerFg = Color(0xFFB91C1C);
+  static const chip = Color(0xFFF4F1FA);
+  static const border = Color(0xFFECE7F5);
+  static const borderStrong = Color(0xFFDCD3EE);
+  static const primary = Color(0xFF7952DB);
+  static const primaryDeep = Color(0xFF6338C9);
+  static const primarySoft = Color(0xFFF1EBFF);
+  static const mint = Color(0xFF16A34A);
+  static const mintSoft = Color(0xFFE8F8EE);
+  static const amber = Color(0xFFF59E0B);
+
+  static const brandGradient = [Color(0xFF7952DB), Color(0xFF9C74FF)];
+  static const heroGradient = [Color(0xFF6F45D6), Color(0xFF9566F2)];
 }
 
 /// One fixed, internally consistent SmartPOS sample used throughout the
 /// onboarding preview (not live shop data).
 class _SmartPOSSample {
   static const productName = 'Iced Latte';
-  static const price = 4500;
-  static const cost = 2700;
-  static const stock = 50;
 
   static const priceLabel = 'MMK 4,500';
+  static const costLabel = 'MMK 2,700';
   static const profitLabel = 'MMK 1,800';
-  static const marginLabel = '40.0%';
+  static const marginLabel = '40%';
+
+  static const secondProduct = 'Butter Croissant';
+  static const secondPriceLabel = 'MMK 3,500';
+  static const saleTotalLabel = 'MMK 8,000';
 }
 
-/// First screen for a signed-out visitor: an animated preview of the product,
-/// one promotional message, and one clear call to action.
+/// First screen for a signed-out visitor: a live 3D product preview, one clear
+/// promise, and one obvious next step.
 class GetStartedScreen extends StatelessWidget {
   const GetStartedScreen({super.key});
 
-  /// The button leads to the app's own login. There is no backend behind a
-  /// "create account" flow here, so the login screen is the honest next step.
+  /// There is no backend behind a "create account" flow here, so the app's own
+  /// sign-in is the honest next step.
   void _goToLogin(BuildContext context) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
@@ -64,109 +77,70 @@ class GetStartedScreen extends StatelessWidget {
           systemNavigationBarColor: _Palette.page,
           systemNavigationBarIconBrightness: Brightness.dark,
         ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxHeight < 700;
-              final headlineSize = (constraints.maxWidth * 0.078).clamp(
-                24.0,
-                30.0,
-              );
+        child: Stack(
+          children: [
+            const Positioned.fill(child: _PageBackdrop()),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final height = constraints.maxHeight;
+                  final compact = height < 720;
+                  final tiny = height < 590;
+                  final headlineSize = (constraints.maxWidth * 0.084).clamp(
+                    23.0,
+                    33.0,
+                  );
 
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 430),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 4),
-                        child: Text(
-                          'SmartPOS',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                            color: _Palette.ink,
-                          ),
-                        ),
-                      ),
-                      // The device owns every pixel the copy does not need, so
-                      // the screen scales without scrolling.
-                      Expanded(
-                        child: ClipRect(
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 380),
-                              child: const _AnimatedPhone(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Padding(
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 470),
+                      child: Padding(
                         padding: EdgeInsets.fromLTRB(
-                          24,
-                          0,
-                          24,
+                          20,
                           compact ? 8 : 14,
+                          20,
+                          compact ? 10 : 18,
                         ),
                         child: Column(
                           children: [
-                            // Scaled as a whole so the copy stays exactly two
-                            // lines on every device instead of wrapping to a
-                            // third.
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'Everything You Need To Run\n'
-                                'Right In One Place!',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: headlineSize,
-                                  height: 1.12,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.8,
-                                  color: _Palette.ink,
+                            const _BrandBar(),
+                            SizedBox(height: compact ? 12 : 20),
+                            const Expanded(child: _PhoneStage()),
+                            SizedBox(height: compact ? 12 : 18),
+                            _HeroHeadline(size: headlineSize),
+                            if (!tiny) ...[
+                              const SizedBox(height: 10),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Ring up customers faster and keep track of '
-                              'your stock with ease.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                height: 1.5,
-                                color: _Palette.muted,
-                              ),
-                            ),
-                            SizedBox(height: compact ? 18 : 24),
-                            SizedBox(
-                              width: double.infinity,
-                              height: compact ? 56 : 62,
-                              child: FilledButton(
-                                onPressed: () => _goToLogin(context),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF111114),
-                                  foregroundColor: Colors.white,
-                                  shape: const StadiumBorder(),
-                                  textStyle: GoogleFonts.poppins(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                child: Text(
+                                  'Scan products, ring up sales, print receipts '
+                                  'and read today’s numbers — all in one place.',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: compact ? 12 : 13,
+                                    height: 1.5,
+                                    color: _Palette.muted,
                                   ),
                                 ),
-                                child: const Text('Get Started'),
                               ),
-                            ),
+                            ],
+                            SizedBox(height: compact ? 12 : 18),
+                            _GetStartedButton(onTap: () => _goToLogin(context)),
+                            if (!tiny) ...[
+                              const SizedBox(height: 4),
+                              _SignInRow(onTap: () => _goToLogin(context)),
+                            ],
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -174,19 +148,434 @@ class GetStartedScreen extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Animation driver (3D phone with flutter_scene)
+// Page chrome
 // -----------------------------------------------------------------------------
 
-/// Drives the welcome preview using a real GPU-rendered 3D phone model.
+class _BrandBar extends StatelessWidget {
+  const _BrandBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _Palette.brandGradient,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: _Palette.primary.withValues(alpha: 0.28),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.storefront_rounded,
+            color: Colors.white,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'SmartPOS',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.45,
+              color: _Palette.ink,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 110),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: _Palette.surface.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: _Palette.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PulseDot(),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Live preview',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: _Palette.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PulseDot extends StatefulWidget {
+  @override
+  State<_PulseDot> createState() => _PulseDotState();
+}
+
+class _PulseDotState extends State<_PulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        return Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: _Palette.mint,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: _Palette.mint.withValues(alpha: 0.22 + 0.18 * t),
+                blurRadius: 4 + 4 * t,
+                spreadRadius: 1 + t,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HeroHeadline extends StatelessWidget {
+  const _HeroHeadline({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GoogleFonts.poppins(
+      fontSize: size,
+      height: 1.02,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.1,
+      color: _Palette.ink,
+    );
+
+    return Column(
+      children: [
+        Text('Everything you need', textAlign: TextAlign.center, style: style),
+        ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF6338C9), Color(0xFFA17BFF)],
+          ).createShader(bounds),
+          blendMode: BlendMode.srcIn,
+          child: Text(
+            'to run your shop.',
+            textAlign: TextAlign.center,
+            style: style.copyWith(color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GetStartedButton extends StatelessWidget {
+  const _GetStartedButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: _Palette.brandGradient,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: _Palette.primary.withValues(alpha: 0.30),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Get started',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SignInRow extends StatelessWidget {
+  const _SignInRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: _Palette.muted,
+        minimumSize: const Size(0, 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text.rich(
+        TextSpan(
+          text: 'Already have an account?  ',
+          style: GoogleFonts.poppins(fontSize: 11.5, color: _Palette.muted),
+          children: [
+            TextSpan(
+              text: 'Sign in',
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: _Palette.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneStage extends StatelessWidget {
+  const _PhoneStage();
+
+  @override
+  Widget build(BuildContext context) {
+    // No stage background or panel: the phone floats directly on the same
+    // page backdrop as the rest of the welcome screen. Only the phone's own
+    // contact shadow remains.
+    return Semantics(
+      container: true,
+      label: 'Animated preview of SmartPOS on a phone',
+      child: ExcludeSemantics(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: _AnimatedPhone()),
+            Positioned(
+              left: 12,
+              top: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.62),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: _Palette.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'photoshoot',
+                      style: GoogleFonts.poppins(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w600,
+                        color: _Palette.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PageBackdrop extends StatelessWidget {
+  const _PageBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_Palette.page, Color(0xFFFDFCFF), _Palette.pageDeep],
+              ),
+            ),
+          ),
+        ),
+        const Positioned(
+          top: -170,
+          left: -130,
+          child: _Glow(380, Color(0xFF7952DB), 0.16),
+        ),
+        const Positioned(
+          top: 160,
+          right: -170,
+          child: _Glow(340, Color(0xFFFF9E7A), 0.12),
+        ),
+        const Positioned(
+          bottom: -160,
+          left: -120,
+          child: _Glow(360, Color(0xFF8B5CF6), 0.10),
+        ),
+        const Positioned.fill(child: CustomPaint(painter: _DotGridPainter())),
+      ],
+    );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  const _Glow(this.size, this.color, this.opacity);
+
+  final double size;
+  final Color color;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color.withValues(alpha: opacity),
+              color.withValues(alpha: opacity * 0.35),
+              color.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.48, 1.0],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DotGridPainter extends CustomPainter {
+  const _DotGridPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = _Palette.ink.withValues(alpha: 0.035);
+    const gap = 26.0;
+    for (var y = 14.0; y < size.height; y += gap) {
+      for (var x = 14.0; x < size.width; x += gap) {
+        canvas.drawCircle(Offset(x, y), 1.15, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// -----------------------------------------------------------------------------
+// 3D phone (flutter_scene)
+// -----------------------------------------------------------------------------
+
+/// Drives the live phone preview.
 ///
-/// The sequence is one controller loop so every stage stays in sync:
+/// One controller loop keeps the phone transform, the mini-screen and the
+/// camera lifecycle in sync:
 ///
-///   initial coffee → product entry → checkout → invoice → dashboard →
-///   push / cover back to the initial coffee screen
+///   fly in → scan → product details → checkout → receipt → dashboard
+///   → detail zoom → fly out
 ///
-/// The GLB model is loaded via `flutter_scene` and rendered with Impeller
-/// (Vulkan on Android; GLES fallback). The phone's screen is a live Flutter
-/// widget subtree bound to the `Front_Screen` mesh via `WidgetComponent.bindOnly`.
+/// Every beat holds long enough to read. The phone enters from the left at a
+/// steep angle, settles, punches through each screen one at a time, pushes in
+/// on the dashboard's numbers, then leaves to the right before the loop starts
+/// again.
 class _AnimatedPhone extends StatefulWidget {
   const _AnimatedPhone();
 
@@ -195,56 +584,58 @@ class _AnimatedPhone extends StatefulWidget {
 }
 
 class _AnimatedPhoneState extends State<_AnimatedPhone>
-    with SingleTickerProviderStateMixin {
-  // Five states, each with a two-second readable hold before transitioning.
-  // The last dashboard beat returns straight to the initial coffee screen;
-  // nothing travels through empty white space.
-  static const _screenSeconds = 2.0;
-  static const _screenCount = 5;
-  static const _cameraEnd = _screenSeconds;
-  static const _formEnd = _cameraEnd + _screenSeconds;
-  static const _sellEnd = _formEnd + _screenSeconds;
-  static const _printEnd = _sellEnd + _screenSeconds;
-  static const _dashboardEnd = _printEnd + _screenSeconds;
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  // One beat per screen. Slow enough to read, quick enough to feel alive.
+  static const _introSeconds = 1.8;
+  static const _cameraSeconds = 6.0;
+  static const _formSeconds = 4.8;
+  static const _sellSeconds = 4.8;
+  static const _printSeconds = 4.8;
+  static const _dashboardSeconds = 5.4;
 
-  // A restrained dashboard push-in, fully reset before the seamless loop.
-  // Wait for incoming push/cover to finish before zooming; no other motion
-  // runs during either zoom phase.
-  static const _screenTransitionSeconds = 0.6;
-  static const _zoomInStart = _printEnd + _screenTransitionSeconds;
-  static const _zoomInEnd = _zoomInStart + 0.45;
-  static const _zoomOutStart = _dashboardEnd - 0.55;
-  static const _zoomOutEnd = _dashboardEnd - 0.2;
+  // Cinematic finish: push into the dashboard numbers, hold, pull back out,
+  // then let the phone leave frame.
+  static const _zoomInSeconds = 1.5;
+  static const _zoomHoldSeconds = 1.8;
+  static const _zoomOutSeconds = 1.5;
+  static const _outroSeconds = 1.7;
+
+  static const _cameraStart = _introSeconds;
+  static const _cameraEnd = _cameraStart + _cameraSeconds;
+  static const _formEnd = _cameraEnd + _formSeconds;
+  static const _sellEnd = _formEnd + _sellSeconds;
+  static const _printEnd = _sellEnd + _printSeconds;
+  static const _dashboardEnd = _printEnd + _dashboardSeconds;
+  static const _zoomInEnd = _dashboardEnd + _zoomInSeconds;
+  static const _zoomHoldEnd = _zoomInEnd + _zoomHoldSeconds;
+  static const _zoomOutEnd = _zoomHoldEnd + _zoomOutSeconds;
+  static const _exitStart = _zoomOutEnd;
+  static const _loopSeconds = _exitStart + _outroSeconds;
 
   static const _phoneAsset = 'assets/phone3d/iphone_18_pro_max_black.glb';
-  static const _restHeight = 1.0;
-  // Permanent frame sizing, not an animated zoom.
-  static const _phoneScale = 1.1;
-  static const _phoneRevealSeconds = 1.8;
-  static const _phoneExitSeconds = 1.2;
-  static const _phoneTravel = 1.5;
-  static const _phoneRevealDuration = Duration(milliseconds: 1800);
-
-  // Physical-phone exit happens after analysis has fully zoomed back out.
-  static const _loopSeconds = _screenSeconds * _screenCount + _phoneExitSeconds;
+  static const _phoneHeight = 1.0;
+  static const _phoneScale = 1.08;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: (_loopSeconds * 1000).round()),
   );
-
-  // 3D scene state
-  late final scene.Scene _scene;
+  late final scene.Scene _scene = scene.Scene();
   final _screenController = _PhoneScreenController();
+  final _camera = LiveCameraFeed();
+
   scene.Node? _phoneRoot;
   scene.WidgetComponent? _screenWidgetComponent;
-  scene.PerspectiveCamera? _camera;
+  scene.PerspectiveCamera? _camera3d;
   bool _sceneCreated = false;
   bool _sceneReady = false;
+  bool _cameraActive = false;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onAnimationTick);
     _initializeScene();
   }
@@ -252,95 +643,143 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion) {
       _controller.stop();
       _screenController.updateScreen(4, 1);
-      _phoneRoot?.position = vm.Vector3.zero();
-      _phoneRoot?.scale = vm.Vector3.all(_phoneScale);
-    } else if (_sceneReady && !_controller.isAnimating) {
+      _applyRestPose();
+      _stopCamera();
+    } else if (!_controller.isAnimating) {
       _controller.repeat();
     }
   }
 
-  bool _zoomActiveAt(double seconds) {
-    if (seconds < _printEnd || seconds >= _dashboardEnd) return false;
-    return (seconds > _zoomInStart && seconds < _zoomInEnd) ||
-        (seconds > _zoomOutStart && seconds < _zoomOutEnd);
-  }
-
-  /// Horizontal physical-phone travel. Every loop re-enters from the right,
-  /// holds centered while its screens play, and leaves to the left.
-  double _phoneXForSeconds(double seconds) {
-    if (_zoomActiveAt(seconds)) return 0;
-    final revealIn = _segment(
-      seconds,
-      0,
-      _phoneRevealSeconds,
-      Curves.easeOutCubic,
-    );
-    final revealOut = _segment(
-      seconds,
-      _loopSeconds - _phoneExitSeconds,
-      _loopSeconds,
-      Curves.easeInCubic,
-    );
-    return _phoneTravel * (1 - revealIn) - _phoneTravel * revealOut;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _stopCamera();
+    }
   }
 
   void _onAnimationTick() {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) return;
+    if (_reduceMotion) return;
 
     final seconds = _controller.value * _loopSeconds;
-    // The only animated zoom belongs to the analysis screen. Every earlier
-    // screen remains at resting scale, and analysis resets before the loop.
-    final onAnalysisScreen = seconds >= _printEnd && seconds < _dashboardEnd;
-    final zoomUp = onAnalysisScreen
-        ? _segment(seconds, _zoomInStart, _zoomInEnd, Curves.easeInOutCubic)
-        : 0.0;
-    final zoomDown = onAnalysisScreen
-        ? _segment(seconds, _zoomOutStart, _zoomOutEnd, Curves.easeInOutCubic)
-        : 0.0;
-    final zoom = onAnalysisScreen ? 1 + 0.55 * zoomUp * (1 - zoomDown) : 1.0;
-
     final (screen, progress) = _stageAt(_controller.value);
     _screenController.updateScreen(screen, progress);
 
-    // Physical phone travels in from right / out left. Only the analysis
-    // screen applies extra zoom; all other screens retain resting scale.
-    final phoneRoot = _phoneRoot;
-    if (phoneRoot != null) {
-      phoneRoot.position = vm.Vector3(_phoneXForSeconds(seconds), 0, 0);
-      phoneRoot.scale = vm.Vector3.all(_phoneScale * zoom);
+    final root = _phoneRoot;
+    if (root != null) {
+      // Cinematic timeline: fly in from the left, settle, do the demo, push
+      // into the dashboard numbers, pull back, then leave to the right.
+      final enter = _segment(seconds, 0, _introSeconds, Curves.easeOutCubic);
+      final exit = _segment(
+        seconds,
+        _exitStart,
+        _loopSeconds,
+        Curves.easeInCubic,
+      );
+      final zoomIn = _segment(
+        seconds,
+        _dashboardEnd,
+        _zoomInEnd,
+        Curves.easeInOutCubic,
+      );
+      final zoomOut = _segment(
+        seconds,
+        _zoomHoldEnd,
+        _zoomOutEnd,
+        Curves.easeInOutCubic,
+      );
+      final zoom = zoomIn * (1 - zoomOut);
+
+      // A tiny recoil when the shutter fires makes the shot feel physical.
+      var punch = 0.0;
+      if (screen == 0 && seconds > _cameraStart) {
+        final u = ((progress - 0.66) / 0.12).clamp(0.0, 1.0);
+        punch = math.sin(u * math.pi);
+      }
+
+      // Float only while the phone is at rest; close-ups stay rock steady.
+      final calm = 1 - 0.85 * zoom;
+      final restYaw = -0.07 + 0.035 * math.sin(seconds * 0.42) * calm;
+      final floatY = 0.012 * math.sin(seconds * 0.9) * enter * calm;
+      final floatX = -0.015 * math.sin(seconds * 0.46) * enter * calm;
+
+      final scale =
+          _phoneScale *
+          (0.86 + 0.14 * enter) *
+          (1 + 0.78 * zoom) *
+          (1 - 0.10 * exit) *
+          (1 + 0.025 * punch);
+
+      // The dashboard hero (today's sales + chart) sits above the screen
+      // centre; shift the enlarged phone down so that detail lands mid-stage.
+      final detailY = -0.30 * scale * zoom;
+
+      final x = floatX - 1.35 * (1 - enter) + 1.65 * exit;
+      final y = floatY + detailY - 0.006 * punch - 0.04 * exit;
+      final z = -0.35 * (1 - enter);
+
+      final yaw =
+          (-1.08 + (restYaw + 1.08) * enter + 0.95 * exit) * (1 - 0.85 * zoom);
+      final roll =
+          -0.16 * (1 - enter) -
+          0.10 * exit +
+          0.02 * math.sin(seconds * 0.6) * enter * calm;
+
+      root.position = vm.Vector3(x, y, z);
+      root.rotation = vm.Quaternion.euler(yaw, 0, roll);
+      root.scale = vm.Vector3.all(scale);
     }
+
+    // The camera is only open while its beat is visible, and it closes right
+    // after the shutter so the product form shows a genuinely frozen frame
+    // instead of a moving viewfinder. Its LED is never left on while the
+    // visitor reads the rest of the preview.
+    if (screen == 0 && seconds > _cameraStart + 0.4 && progress < 0.80) {
+      if (!_cameraActive) {
+        _cameraActive = true;
+        _camera.start();
+      }
+    } else if (_cameraActive) {
+      _stopCamera();
+    }
+  }
+
+  void _stopCamera() {
+    _cameraActive = false;
+    _camera.stop();
   }
 
   Future<void> _initializeScene() async {
     try {
-      // Flutter GPU static resources (shader bundle, etc.) must be ready first.
       await scene.Scene.initializeStaticResources();
       if (!mounted) return;
 
-      _scene = scene.Scene();
-      _sceneCreated = true;
+      // Warm key light over the top-left shoulder, plus the studio IBL that
+      // flutter_scene supplies by default. This gives the black body a lit
+      // edge instead of the flat silhouette it had with IBL alone.
+      _scene.directionalLight = scene.DirectionalLight(
+        direction: vm.Vector3(0.35, -0.75, 0.55),
+        color: vm.Vector3(1.0, 0.97, 0.93),
+        intensity: 2.1,
+      );
+      _scene.environmentIntensity = 1.18;
+      _scene.exposure = 1.02;
 
-      // The downloaded iPhone 18 Pro Max, front screen bound to live Flutter UI.
       final phoneNode = await scene.Node.fromGlbAsset(_phoneAsset);
       if (!mounted) {
         _scene.dispose();
-        _sceneCreated = false;
         return;
       }
 
-      // Measure the model's own space, then scale it to a unit-height phone
-      // centered on the origin. (Raw model: ~0.16 units tall, Y-up, faces +Z;
-      // the importer applies its handedness flip.)
+      // Normalise the model to a unit-height phone centred on the origin.
       final naturalBounds = phoneNode.combinedWorldBounds;
       var naturalCenter = vm.Vector3.zero();
-      var naturalSize = vm.Vector3(0.08, _restHeight, 0.01);
+      var naturalSize = vm.Vector3(0.46, _phoneHeight, 0.05);
       if (naturalBounds != null) {
         naturalCenter = naturalBounds.center;
         naturalSize = naturalBounds.max - naturalBounds.min;
@@ -348,10 +787,9 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
 
       final naturalHeight = naturalSize.y.abs() > 1e-6
           ? naturalSize.y.abs()
-          : _restHeight;
-      final unitScale = _restHeight / naturalHeight;
+          : _phoneHeight;
+      final unitScale = _phoneHeight / naturalHeight;
 
-      // Inner pivot: recenter + unit scale. Outer root: centered scale + zoom.
       final pivot = scene.Node(name: 'phone_pivot')
         ..scale = vm.Vector3.all(unitScale)
         ..position = vm.Vector3(
@@ -368,48 +806,56 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
 
       _attachScreenWidget(phoneNode);
 
-      // Camera framed once on the resting phone. It stays fixed so the phone's
-      // own centered scale + zoom are not cancelled by re-framing.
       final halfWidth = (naturalSize.x * unitScale) / 2;
       final halfDepth = (naturalSize.z * unitScale) / 2;
       final restBounds = vm.Aabb3.minMax(
-        vm.Vector3(-halfWidth, -_restHeight / 2, -halfDepth),
-        vm.Vector3(halfWidth, _restHeight / 2, halfDepth),
+        vm.Vector3(-halfWidth, -_phoneHeight / 2, -halfDepth),
+        vm.Vector3(halfWidth, _phoneHeight / 2, halfDepth),
       );
-      _camera = scene.PerspectiveCamera.framing(
+      _camera3d = scene.PerspectiveCamera.framing(
         restBounds,
-        direction: vm.Vector3(0, 0, -1), // model faces -Z after import
+        direction: vm.Vector3(0, 0, -1),
         up: vm.Vector3(0, 1, 0),
         margin: 1.12,
         fovRadiansY: 30 * vm.degrees2Radians,
       );
 
-      final reduceMotion =
-          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      _controller.stop();
-      _controller.reset();
-      _screenController.updateScreen(0, 0);
-
-      if (reduceMotion) {
+      _sceneCreated = true;
+      if (_reduceMotion) {
         _screenController.updateScreen(4, 1);
-        _phoneRoot?.position = vm.Vector3.zero();
-        _phoneRoot?.scale = vm.Vector3.all(_phoneScale);
+        _applyRestPose();
       } else {
-        _controller.repeat();
+        // Start the cinematic loop from the top the moment the phone can be
+        // seen, so the left-side entrance is never spent behind the loading
+        // frame.
+        _screenController.updateScreen(0, 0);
+        _controller
+          ..reset()
+          ..repeat();
       }
-
+      if (!mounted) return;
       setState(() => _sceneReady = true);
     } catch (error, stackTrace) {
       debugPrint('GetStartedScreen 3D preview failed to load: $error');
       debugPrint('$stackTrace');
+      _sceneCreated = false;
+      // The flat phone fallback is already on screen behind the 3D view; this
+      // rebuild simply settles it in place.
+      if (mounted) setState(() {});
     }
   }
 
+  void _applyRestPose() {
+    final root = _phoneRoot;
+    if (root == null) return;
+    root.position = vm.Vector3.zero();
+    root.rotation = vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), -0.07);
+    root.scale = vm.Vector3.all(_phoneScale);
+  }
+
   void _attachScreenWidget(scene.Node modelRoot) {
-    // The GLB's front display mesh. Content on it is a live Flutter subtree.
     scene.Node? screenNode = modelRoot.getChildByName('Front_Screen');
     if (screenNode == null) {
-      // Fall back: any mesh whose name or material names a screen.
       for (final meshNode in modelRoot.meshNodes) {
         final nodeName = meshNode.name.toLowerCase();
         final materialNames =
@@ -425,8 +871,7 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
     }
     if (screenNode == null || screenNode.mesh == null) return;
 
-    // Match the rendered widget's aspect ratio to the display mesh.
-    var aspect = 0.46; // iPhone Pro Max display
+    var aspect = 0.46;
     final screenBounds = screenNode.combinedWorldBounds;
     if (screenBounds != null) {
       final size = screenBounds.max - screenBounds.min;
@@ -438,37 +883,41 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
     const screenWidth = 430.0;
     final screenHeight = screenWidth / aspect;
 
-    // Bind-only: capture the Flutter widget to a GPU texture; assign it to
-    // this mesh's emissive slot so the screen reads as display-referred UI,
-    // unaffected by the phone body's lighting. Base color goes black.
+    // Unlit + display-referred: the UI texture reaches the glass with exactly
+    // the colours it was authored in, no tone curve or lighting on top.
+    final primitive = screenNode.mesh!.primitives.first;
+    final material = scene.UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1, 1, 1, 1)
+      ..depthLayer = 1
+      ..depthBias = 0.001;
+    primitive.material = material;
+    primitive.castsShadow = false;
+
     _screenWidgetComponent = scene.WidgetComponent.bindOnly(
       child: _PhoneScreenWidget(
         controller: _screenController,
+        camera: _camera,
         width: screenWidth,
         height: screenHeight,
       ),
       size: Size(screenWidth, screenHeight),
-      pixelRatio: 2.0,
-      update: scene.WidgetUpdatePolicy.everyFrame,
+      pixelRatio: 1.5,
+      update: scene.WidgetUpdatePolicy.interval(
+        const Duration(milliseconds: 32),
+      ),
       bind: (gpu.Texture texture) {
-        final primitive = screenNode!.mesh!.primitives.first;
-        final material = primitive.material;
-        if (material is scene.PhysicallyBasedMaterial) {
-          material.emissiveTexture = scene.GpuTextureSource(texture);
-          material.emissiveFactor = vm.Vector4(1, 1, 1, 1);
-          material.baseColorFactor = vm.Vector4(0, 0, 0, 1);
-          // Front_Panel shares Front_Screen's plane; win deterministically.
-          material.depthLayer = 1;
-          material.depthBias = 0.001;
-        }
+        material.baseColorTexture = scene.GpuTextureSource(texture);
       },
     );
-
     screenNode.addComponent(_screenWidgetComponent!);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopCamera();
+    _camera.dispose();
     _screenWidgetComponent = null;
     _phoneRoot = null;
     if (_sceneCreated) {
@@ -483,81 +932,118 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
 
   @override
   Widget build(BuildContext context) {
-    // Users who ask the system to reduce motion get a still dashboard instead
-    // of the looping preview. The phone itself is still real GPU 3D.
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
 
-    if (!_sceneReady) {
-      return const SizedBox.expand();
-    }
-
-    if (reduceMotion) _controller.stop();
-
-    final sceneView = scene.SceneView(
-      _scene,
-      camera: _camera!,
-      // Transparent background; white page shows through.
-      // Warm up first frames so shader/pipeline compilation doesn't stall.
-      warmUp: true,
-    );
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned(
-          left: 48,
-          right: 48,
-          bottom: 8,
-          height: 24,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              final phoneX = _phoneXForSeconds(
-                _controller.value * _loopSeconds,
-              );
-              final presence = reduceMotion
-                  ? 1.0
-                  : (1 - phoneX.abs() / _phoneTravel).clamp(0.0, 1.0);
-              return Opacity(opacity: presence, child: child);
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.20),
-                    blurRadius: 36,
-                    spreadRadius: 1,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_sceneReady) _buildShadow(width, height),
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 500),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: _sceneReady
+                    ? TweenAnimationBuilder<double>(
+                        key: const ValueKey('phone-3d'),
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, child) =>
+                            Opacity(opacity: value, child: child),
+                        child: scene.SceneView(
+                          _scene,
+                          camera: _camera3d!,
+                          warmUp: true,
+                        ),
+                      )
+                    : _FlatPhone(
+                        key: const ValueKey('phone-2d'),
+                        controller: _screenController,
+                        camera: _camera,
+                      ),
               ),
             ),
-          ),
-        ),
-        Positioned.fill(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: 1),
-            duration: reduceMotion ? Duration.zero : _phoneRevealDuration,
-            // A slow, smooth cinematic reveal rather than an instant cut-in.
-            curve: Curves.easeInOutCubic,
-            builder: (context, value, child) {
-              final p = value.clamp(0.0, 1.0);
-              return Opacity(opacity: p, child: child);
-            },
-            child: sceneView,
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 
-  /// Which preview screen is on show, and how far through its own beat it is.
+  Widget _buildShadow(double width, double height) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final seconds = _controller.value * _loopSeconds;
+        final enter = _segment(seconds, 0, _introSeconds, Curves.easeOutCubic);
+        final exit = _segment(
+          seconds,
+          _exitStart,
+          _loopSeconds,
+          Curves.easeInCubic,
+        );
+        final zoomIn = _segment(
+          seconds,
+          _dashboardEnd,
+          _zoomInEnd,
+          Curves.easeInOutCubic,
+        );
+        final zoomOut = _segment(
+          seconds,
+          _zoomHoldEnd,
+          _zoomOutEnd,
+          Curves.easeInOutCubic,
+        );
+        final zoom = zoomIn * (1 - zoomOut);
+        final presence = enter * (1 - exit);
+        final float = math.sin(seconds * 0.9);
+
+        // The contact shadow widens and drifts with the phone as it pushes in
+        // for the analysis close-up, then slides out with it to the right.
+        return Positioned(
+          left: width * (0.30 - 0.10 * zoom),
+          right: width * (0.30 - 0.10 * zoom),
+          bottom: height * (0.035 - 0.012 * zoom),
+          height: 18 + 12 * zoom,
+          child: Transform.translate(
+            offset: Offset(width * 0.22 * exit, 5 + float * 2 + 8 * zoom),
+            child: Transform.scale(
+              scaleX: (1 + float * 0.025) * (1 + 0.45 * zoom),
+              child: Opacity(
+                opacity: 0.42 * presence * (1 - 0.45 * zoom),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: RadialGradient(
+                      colors: [
+                        Colors.black.withValues(alpha: 0.42),
+                        Colors.black.withValues(alpha: 0.14),
+                        Colors.black.withValues(alpha: 0),
+                      ],
+                      stops: const [0.0, 0.55, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Which preview screen is on show, and how far through its beat it is.
   (int, double) _stageAt(double t) {
     final seconds = t * _loopSeconds;
+    if (seconds < _cameraStart) {
+      // The phone is still flying in; hold the first frame ready.
+      return (0, 0);
+    }
     if (seconds < _cameraEnd) {
-      return (0, _segment(seconds, 0, _cameraEnd));
+      return (0, _segment(seconds, _cameraStart, _cameraEnd));
     }
     if (seconds < _formEnd) {
       return (1, _segment(seconds, _cameraEnd, _formEnd));
@@ -571,7 +1057,68 @@ class _AnimatedPhoneState extends State<_AnimatedPhone>
     if (seconds < _dashboardEnd) {
       return (4, _segment(seconds, _printEnd, _dashboardEnd));
     }
-    return (0, 0); // Return straight to the initial coffee screen.
+    // Dashboard detail zoom, hold, pull-back and exit all stay on the
+    // analysis screen so the numbers are what the cinematic close-up shows.
+    return (4, 1);
+  }
+}
+
+/// A 2D stand-in while Flutter GPU warms up, and a graceful fallback when the
+/// platform cannot render the 3D scene at all. It shows the same five screens,
+/// so the page never sits on an empty stage.
+class _FlatPhone extends StatelessWidget {
+  const _FlatPhone({super.key, required this.controller, required this.camera});
+
+  final _PhoneScreenController controller;
+  final LiveCameraFeed camera;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stageHeight = constraints.maxHeight * 0.94;
+        final byHeight = stageHeight * 0.47;
+        final byWidth = constraints.maxWidth * 0.64;
+        final width = math.min(byWidth, byHeight);
+        final height = width / 0.47;
+
+        return Center(
+          child: Container(
+            width: width,
+            height: height,
+            padding: EdgeInsets.all(width * 0.024),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B0B10),
+              borderRadius: BorderRadius.circular(width * 0.14),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 30,
+                  offset: const Offset(0, 18),
+                ),
+                BoxShadow(
+                  color: _Palette.primary.withValues(alpha: 0.16),
+                  blurRadius: 46,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(width * 0.115),
+              child: FittedBox(
+                fit: BoxFit.fill,
+                child: _PhoneScreenWidget(
+                  controller: controller,
+                  camera: camera,
+                  width: 430,
+                  height: 914,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -591,6 +1138,7 @@ class _PhoneScreenController extends ChangeNotifier {
   double _progress = 0;
 
   int get screen => _screen;
+
   double get progress => _progress;
 
   void updateScreen(int screen, double progress) {
@@ -602,67 +1150,71 @@ class _PhoneScreenController extends ChangeNotifier {
   }
 }
 
-enum _ScreenTransition { push, cover }
-
-_ScreenTransition _transitionFor(int screen) {
-  return screen.isOdd ? _ScreenTransition.push : _ScreenTransition.cover;
-}
-
-/// The live widget subtree that renders inside the phone's screen texture.
+/// The live widget subtree rendered into the phone's display texture.
 class _PhoneScreenWidget extends StatelessWidget {
   const _PhoneScreenWidget({
     required this.controller,
+    required this.camera,
     required this.width,
     required this.height,
   });
 
   final _PhoneScreenController controller;
+  final LiveCameraFeed camera;
   final double width;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
+      animation: Listenable.merge([controller, camera]),
+      builder: (context, _) {
         final currentKey = ValueKey<int>(controller.screen);
-        final transition = _transitionFor(controller.screen);
 
         return SizedBox(
           width: width,
           height: height,
           child: ColoredBox(
-            // Every frame has an opaque app-light background. Screen motion
-            // can reveal this surface, but never the phone's black material.
-            color: _Palette.scaffold,
+            color: _Palette.page,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 600),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              // Alternate push and cover transitions between opaque screens.
-              // There is no black flash or travel through empty white space.
+              duration: const Duration(milliseconds: 900),
+              switchInCurve: Curves.easeInOutCubic,
+              switchOutCurve: Curves.easeInOutCubic,
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                fit: StackFit.expand,
+                children: [...previousChildren, ?currentChild],
+              ),
               transitionBuilder: (child, animation) {
-                final isIncoming = child.key == currentKey;
+                final incoming = child.key == currentKey;
+                final curve = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeInOutCubic,
+                );
 
-                if (transition == _ScreenTransition.cover) {
-                  if (!isIncoming) return child;
-                  return SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(1, 0),
-                      end: Offset.zero,
-                    ).animate(animation),
-                    child: child,
+                if (incoming) {
+                  return FadeTransition(
+                    opacity: curve,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0.055, 0),
+                        end: Offset.zero,
+                      ).animate(curve),
+                      child: child,
+                    ),
                   );
                 }
 
-                // Push: incoming enters from the right (+1 → 0); outgoing
-                // leaves to the left (0 → -1). Both move in one direction.
-                return SlideTransition(
-                  position: Tween<Offset>(
-                    begin: isIncoming ? const Offset(1, 0) : Offset.zero,
-                    end: isIncoming ? Offset.zero : const Offset(-1, 0),
-                  ).animate(animation),
-                  child: child,
+                // The outgoing page drifts a little the other way, so the pair
+                // reads as one deliberate page change rather than a crossfade.
+                return FadeTransition(
+                  opacity: curve,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(-0.035, 0),
+                      end: Offset.zero,
+                    ).animate(curve),
+                    child: child,
+                  ),
                 );
               },
               child: SizedBox.expand(
@@ -678,171 +1230,279 @@ class _PhoneScreenWidget extends StatelessWidget {
 
   Widget _screenFor(int screen, double progress) {
     return switch (screen) {
-      0 => _CameraScreen(progress: progress),
-      1 => _ProductFormScreen(progress: progress),
-      2 => _SellingScreen(progress: progress),
-      3 => _PrintScreen(progress: progress),
-      // Analysis content is fully present; phone zoom is the only motion.
-      _ => const _DashboardPreviewScreen(progress: 1),
+      0 => _CameraScreen(progress: progress, feed: camera),
+      1 => _ProductFormScreen(progress: progress, feed: camera),
+      2 => _CheckoutScreen(progress: progress),
+      3 => _ReceiptScreen(progress: progress),
+      _ => const _DashboardScreen(),
     };
   }
 }
 
 // -----------------------------------------------------------------------------
-// Shared phone chrome (status bar, nav bar) — drawn as Flutter widgets
-// inside the captured screen texture.
+// Shared phone chrome
 // -----------------------------------------------------------------------------
 
-class _MiniTopBar extends StatelessWidget {
-  const _MiniTopBar({required this.title, this.trailing});
+class _PhoneStatusBar extends StatelessWidget {
+  const _PhoneStatusBar({this.foreground = _Palette.ink});
 
-  final String title;
-  final IconData? trailing;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    const color = _Palette.ink;
+    return SizedBox(
+      height: 47,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '9:41',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
+                Row(
+                  children: [
+                    _SignalBars(color: foreground),
+                    const SizedBox(width: 6),
+                    Icon(Icons.wifi_rounded, size: 12, color: foreground),
+                    const SizedBox(width: 5),
+                    _Battery(color: foreground),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // Dynamic-island hardware, drawn as part of the screen chrome.
+          Container(
+            width: 94,
+            height: 26,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1D2330),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                    width: 0.6,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SignalBars extends StatelessWidget {
+  const _SignalBars({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: List.generate(
+        4,
+        (i) => Container(
+          width: 3,
+          height: 4 + i * 2.4,
+          margin: const EdgeInsets.only(left: 1),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(0.6),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Battery extends StatelessWidget {
+  const _Battery({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 23,
+      height: 11,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: color.withValues(alpha: 0.8), width: 1.1),
+      ),
+      padding: const EdgeInsets.all(1.4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: 0.72,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(1.1),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeIndicator extends StatelessWidget {
+  const _HomeIndicator({this.color = _Palette.ink});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 20,
+      child: Center(
+        child: Container(
+          width: 116,
+          height: 4.6,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({required this.icon, this.iconSize = 17});
+
+  final IconData icon;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: const BoxDecoration(
+        color: _Palette.chip,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: iconSize, color: _Palette.ink),
+    );
+  }
+}
+
+class _MiniTopBar extends StatelessWidget {
+  const _MiniTopBar({
+    required this.title,
+    this.trailingIcon,
+    this.trailingLabel,
+  });
+
+  final String title;
+  final IconData? trailingIcon;
+  final String? trailingLabel;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
       child: Row(
         children: [
-          const _RoundIcon(icon: Icons.arrow_back_rounded),
+          const _CircleButton(icon: Icons.arrow_back_rounded),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _poppins(11, FontWeight.w600, color),
+              style: _previewText(16, FontWeight.w700, _Palette.ink),
             ),
           ),
-          if (trailing != null) _RoundIcon(icon: trailing!),
+          if (trailingLabel != null)
+            Text(
+              trailingLabel!,
+              style: _previewText(12, FontWeight.w600, _Palette.primary),
+            ),
+          if (trailingIcon != null)
+            _CircleButton(icon: trailingIcon!, iconSize: 16),
         ],
       ),
     );
   }
 }
 
-class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({required this.icon});
+class _MiniNav extends StatelessWidget {
+  const _MiniNav({this.active = 0});
 
-  final IconData icon;
+  final int active;
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: _Palette.scaffold,
-      ),
-      child: Icon(icon, size: 13, color: _Palette.ink),
-    );
-  }
-}
-
-class _PhoneStatusBar extends StatelessWidget {
-  const _PhoneStatusBar({this.light = false});
-
-  final bool light;
+  static const _items = <(IconData, String)>[
+    (Icons.space_dashboard_rounded, 'Home'),
+    (Icons.grid_view_rounded, 'Items'),
+    (Icons.point_of_sale_rounded, 'Sell'),
+    (Icons.insights_rounded, 'Reports'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final color = light ? Colors.white : _Palette.ink;
-    return SizedBox(
-      height: 34,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Container(
+        height: 58,
+        decoration: BoxDecoration(
+          color: _Palette.surface,
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: _Palette.border),
+          boxShadow: [
+            BoxShadow(
+              color: _Palette.ink.withValues(alpha: 0.05),
+              blurRadius: 18,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '9:41',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: color,
+            for (var i = 0; i < _items.length; i++)
+              Expanded(
+                child: _MiniNavItem(
+                  icon: _items[i].$1,
+                  label: _items[i].$2,
+                  selected: i == active,
+                ),
               ),
-            ),
-            Row(
-              children: [
-                _signalBars(color),
-                const SizedBox(width: 5),
-                _battery(color),
-              ],
-            ),
           ],
         ),
       ),
     );
   }
-
-  Widget _signalBars(Color c) => Row(
-    children: List.generate(
-      4,
-      (i) => Container(
-        width: 3,
-        height: 4 + i * 2.5,
-        margin: const EdgeInsets.only(left: 1, bottom: 1),
-        decoration: BoxDecoration(
-          color: c,
-          borderRadius: BorderRadius.circular(0.5),
-        ),
-      ),
-    ),
-  );
-
-  Widget _battery(Color c) => Container(
-    width: 24,
-    height: 11,
-    decoration: BoxDecoration(
-      border: Border.all(color: c, width: 1.2),
-      borderRadius: BorderRadius.circular(3),
-    ),
-    child: Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        width: 11,
-        height: 7,
-        margin: const EdgeInsets.only(right: 2),
-        decoration: BoxDecoration(
-          color: c,
-          borderRadius: BorderRadius.circular(1),
-        ),
-      ),
-    ),
-  );
 }
 
-class _PhoneNavBar extends StatelessWidget {
-  const _PhoneNavBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 52,
-      decoration: const BoxDecoration(
-        color: _Palette.surface,
-        border: Border(top: BorderSide(color: _Palette.border)),
-      ),
-      child: const Row(
-        children: [
-          _NavItem(icon: Icons.home_rounded, label: 'Home', selected: true),
-          _NavItem(icon: Icons.inventory_2_rounded, label: 'Products'),
-          _NavItem(icon: Icons.point_of_sale_rounded, label: 'Sales'),
-          _NavItem(icon: Icons.bar_chart_rounded, label: 'Reports'),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _MiniNavItem extends StatelessWidget {
+  const _MiniNavItem({
     required this.icon,
     required this.label,
-    this.selected = false,
+    required this.selected,
   });
 
   final IconData icon;
@@ -851,356 +1511,26 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? _Palette.primary : _Palette.muted;
-    return Expanded(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: _poppins(
-              6.5,
-              selected ? FontWeight.w700 : FontWeight.w500,
-              color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Mini-screen content (same as before, now rendered into the 3D phone screen)
-// -----------------------------------------------------------------------------
-
-class _CameraScreen extends StatelessWidget {
-  const _CameraScreen({required this.progress});
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    // A shutter press at the middle of the camera beat. This animates only the
-    // shutter itself; it does not zoom the phone or camera scene.
-    final shutterPress =
-        _segment(progress, 0.40, 0.50, Curves.easeOutCubic) *
-        (1 - _segment(progress, 0.50, 0.62, Curves.easeInCubic));
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Keep an actual app-light surface underneath while content animates in.
-        const ColoredBox(color: _Palette.scaffold),
-        // Live camera scene: the coffee-shop product fills the viewfinder;
-        // shooting it simply advances to product entry, with no early zoom.
-        Semantics(
-          label: 'Camera view ready to capture ${_SmartPOSSample.productName}',
-          child: Image.asset(
-            'assets/capi.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: 800,
-            cacheHeight: 1200,
-          ),
-        ),
-        Center(
-          child: Opacity(
-            opacity: (progress * 2).clamp(0.0, 1.0),
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  width: 2,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-        // Top bar
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: _PhoneStatusBar(light: true),
-        ),
-        // Shutter button
-        Positioned(
-          bottom: 50,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-              ),
-              child: Container(
-                margin: EdgeInsets.all(4 + 3 * shutterPress),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ProductFormScreen extends StatelessWidget {
-  const _ProductFormScreen({required this.progress});
-  final double progress;
-
-  // Finish all entrance motion early in each two-second beat, then hold the
-  // completed screen still so people have time to read it.
-  double _reveal(double start) => _segment(
-    progress,
-    start * 0.35,
-    (start + 0.16) * 0.35,
-    Curves.easeOutCubic,
-  );
-
-  @override
-  Widget build(BuildContext context) {
+    final color = selected ? _Palette.primary : _Palette.faint;
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _PhoneStatusBar(),
-        _MiniTopBar(
-          title: 'Quick Add Product',
-          trailing: Icons.more_horiz_rounded,
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Reveal(
-                  progress: _reveal(0.0),
-                  child: const _ProductImageCaptured(),
-                ),
-                const SizedBox(height: 14),
-                _Reveal(
-                  progress: _reveal(0.08),
-                  child: Text(
-                    'Basic Info',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _Palette.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _Reveal(
-                  progress: _reveal(0.16),
-                  child: _MockField(
-                    label: 'Product Name',
-                    value: _SmartPOSSample.productName,
-                    req: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _Reveal(
-                  progress: _reveal(0.24),
-                  child: _MockField(
-                    label: 'Stock',
-                    value: _SmartPOSSample.stock.toString(),
-                    req: true,
-                    number: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _Reveal(
-                  progress: _reveal(0.32),
-                  child: _MockField(
-                    label: 'Price',
-                    value: _SmartPOSSample.price.toString(),
-                    req: true,
-                    number: true,
-                    prefix: 'MMK',
-                    hint: 'e.g. 4500',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _Reveal(
-                  progress: _reveal(0.40),
-                  child: _MockField(
-                    label: 'Cost Price',
-                    value: _SmartPOSSample.cost.toString(),
-                    number: true,
-                    prefix: 'MMK',
-                    hint: 'e.g. 2700',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _Reveal(
-                  progress: _reveal(0.50),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.trending_up,
-                        size: 14,
-                        color: _Palette.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Profit per unit: ${_SmartPOSSample.profitLabel} '
-                          '(${_SmartPOSSample.marginLabel})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _Palette.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _Reveal(
-                  progress: _reveal(0.62),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _Palette.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Add Product',
-                        style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        _PhoneNavBar(),
-      ],
-    );
-  }
-}
-
-class _ProductImageCaptured extends StatelessWidget {
-  const _ProductImageCaptured();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 128,
-      decoration: BoxDecoration(
-        color: _Palette.scaffold,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Palette.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
-        child: Image.asset(
-          'assets/capi.jpg',
-          fit: BoxFit.cover,
-          cacheWidth: 800,
-          cacheHeight: 1200,
-        ),
-      ),
-    );
-  }
-}
-
-class _MockField extends StatelessWidget {
-  const _MockField({
-    required this.label,
-    required this.value,
-    this.req = false,
-    this.number = false,
-    this.prefix,
-    this.hint,
-  });
-
-  final String label;
-  final String value;
-  final bool req;
-  final bool number;
-  final String? prefix;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: _Palette.muted,
-              ),
-            ),
-            if (req)
-              Text(
-                ' *',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: _Palette.dangerFg,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
         Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          width: 34,
+          height: 25,
           decoration: BoxDecoration(
-            color: _Palette.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _Palette.border),
+            color: selected ? _Palette.primarySoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
           ),
-          child: Row(
-            children: [
-              if (prefix != null) ...[
-                Text(
-                  prefix!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: _Palette.muted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(fontSize: 13, color: _Palette.ink),
-                ),
-              ),
-            ],
+          child: Icon(icon, size: 16, color: color),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: _previewText(
+            8,
+            selected ? FontWeight.w700 : FontWeight.w500,
+            color,
           ),
         ),
       ],
@@ -1209,89 +1539,494 @@ class _MockField extends StatelessWidget {
 }
 
 class _Reveal extends StatelessWidget {
-  const _Reveal({required this.progress, required this.child});
+  const _Reveal({
+    required this.progress,
+    required this.child,
+    this.offset = 14,
+  });
+
   final double progress;
   final Widget child;
+  final double offset;
 
   @override
   Widget build(BuildContext context) {
     final p = progress.clamp(0.0, 1.0);
     return Transform.translate(
-      offset: Offset(0, 10 * (1 - p)),
+      offset: Offset(0, offset * (1 - p)),
       child: Opacity(opacity: p, child: child),
     );
   }
 }
 
-class _SellingScreen extends StatelessWidget {
-  const _SellingScreen({required this.progress});
+/// Staggered entrance: each item settles inside the first ~1.6s of a beat.
+double _entrance(double progress, int order) => _segment(
+  progress,
+  order * 0.038,
+  order * 0.038 + 0.15,
+  Curves.easeOutCubic,
+);
+
+// -----------------------------------------------------------------------------
+// 0 — Live camera
+// -----------------------------------------------------------------------------
+
+class _CameraScreen extends StatelessWidget {
+  const _CameraScreen({required this.progress, required this.feed});
+
   final double progress;
+  final LiveCameraFeed feed;
 
   @override
   Widget build(BuildContext context) {
-    final cartIn = _segment(progress, 0.05, 0.25, Curves.easeOutCubic);
-    final itemIn = _segment(progress, 0.0, 0.12, Curves.easeOutCubic);
-    final checkout = _segment(progress, 0.25, 0.4, Curves.easeOutCubic);
+    final scan = _segment(progress, 0.04, 0.62, Curves.easeInOutCubic);
+    final shutter =
+        _segment(progress, 0.63, 0.70, Curves.easeOutCubic) *
+        (1 - _segment(progress, 0.70, 0.78, Curves.easeInCubic));
+    final flash =
+        _segment(progress, 0.70, 0.74, Curves.easeOutCubic) *
+        (1 - _segment(progress, 0.75, 0.86, Curves.easeInCubic));
 
-    return Column(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        _PhoneStatusBar(),
-        _MiniTopBar(title: 'Quick Sale', trailing: Icons.search_rounded),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _MockSearchField(),
-                const SizedBox(height: 12),
-                _Reveal(
-                  progress: itemIn,
-                  child: _SaleProductTile(
-                    name: _SmartPOSSample.productName,
-                    price: _SmartPOSSample.priceLabel,
-                    stockLabel: '${_SmartPOSSample.stock} in stock',
-                    qtyInCart: 1,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: Transform.translate(
-                    offset: Offset(0, 24 * (1 - cartIn)),
-                    child: Opacity(
-                      opacity: cartIn,
-                      child: _CurrentSaleCard(checkout: checkout),
-                    ),
-                  ),
-                ),
-              ],
+        _CameraBackdrop(feed: feed, progress: progress),
+        // Readability scrims.
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 170,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xB3000000), Color(0x00000000)],
+              ),
             ),
           ),
         ),
-        _PhoneNavBar(),
+        const Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 260,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [Color(0xD9000000), Color(0x00000000)],
+              ),
+            ),
+          ),
+        ),
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: _PhoneStatusBar(foreground: Colors.white),
+        ),
+        Positioned(
+          top: 50,
+          left: 16,
+          right: 16,
+          child: Row(
+            children: [
+              const _GlassCircle(icon: Icons.close_rounded),
+              const Spacer(),
+              _GlassChip(
+                icon: feed.isLive
+                    ? Icons.bolt_rounded
+                    : Icons.center_focus_strong_rounded,
+                label: feed.isLive ? 'Live scan' : 'Scan mode',
+                dot: feed.isLive ? _Palette.mint : null,
+              ),
+              const Spacer(),
+              const _GlassCircle(icon: Icons.flash_on_rounded),
+            ],
+          ),
+        ),
+        Align(
+          alignment: const Alignment(0, -0.08),
+          child: _ScanFrame(
+            scan: scan,
+            status: feed.status,
+            captured: progress >= 0.80 && feed.frame != null,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Column(
+            children: [
+              Text(
+                'Scan a product',
+                style: _previewText(16, FontWeight.w700, Colors.white),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Hold the item inside the frame',
+                style: _previewText(
+                  10,
+                  FontWeight.w400,
+                  Colors.white.withValues(alpha: 0.66),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  const _GlassCircle(
+                    icon: Icons.photo_library_outlined,
+                    size: 46,
+                  ),
+                  _Shutter(pressed: shutter),
+                  const _GlassCircle(icon: Icons.bolt_rounded, size: 46),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const _HomeIndicator(color: Colors.white),
+            ],
+          ),
+        ),
+        if (flash > 0)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: Colors.white.withValues(alpha: 0.92 * flash),
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _MockSearchField extends StatelessWidget {
+class _CameraBackdrop extends StatelessWidget {
+  const _CameraBackdrop({required this.feed, required this.progress});
+
+  final LiveCameraFeed feed;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = feed.frame;
+    if (frame != null) {
+      return RawImage(
+        image: frame,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF1D1630), Color(0xFF3A2A5C), Color(0xFF151019)],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -80,
+          right: -60,
+          child: _Glow(300, const Color(0xFF9C74FF), 0.32),
+        ),
+        Positioned(
+          bottom: -40,
+          left: -90,
+          child: _Glow(300, const Color(0xFFFF9B71), 0.18),
+        ),
+        // A deliberately illustrated subject, not a photograph: the preview
+        // never pretends a still image is a live camera.
+        Align(
+          alignment: const Alignment(0, 0.12),
+          child: Icon(
+            Icons.local_cafe_rounded,
+            size: 158,
+            color: Colors.white.withValues(alpha: 0.13),
+          ),
+        ),
+        Align(
+          alignment: const Alignment(0, 0.12),
+          child: Container(
+            width: 196,
+            height: 196,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                radius: 0.9,
+                colors: [Color(0x00000000), Color(0x66000000)],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScanFrame extends StatelessWidget {
+  const _ScanFrame({
+    required this.scan,
+    required this.status,
+    required this.captured,
+  });
+
+  final double scan;
+  final LiveCameraStatus status;
+  final bool captured;
+
+  @override
+  Widget build(BuildContext context) {
+    const width = 228.0;
+    const height = 270.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.02),
+                        Colors.white.withValues(alpha: 0.06),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _ScanCornersPainter(
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                top: 18 + (height - 36) * scan,
+                child: Container(
+                  height: 1.6,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0x009C74FF),
+                        Color(0xFFB997FF),
+                        Color(0x009C74FF),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF9C74FF).withValues(alpha: 0.55),
+                        blurRadius: 10,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Center(
+                child: Container(
+                  width: 108,
+                  height: 108,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.30),
+                      width: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _GlassChip(
+          icon: captured
+              ? Icons.check_circle_rounded
+              : status == LiveCameraStatus.starting
+              ? Icons.hourglass_top_rounded
+              : Icons.auto_awesome_rounded,
+          label: captured
+              ? 'Product captured'
+              : switch (status) {
+                  LiveCameraStatus.starting => 'Starting camera…',
+                  LiveCameraStatus.denied => 'Camera access is off',
+                  LiveCameraStatus.unavailable => 'Point at a product',
+                  _ => 'Looking for a product',
+                },
+        ),
+      ],
+    );
+  }
+}
+
+class _ScanCornersPainter extends CustomPainter {
+  const _ScanCornersPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round;
+    const len = 28.0;
+    const r = 26.0;
+
+    // Four corner brackets, each an L with a rounded elbow.
+    final tl = Path()
+      ..moveTo(0, len)
+      ..lineTo(0, r)
+      ..quadraticBezierTo(0, 0, r, 0)
+      ..lineTo(len, 0);
+    final tr = Path()
+      ..moveTo(size.width - len, 0)
+      ..lineTo(size.width - r, 0)
+      ..quadraticBezierTo(size.width, 0, size.width, r)
+      ..lineTo(size.width, len);
+    final bl = Path()
+      ..moveTo(0, size.height - len)
+      ..lineTo(0, size.height - r)
+      ..quadraticBezierTo(0, size.height, r, size.height)
+      ..lineTo(len, size.height);
+    final br = Path()
+      ..moveTo(size.width - len, size.height)
+      ..lineTo(size.width - r, size.height)
+      ..quadraticBezierTo(size.width, size.height, size.width, size.height - r)
+      ..lineTo(size.width, size.height - len);
+
+    for (final path in [tl, tr, bl, br]) {
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanCornersPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _Shutter extends StatelessWidget {
+  const _Shutter({required this.pressed});
+
+  final double pressed;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      width: 76,
+      height: 76,
       decoration: BoxDecoration(
-        color: _Palette.scaffold,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Palette.border),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3.4),
+      ),
+      padding: EdgeInsets.all(5 + 3.5 * pressed),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.white.withValues(alpha: 0.35),
+              blurRadius: 14,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassCircle extends StatelessWidget {
+  const _GlassCircle({required this.icon, this.size = 34});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: Icon(icon, size: size * 0.44, color: Colors.white),
+    );
+  }
+}
+
+class _GlassChip extends StatelessWidget {
+  const _GlassChip({required this.icon, required this.label, this.dot});
+
+  final IconData icon;
+  final String label;
+  final Color? dot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.search, color: _Palette.primary, size: 20),
-          const SizedBox(width: 8),
+          if (dot != null) ...[
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Icon(icon, size: 12, color: Colors.white.withValues(alpha: 0.9)),
+          const SizedBox(width: 5),
           Text(
-            'Search products...',
-            style: GoogleFonts.poppins(fontSize: 12, color: _Palette.muted),
+            label,
+            style: _previewText(
+              9,
+              FontWeight.w600,
+              Colors.white.withValues(alpha: 0.92),
+            ),
           ),
         ],
       ),
@@ -1299,48 +2034,561 @@ class _MockSearchField extends StatelessWidget {
   }
 }
 
-class _SaleProductTile extends StatelessWidget {
-  const _SaleProductTile({
-    required this.name,
-    required this.price,
-    required this.stockLabel,
-    required this.qtyInCart,
-  });
+// -----------------------------------------------------------------------------
+// 1 — Product details
+// -----------------------------------------------------------------------------
 
-  final String name;
-  final String price;
-  final String stockLabel;
-  final int qtyInCart;
+class _ProductFormScreen extends StatelessWidget {
+  const _ProductFormScreen({required this.progress, required this.feed});
+
+  final double progress;
+  final LiveCameraFeed feed;
 
   @override
   Widget build(BuildContext context) {
-    final inCart = qtyInCart > 0;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: inCart ? _Palette.selection : _Palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: inCart ? _Palette.primary : _Palette.border,
-          width: inCart ? 1.5 : 1,
+    return Column(
+      children: [
+        const _PhoneStatusBar(),
+        const _MiniTopBar(title: 'New product', trailingLabel: 'Save'),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Reveal(
+                  progress: _entrance(progress, 0),
+                  child: _CapturedPhoto(feed: feed),
+                ),
+                const SizedBox(height: 16),
+                _Reveal(
+                  progress: _entrance(progress, 1),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Details',
+                        style: _previewText(13, FontWeight.w700, _Palette.ink),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Required',
+                        style: _previewText(9, FontWeight.w500, _Palette.faint),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _Reveal(
+                  progress: _entrance(progress, 2),
+                  child: const _GroupedFields(),
+                ),
+                const SizedBox(height: 12),
+                _Reveal(
+                  progress: _entrance(progress, 3),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _Palette.primarySoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: _Palette.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.trending_up_rounded,
+                            size: 15,
+                            color: _Palette.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            '${_SmartPOSSample.profitLabel} profit per unit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _previewText(
+                              10.5,
+                              FontWeight.w600,
+                              _Palette.primaryDeep,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          _SmartPOSSample.marginLabel,
+                          style: _previewText(
+                            10.5,
+                            FontWeight.w700,
+                            _Palette.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _Reveal(
+                  progress: _entrance(progress, 4),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        gradient: const LinearGradient(
+                          colors: _Palette.brandGradient,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _Palette.primary.withValues(alpha: 0.24),
+                            blurRadius: 16,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Add product',
+                          style: _previewText(
+                            14,
+                            FontWeight.w600,
+                            Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
+        const _MiniNav(active: 1),
+        const SizedBox(height: 2),
+        const _HomeIndicator(),
+      ],
+    );
+  }
+}
+
+class _CapturedPhoto extends StatelessWidget {
+  const _CapturedPhoto({required this.feed});
+
+  final LiveCameraFeed feed;
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = feed.frame;
+    return Container(
+      height: 142,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Palette.border),
+        color: _Palette.chip,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (frame != null)
+              RawImage(
+                image: frame,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+              )
+            else
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFE9DFFF), Color(0xFFF9F3FF)],
+                  ),
+                ),
+              ),
+            if (frame == null)
+              Center(
+                child: Icon(
+                  Icons.local_cafe_rounded,
+                  size: 58,
+                  color: _Palette.primary.withValues(alpha: 0.35),
+                ),
+              ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x40000000)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      frame != null
+                          ? Icons.check_circle_rounded
+                          : Icons.auto_awesome_rounded,
+                      size: 12,
+                      color: frame != null ? _Palette.mint : _Palette.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      frame != null ? 'Captured' : 'Sample details',
+                      style: _previewText(8.5, FontWeight.w700, _Palette.ink),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.38),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.refresh_rounded,
+                      size: 11,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Retake',
+                      style: _previewText(8.5, FontWeight.w600, Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupedFields extends StatelessWidget {
+  const _GroupedFields();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _Palette.border),
+      ),
+      child: const Column(
+        children: [
+          _FieldRow(
+            icon: Icons.label_outline_rounded,
+            label: 'Product name',
+            value: _SmartPOSSample.productName,
+          ),
+          _FieldDivider(),
+          _FieldRow(
+            icon: Icons.inventory_2_outlined,
+            label: 'Stock',
+            value: '50',
+          ),
+          _FieldDivider(),
+          _FieldRow(
+            icon: Icons.sell_outlined,
+            label: 'Selling price',
+            value: _SmartPOSSample.priceLabel,
+            accent: true,
+          ),
+          _FieldDivider(),
+          _FieldRow(
+            icon: Icons.shopping_bag_outlined,
+            label: 'Cost price',
+            value: _SmartPOSSample.costLabel,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldRow extends StatelessWidget {
+  const _FieldRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.accent = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 57,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: _Palette.chip,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 15, color: _Palette.muted),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: _previewText(8.5, FontWeight.w500, _Palette.faint),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _previewText(
+                      12.5,
+                      FontWeight.w600,
+                      accent ? _Palette.primary : _Palette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 17,
+              color: _Palette.faint.withValues(alpha: 0.8),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldDivider extends StatelessWidget {
+  const _FieldDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Divider(height: 1, thickness: 1, color: _Palette.border);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 2 — Checkout
+// -----------------------------------------------------------------------------
+
+class _CheckoutScreen extends StatelessWidget {
+  const _CheckoutScreen({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _PhoneStatusBar(),
+        const _MiniTopBar(
+          title: 'New sale',
+          trailingIcon: Icons.center_focus_weak_rounded,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Reveal(
+                  progress: _entrance(progress, 0),
+                  child: const _SearchPill(),
+                ),
+                const SizedBox(height: 14),
+                _Reveal(
+                  progress: _entrance(progress, 1),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Popular',
+                        style: _previewText(11, FontWeight.w700, _Palette.ink),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '50 items',
+                        style: _previewText(9, FontWeight.w500, _Palette.faint),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _Reveal(
+                  progress: _entrance(progress, 2),
+                  child: const _SaleTile(
+                    icon: Icons.local_cafe_rounded,
+                    name: _SmartPOSSample.productName,
+                    price: _SmartPOSSample.priceLabel,
+                    quantity: 1,
+                    tint: Color(0xFFF1EBFF),
+                    iconColor: _Palette.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _Reveal(
+                  progress: _entrance(progress, 3),
+                  child: const _SaleTile(
+                    icon: Icons.bakery_dining_rounded,
+                    name: _SmartPOSSample.secondProduct,
+                    price: _SmartPOSSample.secondPriceLabel,
+                    quantity: 1,
+                    tint: Color(0xFFFFF4E5),
+                    iconColor: Color(0xFFD97706),
+                  ),
+                ),
+                const Spacer(),
+                _Reveal(
+                  progress: _segment(progress, 0.18, 0.38, Curves.easeOutCubic),
+                  offset: 26,
+                  child: const _CurrentSaleCard(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const _MiniNav(active: 2),
+        const SizedBox(height: 2),
+        const _HomeIndicator(),
+      ],
+    );
+  }
+}
+
+class _SearchPill extends StatelessWidget {
+  const _SearchPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _Palette.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, size: 18, color: _Palette.primary),
+          const SizedBox(width: 8),
+          Text(
+            'Search products…',
+            style: _previewText(10.5, FontWeight.w400, _Palette.faint),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: _Palette.chip,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 11,
+                  color: _Palette.muted,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  'Scan',
+                  style: _previewText(8, FontWeight.w600, _Palette.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SaleTile extends StatelessWidget {
+  const _SaleTile({
+    required this.icon,
+    required this.name,
+    required this.price,
+    required this.quantity,
+    required this.tint,
+    required this.iconColor,
+  });
+
+  final IconData icon;
+  final String name;
+  final String price;
+  final int quantity;
+  final Color tint;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _Palette.border),
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
-              color: _Palette.selection,
-              borderRadius: BorderRadius.circular(10),
+              color: tint,
+              borderRadius: BorderRadius.circular(13),
             ),
-            child: const Icon(
-              Icons.local_cafe,
-              color: _Palette.primary,
-              size: 24,
-            ),
+            child: Icon(icon, size: 22, color: iconColor),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1349,57 +2597,45 @@ class _SaleProductTile extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _Palette.ink,
-                  ),
+                  style: _previewText(12, FontWeight.w600, _Palette.ink),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   price,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: _Palette.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  stockLabel,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: _Palette.muted,
-                  ),
+                  style: _previewText(10.5, FontWeight.w600, _Palette.primary),
                 ),
               ],
             ),
           ),
           Container(
-            width: 32,
-            height: 32,
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              color: _Palette.primary,
-              borderRadius: BorderRadius.circular(8),
+              color: _Palette.primarySoft,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.check, color: Colors.white, size: 18),
-          ),
-          if (inCart) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-              decoration: BoxDecoration(
-                color: _Palette.primary,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '×$qtyInCart',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.remove_rounded,
+                  size: 14,
+                  color: _Palette.primary,
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  child: Text(
+                    '$quantity',
+                    style: _previewText(11, FontWeight.w700, _Palette.primary),
+                  ),
+                ),
+                const Icon(
+                  Icons.add_rounded,
+                  size: 14,
+                  color: _Palette.primary,
+                ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -1407,127 +2643,119 @@ class _SaleProductTile extends StatelessWidget {
 }
 
 class _CurrentSaleCard extends StatelessWidget {
-  const _CurrentSaleCard({required this.checkout});
-  final double checkout;
+  const _CurrentSaleCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
       decoration: BoxDecoration(
         color: _Palette.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: _Palette.border),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Colors.black12,
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: _Palette.ink.withValues(alpha: 0.07),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Current Sale',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: _Palette.ink,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Current sale',
+                style: _previewText(14, FontWeight.w700, _Palette.ink),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _Palette.mintSoft,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _Palette.selection,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '1 item',
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: _Palette.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                child: Text(
+                  '2 items',
+                  style: _previewText(8.5, FontWeight.w700, _Palette.mint),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _SaleLine(
-              label: _SmartPOSSample.productName,
-              value: '1 × ${_SmartPOSSample.priceLabel}',
-            ),
-            _SaleLine(
-              label: 'Item total',
-              value: _SmartPOSSample.priceLabel,
-              strong: true,
-            ),
-            const Divider(height: 18),
-            _SaleLine(label: 'Subtotal', value: _SmartPOSSample.priceLabel),
-            _SaleLine(label: 'Discount', value: 'MMK 0'),
-            _SaleLine(label: 'Payment Method', value: 'Cash'),
-            _SaleLine(label: 'Customer (optional)', value: 'Customer'),
-            const SizedBox(height: 10),
-            _SaleLine(
-              label: 'Total',
-              value: _SmartPOSSample.priceLabel,
-              strong: true,
-              large: true,
-            ),
-            const SizedBox(height: 12),
-            Opacity(
-              opacity: checkout,
-              child: SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: FilledButton(
-                  onPressed: null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _Palette.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          const _SaleLine(
+            label: _SmartPOSSample.productName,
+            value: _SmartPOSSample.priceLabel,
+          ),
+          const _SaleLine(
+            label: _SmartPOSSample.secondProduct,
+            value: _SmartPOSSample.secondPriceLabel,
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1, color: _Palette.border),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              Text(
+                'Total',
+                style: _previewText(11, FontWeight.w500, _Palette.muted),
+              ),
+              const Spacer(),
+              Text(
+                _SmartPOSSample.saleTotalLabel,
+                style: _previewText(19, FontWeight.w700, _Palette.ink),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                gradient: const LinearGradient(colors: _Palette.brandGradient),
+                boxShadow: [
+                  BoxShadow(
+                    color: _Palette.primary.withValues(alpha: 0.26),
+                    blurRadius: 16,
+                    offset: const Offset(0, 8),
                   ),
-                  child: Text(
-                    'Complete Sale',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                ],
+              ),
+              child: Center(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Charge ${_SmartPOSSample.saleTotalLabel}',
+                      style: _previewText(13, FontWeight.w600, Colors.white),
                     ),
-                  ),
+                    const SizedBox(width: 7),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _SaleLine extends StatelessWidget {
-  const _SaleLine({
-    required this.label,
-    required this.value,
-    this.strong = false,
-    this.large = false,
-  });
+  const _SaleLine({required this.label, required this.value});
 
   final String label;
   final String value;
-  final bool strong;
-  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -1540,25 +2768,269 @@ class _SaleLine extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: large ? 13 : 11,
-                fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-                color: strong ? _Palette.ink : _Palette.muted,
-              ),
+              style: _previewText(10.5, FontWeight.w400, _Palette.muted),
             ),
           ),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: GoogleFonts.poppins(
-                fontSize: large ? 14 : 11,
-                fontWeight: strong || large ? FontWeight.w700 : FontWeight.w500,
-                color: strong || large ? _Palette.primary : _Palette.ink,
-              ),
+          Text(value, style: _previewText(10.5, FontWeight.w600, _Palette.ink)),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3 — Receipt
+// -----------------------------------------------------------------------------
+
+class _ReceiptScreen extends StatelessWidget {
+  const _ReceiptScreen({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final printed = progress > 0.42;
+
+    return Column(
+      children: [
+        const _PhoneStatusBar(),
+        const _MiniTopBar(
+          title: 'Receipt',
+          trailingIcon: Icons.ios_share_rounded,
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 2, 18, 10),
+            child: Column(
+              children: [
+                _Reveal(
+                  progress: _entrance(progress, 0),
+                  child: const _PaymentSuccess(),
+                ),
+                const SizedBox(height: 16),
+                _Reveal(
+                  progress: _entrance(progress, 1),
+                  child: const _ReceiptCard(),
+                ),
+                const SizedBox(height: 14),
+                _Reveal(
+                  progress: _entrance(progress, 2),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        gradient: printed
+                            ? null
+                            : const LinearGradient(
+                                colors: _Palette.brandGradient,
+                              ),
+                        color: printed ? _Palette.mintSoft : null,
+                        border: printed
+                            ? Border.all(color: const Color(0xFFBBF7D0))
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            printed
+                                ? Icons.check_circle_rounded
+                                : Icons.print_rounded,
+                            size: 18,
+                            color: printed ? _Palette.mint : Colors.white,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            printed ? 'Sent to printer' : 'Print receipt',
+                            style: _previewText(
+                              13,
+                              FontWeight.w600,
+                              printed ? _Palette.mint : Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Share or print again from your sales',
+                  style: _previewText(9, FontWeight.w400, _Palette.faint),
+                ),
+              ],
             ),
+          ),
+        ),
+        const _MiniNav(active: 3),
+        const SizedBox(height: 2),
+        const _HomeIndicator(),
+      ],
+    );
+  }
+}
+
+class _PaymentSuccess extends StatelessWidget {
+  const _PaymentSuccess();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _Palette.mintSoft,
+            border: Border.all(color: const Color(0xFFBBF7D0), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _Palette.mint.withValues(alpha: 0.16),
+                blurRadius: 22,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 32,
+            color: _Palette.mint,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Payment received',
+          style: _previewText(15, FontWeight.w600, _Palette.muted),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _SmartPOSSample.saleTotalLabel,
+          style: _previewText(29, FontWeight.w700, _Palette.ink, height: 1.05),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: _Palette.chip,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            'Cash  ·  Paid',
+            style: _previewText(8.5, FontWeight.w600, _Palette.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReceiptCard extends StatelessWidget {
+  const _ReceiptCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(17, 16, 17, 14),
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _Palette.border),
+        boxShadow: [
+          BoxShadow(
+            color: _Palette.ink.withValues(alpha: 0.05),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: _Palette.brandGradient,
+                  ),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Smart POS',
+                    style: _previewText(12, FontWeight.w700, _Palette.ink),
+                  ),
+                  Text(
+                    'Receipt  ·  SP-1042',
+                    style: _previewText(8, FontWeight.w400, _Palette.faint),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                '9:41',
+                style: _previewText(9, FontWeight.w600, _Palette.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const _DashedDivider(),
+          const SizedBox(height: 10),
+          const _SaleLine(
+            label: _SmartPOSSample.productName,
+            value: _SmartPOSSample.priceLabel,
+          ),
+          const _SaleLine(
+            label: _SmartPOSSample.secondProduct,
+            value: _SmartPOSSample.secondPriceLabel,
+          ),
+          const SizedBox(height: 7),
+          const Divider(height: 1, color: _Palette.border),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(
+                'Total',
+                style: _previewText(11, FontWeight.w700, _Palette.ink),
+              ),
+              const Spacer(),
+              Text(
+                _SmartPOSSample.saleTotalLabel,
+                style: _previewText(15, FontWeight.w700, _Palette.primary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const _DashedDivider(),
+          const SizedBox(height: 12),
+          const SizedBox(
+            height: 42,
+            child: CustomPaint(painter: _BarcodePainter()),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'SP-1042  ·  09 Dec 2026  ·  09:41',
+            style: _previewText(7.5, FontWeight.w400, _Palette.faint),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Thank you for shopping with us',
+            style: _previewText(8, FontWeight.w500, _Palette.muted),
           ),
         ],
       ),
@@ -1566,328 +3038,253 @@ class _SaleLine extends StatelessWidget {
   }
 }
 
-class _PrintScreen extends StatelessWidget {
-  const _PrintScreen({required this.progress});
-  final double progress;
+class _DashedDivider extends StatelessWidget {
+  const _DashedDivider();
 
   @override
   Widget build(BuildContext context) {
-    final printPressed = progress > 0.35;
-
-    return Column(
-      children: [
-        const _PhoneStatusBar(),
-        const _MiniTopBar(
-          title: 'Invoice Preview',
-          trailing: Icons.print_rounded,
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: _Palette.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _Palette.border),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Text(
-                      'SmartPOS',
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: _Palette.ink,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: Text(
-                      'Invoice',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        color: _Palette.muted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const _SaleLine(label: 'Voucher No.', value: 'SP-0001'),
-                  _SaleLine(
-                    label: _SmartPOSSample.productName,
-                    value: '1 × ${_SmartPOSSample.priceLabel}',
-                  ),
-                  _SaleLine(
-                    label: 'Subtotal',
-                    value: _SmartPOSSample.priceLabel,
-                  ),
-                  const _SaleLine(label: 'Discount', value: 'MMK 0'),
-                  _SaleLine(
-                    label: 'Total',
-                    value: _SmartPOSSample.priceLabel,
-                    strong: true,
-                    large: true,
-                  ),
-                  const _SaleLine(label: 'Payment', value: 'Cash'),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: FilledButton.icon(
-                      onPressed: null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _Palette.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: Icon(
-                        printPressed
-                            ? Icons.check_rounded
-                            : Icons.print_rounded,
-                        size: 17,
-                      ),
-                      label: Text(
-                        printPressed ? 'Printed' : 'Print',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const _PhoneNavBar(),
-      ],
+    return SizedBox(
+      height: 1,
+      width: double.infinity,
+      child: CustomPaint(painter: _DashedLinePainter()),
     );
   }
 }
 
-class _DashboardPreviewScreen extends StatelessWidget {
-  const _DashboardPreviewScreen({required this.progress});
-  final double progress;
+class _DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _Palette.borderStrong
+      ..strokeWidth = 1;
+    const dash = 4.0;
+    const gap = 4.0;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      canvas.drawLine(
+        Offset(x, 0.5),
+        Offset(math.min(x + dash, size.width), 0.5),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _BarcodePainter extends CustomPainter {
+  const _BarcodePainter();
+
+  static const _pattern = [
+    2,
+    1,
+    1,
+    3,
+    1,
+    2,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    2,
+    3,
+    1,
+    2,
+    1,
+    1,
+    2,
+    1,
+    3,
+    1,
+    2,
+    1,
+    1,
+    2,
+    3,
+    1,
+    2,
+    2,
+    1,
+    1,
+    3,
+    1,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = _Palette.ink;
+    final total = _pattern.fold<double>(0, (sum, v) => sum + v);
+    final unit = size.width / total;
+    var x = 0.0;
+    for (var i = 0; i < _pattern.length; i++) {
+      final width = _pattern[i] * unit;
+      if (i.isEven) {
+        canvas.drawRect(Rect.fromLTWH(x, 0, width * 0.62, size.height), paint);
+      }
+      x += width;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// -----------------------------------------------------------------------------
+// 4 — Dashboard
+// -----------------------------------------------------------------------------
+
+class _DashboardScreen extends StatelessWidget {
+  const _DashboardScreen();
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _PhoneStatusBar(),
-        _MiniTopBar(title: 'Dashboard', trailing: Icons.refresh_rounded),
+        const _PhoneStatusBar(),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Total Sales hero (real dashboard: all-time revenue) with
-                // Avg. Order Value nested, matching the app's Sales Summary.
-                _Reveal(
-                  progress: _segment(progress, 0.0, 0.15, Curves.easeOutCubic),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: _Palette.primary,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total Sales',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.82),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _SmartPOSSample.priceLabel,
-                            style: GoogleFonts.poppins(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _HeroMini(
-                                label: 'Sales Summary',
-                                value: '1 order',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _HeroMini(
-                                label: 'Avg. Order Value',
-                                value: _SmartPOSSample.priceLabel,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // The app's real KPI tiles.
+                const _DashboardHeader(),
+                const SizedBox(height: 14),
+                const _SalesHero(),
+                const SizedBox(height: 16),
                 Row(
+                  children: [
+                    Text(
+                      'Overview',
+                      style: _previewText(12, FontWeight.w700, _Palette.ink),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Today',
+                      style: _previewText(9, FontWeight.w500, _Palette.faint),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Row(
                   children: [
                     Expanded(
                       child: _KpiCard(
-                        label: 'Total Products',
-                        value: '1',
-                        icon: Icons.inventory_2_outlined,
-                        color: const Color(0xFF16A34A),
-                        progress: _segment(
-                          progress,
-                          0.0,
-                          0.45,
-                          Curves.easeOutCubic,
-                        ),
-                        delay: 0.1,
+                        label: 'Orders',
+                        value: '2',
+                        icon: Icons.receipt_long_rounded,
+                        color: _Palette.primary,
+                        tint: _Palette.primarySoft,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 9),
                     Expanded(
                       child: _KpiCard(
-                        label: 'Total Items Sold',
-                        value: '1',
-                        icon: Icons.shopping_cart_outlined,
-                        color: const Color(0xFF3B82F6),
-                        progress: _segment(
-                          progress,
-                          0.0,
-                          0.45,
-                          Curves.easeOutCubic,
-                        ),
-                        delay: 0.2,
+                        label: 'Items sold',
+                        value: '2',
+                        icon: Icons.shopping_bag_rounded,
+                        color: Color(0xFF0284C7),
+                        tint: Color(0xFFE0F2FE),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Row(
+                const SizedBox(height: 9),
+                const Row(
                   children: [
                     Expanded(
                       child: _KpiCard(
-                        label: 'Low Stock Items',
-                        value: '0',
-                        icon: Icons.warning_amber_outlined,
-                        color: const Color(0xFFF59E0B),
-                        progress: _segment(
-                          progress,
-                          0.0,
-                          0.45,
-                          Curves.easeOutCubic,
-                        ),
-                        delay: 0.3,
+                        label: 'Low stock',
+                        value: '4',
+                        icon: Icons.warning_amber_rounded,
+                        color: _Palette.amber,
+                        tint: Color(0xFFFEF3C7),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 9),
                     Expanded(
                       child: _KpiCard(
-                        label: 'Orders',
-                        value: '1',
-                        icon: Icons.receipt_long_outlined,
-                        color: _Palette.primary,
-                        progress: _segment(
-                          progress,
-                          0.0,
-                          0.45,
-                          Curves.easeOutCubic,
-                        ),
-                        delay: 0.4,
+                        label: 'Products',
+                        value: '24',
+                        icon: Icons.inventory_2_rounded,
+                        color: _Palette.mint,
+                        tint: _Palette.mintSoft,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Recent Sales',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _Palette.ink,
-                  ),
+                  'Recent sales',
+                  style: _previewText(12, FontWeight.w700, _Palette.ink),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 150,
-                  child: _SalesTrendCard(
-                    progress: _segment(
-                      progress,
-                      0.15,
-                      0.5,
-                      Curves.easeOutCubic,
-                    ),
-                  ),
+                const _RecentRow(
+                  name: _SmartPOSSample.productName,
+                  meta: '1 item  ·  09:41',
+                  value: _SmartPOSSample.priceLabel,
                 ),
-                const SizedBox(height: 10),
-                const _StockStatusCard(),
+                const SizedBox(height: 7),
+                const _RecentRow(
+                  name: _SmartPOSSample.secondProduct,
+                  meta: '1 item  ·  09:38',
+                  value: _SmartPOSSample.secondPriceLabel,
+                ),
               ],
             ),
           ),
         ),
-        _PhoneNavBar(),
+        const _MiniNav(active: 0),
+        const SizedBox(height: 2),
+        const _HomeIndicator(),
       ],
     );
   }
 }
 
-class _HeroMini extends StatelessWidget {
-  const _HeroMini({required this.label, required this.value});
-  final String label;
-  final String value;
+class _DashboardHeader extends StatelessWidget {
+  const _DashboardHeader();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 9,
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Good morning',
+                style: _previewText(9, FontWeight.w500, _Palette.faint),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                'Morning Brew',
+                style: _previewText(18, FontWeight.w700, _Palette.ink),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+          const Spacer(),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: _Palette.brandGradient,
+              ),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Center(
+              child: Text(
+                'MB',
+                style: _previewText(11, FontWeight.w700, Colors.white),
               ),
             ),
           ),
@@ -1895,6 +3292,128 @@ class _HeroMini extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SalesHero extends StatelessWidget {
+  const _SalesHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _Palette.heroGradient,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _Palette.primary.withValues(alpha: 0.30),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+            top: -40,
+            child: _Glow(150, Colors.white, 0.10),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Today’s sales',
+                    style: _previewText(
+                      9.5,
+                      FontWeight.w500,
+                      Colors.white.withValues(alpha: 0.72),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '+12.4%',
+                      style: _previewText(8.5, FontWeight.w700, Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                _SmartPOSSample.saleTotalLabel,
+                style: _previewText(
+                  28,
+                  FontWeight.w700,
+                  Colors.white,
+                  height: 1.05,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const SizedBox(
+                height: 48,
+                child: CustomPaint(
+                  size: Size(double.infinity, 48),
+                  painter: _SparkBarsPainter(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SparkBarsPainter extends CustomPainter {
+  const _SparkBarsPainter();
+
+  static const _heights = [0.34, 0.52, 0.42, 0.68, 0.56, 0.78, 1.0];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gap = 8.0;
+    final barWidth =
+        (size.width - gap * (_heights.length - 1)) / _heights.length;
+    for (var i = 0; i < _heights.length; i++) {
+      final left = i * (barWidth + gap);
+      final height = size.height * _heights[i];
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, size.height - height, barWidth, height),
+        const Radius.circular(4),
+      );
+      final paint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(
+              alpha: i == _heights.length - 1 ? 0.95 : 0.42,
+            ),
+            Colors.white.withValues(alpha: 0.12),
+          ],
+        ).createShader(rect.outerRect);
+      canvas.drawRRect(rect, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _KpiCard extends StatelessWidget {
@@ -1903,151 +3422,50 @@ class _KpiCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
-    required this.progress,
-    required this.delay,
+    required this.tint,
   });
+
   final String label;
   final String value;
   final IconData icon;
   final Color color;
-  final double progress;
-  final double delay;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
-    return Transform.translate(
-      offset: Offset(0, 20 * (1 - p)),
-      child: Opacity(
-        opacity: p,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _Palette.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _Palette.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, size: 16, color: color),
-                  ),
-                  const Spacer(),
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _Palette.ink,
-                  ),
-                ),
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(fontSize: 10, color: _Palette.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SalesTrendCard extends StatelessWidget {
-  const _SalesTrendCard({required this.progress});
-
-  static const _heights = [0.32, 0.46, 0.38, 0.62, 0.52, 0.78, 0.95];
-
-  final double progress;
+  final Color tint;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: _Palette.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _Palette.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Text(
-                'Sales',
-                style: _poppins(8.5, FontWeight.w700, _Palette.ink),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: _Palette.selection,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'This month',
-                  style: _poppins(5.5, FontWeight.w600, _Palette.primary),
-                ),
-              ),
-            ],
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 16, color: color),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(width: 9),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var index = 0; index < _heights.length; index++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: FractionallySizedBox(
-                        heightFactor:
-                            _heights[index] * progress.clamp(0.0, 1.0),
-                        alignment: Alignment.bottomCenter,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(4),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: index == _heights.length - 1
-                                  ? [_Palette.primary, const Color(0xFF9A7FF0)]
-                                  : [
-                                      _Palette.primary.withValues(alpha: 0.34),
-                                      _Palette.primary.withValues(alpha: 0.10),
-                                    ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                Text(
+                  value,
+                  style: _previewText(16, FontWeight.w700, _Palette.ink),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _previewText(8.5, FontWeight.w500, _Palette.faint),
+                ),
               ],
             ),
           ),
@@ -2057,134 +3475,78 @@ class _SalesTrendCard extends StatelessWidget {
   }
 }
 
-class _StockStatusCard extends StatelessWidget {
-  const _StockStatusCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
-      decoration: BoxDecoration(
-        color: _Palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Palette.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'Stock status',
-                style: _poppins(8, FontWeight.w700, _Palette.ink),
-              ),
-              const Spacer(),
-              Text(
-                '24 products',
-                style: _poppins(6, FontWeight.w500, _Palette.muted),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 18,
-                  child: Container(height: 6, color: _Palette.successFg),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: Container(height: 6, color: _Palette.warningFg),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Container(height: 6, color: _Palette.dangerFg),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Row(
-            children: [
-              Expanded(
-                child: _StockLegend(
-                  dot: _Palette.successFg,
-                  label: 'In stock',
-                  value: '18',
-                ),
-              ),
-              Expanded(
-                child: _StockLegend(
-                  dot: _Palette.warningFg,
-                  label: 'Low',
-                  value: '4',
-                ),
-              ),
-              Expanded(
-                child: _StockLegend(
-                  dot: _Palette.dangerFg,
-                  label: 'Out',
-                  value: '2',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StockLegend extends StatelessWidget {
-  const _StockLegend({
-    required this.dot,
-    required this.label,
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({
+    required this.name,
+    required this.meta,
     required this.value,
   });
 
-  final Color dot;
-  final String label;
+  final String name;
+  final String meta;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 5,
-          height: 5,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _poppins(6, FontWeight.w500, _Palette.muted),
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _Palette.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: _Palette.primarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              size: 16,
+              color: _Palette.primary,
+            ),
           ),
-        ),
-        const SizedBox(width: 3),
-        Text(value, style: _poppins(6.5, FontWeight.w700, _Palette.ink)),
-      ],
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _previewText(10.5, FontWeight.w600, _Palette.ink),
+                ),
+                Text(
+                  meta,
+                  style: _previewText(8, FontWeight.w400, _Palette.faint),
+                ),
+              ],
+            ),
+          ),
+          Text(value, style: _previewText(10.5, FontWeight.w700, _Palette.ink)),
+        ],
+      ),
     );
   }
 }
 
-TextStyle _poppins(
+TextStyle _previewText(
   double size,
   FontWeight weight,
   Color color, {
+  double? height,
   double? letterSpacing,
-  double height = 1.25,
 }) {
   return GoogleFonts.poppins(
     fontSize: size,
     fontWeight: weight,
     color: color,
+    height: height ?? 1.25,
     letterSpacing: letterSpacing,
-    height: height,
   );
 }

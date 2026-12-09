@@ -92,6 +92,8 @@ dependencies:
   flutter_scene: ^0.24.6
   # Vector/matrix types shared with flutter_scene's scene graph.
   vector_math: ^2.4.3
+  # Rear-camera frames streamed into the onboarding 3D phone preview.
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_test:
@@ -126,7 +128,6 @@ flutter:
     - assets/register.png
     - assets/shopc.png
     - assets/forgot.png
-    - assets/capi.jpg
     - assets/phone3d/
     # The client brochure, loaded by BrochureViewerScreen on native (WebView
     # asset) and web (tab). Both files must ship or the viewer opens blank.

@@ -61,3 +61,28 @@ service forwards them to the saved network printer (port 9100 by default).
 The source lives in `tools/wifi-print-bridge/`; the downloadable copy is
 `web/wifi-print-bridge.zip`.
 
+## Windows cache layout (project on D:, caches on D:)
+
+Flutter and Gradle default to caches under `C:\Users\<user>` even when the
+project lives on `D:`. Gradle 9 then rejects plugin subprojects with:
+
+```
+this and base files have different roots:
+D:\POS\...\build\flutter_plugin_android_lifecycle and
+C:\Users\...\AppData\Local\Pub\Cache\hosted\...\flutter_plugin_android_lifecycle
+```
+
+`tool\run.bat` and `tool\build.bat` call `tool\env.bat`, which points
+`PUB_CACHE` and `GRADLE_USER_HOME` at `D:\FlutterCache` unless the environment
+already sets them. To apply the same layout to the whole machine (and move the
+existing caches off `C:`), close VS Code and Android Studio, then run:
+
+```bat
+powershell -ExecutionPolicy Bypass -File tool\setup-flutter-cache.ps1 -MoveExisting
+```
+
+The script moves `%LOCALAPPDATA%\Pub\Cache` and `%USERPROFILE%\.gradle` to
+`D:\FlutterCache`, leaves junctions at the old paths, and sets the two user
+environment variables. Run `flutter pub get` once afterwards so
+`.dart_tool/package_config.json` is rewritten with `D:` paths.
+

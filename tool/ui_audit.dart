@@ -30,12 +30,16 @@ const String baselinePath = 'tool/ui_audit_baseline.json';
 /// Every entry is temporary. Remove an entry as soon as its file is clean;
 /// the script fails if a file not listed here has any `Color(0x` at all.
 const Map<String, String> colorAllowlist = {
-  // Phase 4: the welcome screen is a pasted design mockup with its own
-  // `_Spec` palette and its own typefaces. Rebuilding it on app tokens
-  // removes these in one go; converting them piecemeal now would only make
-  // the mockup look half-ported.
+  // The welcome screen is a piece of brand artwork with its own fixed
+  // palette and type scale. It deliberately looks the same in light and dark
+  // mode, so its colours are constants rather than theme lookups.
   'lib/features/onboarding/presentation/screens/get_started_screen.dart':
-      'deferred to Phase 4 onboarding rebuild',
+      'brand preview artwork — fixed palette in both modes by design',
+
+  // Fixed lavender + photographic showcase tiles + accent colours match the
+  // supplied SmartPOS login artwork in both light and dark mode.
+  'lib/features/auth/presentation/screens/sign_in_screen.dart':
+      'login artwork — fixed brand palette by design',
 
   // Product colour swatches the merchant picks when creating a product.
   // These are data, not UI: the swatch must show the colour it names.
@@ -56,8 +60,10 @@ const Map<String, String> colorAllowlist = {
       'brand splash artwork — constant in both modes by design',
   'lib/features/product/presentation/screens/products_catalog_screen.dart':
       'promo wallpaper artwork (canvas painters, gradients, always-on-white badge text) — constant in both modes by design',
-  'lib/features/sale_analysis/presentation/operation_fee/operation_fee_style.dart': 'Phase 1E follow-up',
-  'lib/features/sale_analysis/presentation/operation_fee/widgets/fee_rules_card.dart': 'Phase 1E follow-up',
+  'lib/features/sale_analysis/presentation/operation_fee/operation_fee_style.dart':
+      'Phase 1E follow-up',
+  'lib/features/sale_analysis/presentation/operation_fee/widgets/fee_rules_card.dart':
+      'Phase 1E follow-up',
   'lib/features/inventory/presentation/screens/inventory_screen.dart':
       'brightness-aware via _InventoryColors (static const)',
 };
@@ -81,9 +87,7 @@ void main(List<String> args) {
   for (final entry in colors.entries) {
     if (_isTheme(entry.key)) continue;
     if (colorAllowlist.containsKey(entry.key)) continue;
-    colorViolations.add(
-      '  ${entry.key}: ${entry.value} hardcoded colour(s)',
-    );
+    colorViolations.add('  ${entry.key}: ${entry.value} hardcoded colour(s)');
   }
 
   final baseline = update ? fontSizes : _readBaseline();

@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
+call "%~dp0env.bat"
 
 rem Single source of truth for BASE_URL.
 rem
