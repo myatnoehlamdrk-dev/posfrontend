@@ -1,0 +1,11 @@
+Dancing Script
+Copyright 2016 The Dancing Script Project Authors (https://github.com/impallari/DancingScript)
+
+These fonts are licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
+
+The bundled files were obtained from:
+  DancingScript-Regular, DancingScript-Bold - https://fonts.google.com/specimen/Dancing+Script
+
+The OFL permits commercial use, bundling and redistribution provided the
+fonts are not sold on their own and this notice travels with them.

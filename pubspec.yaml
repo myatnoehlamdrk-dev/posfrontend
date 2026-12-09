@@ -177,6 +177,34 @@ flutter:
           weight: 400
         - asset: assets/fonts/NotoSansJP-Bold.ttf
           weight: 700
+    # Handwritten accent used for the sign-in subtitle. Bundled rather than
+    # fetched through package:google_fonts like Poppins, because the sign-in
+    # screen is the first thing a signed-out user sees and it has to render
+    # correctly before any request has succeeded.
+    #
+    # Dancing Script is licensed under the SIL Open Font License 1.1, which
+    # permits commercial use. See assets/fonts/LICENSE-DancingScript.txt.
+    - family: DancingScript
+      fonts:
+        - asset: assets/fonts/DancingScript-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DancingScript-Bold.ttf
+          weight: 700
+    # Stand-in for Omnes on the "Welcome back" heading. Omnes is a commercial
+    # Darden Studio face, so until a licensed file is added this is the closest
+    # free match: same geometric skeleton with rounded terminals. Swapping in
+    # Omnes later is just this family plus the fontFamily in the TextStyle.
+    #
+    # Nunito is licensed under the SIL Open Font License 1.1, which permits
+    # commercial use. See assets/fonts/LICENSE-Nunito.txt.
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-ExtraBold.ttf
+          weight: 800
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

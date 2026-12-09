@@ -35,7 +35,6 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   static const _page = Colors.white;
-  static const _lavender = Color(0xFFF6F3FF);
   static const _primary = Color(0xFF7B4CE2);
   static const _primaryButton = Color(0xFF8658EA);
   static const _primaryButtonDeep = Color(0xFF7342DF);
@@ -217,91 +216,115 @@ class _SignInScreenState extends State<SignInScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
+        final insets = MediaQuery.paddingOf(context);
         return Scaffold(
           backgroundColor: _page,
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.center,
-                colors: [_lavender, _page],
-              ),
-            ),
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxHeight < 700;
-                  final headerHeight = (constraints.maxHeight * 0.36).clamp(
-                    compact ? 200.0 : 230.0,
-                    340.0,
-                  );
+          // The status bar is transparent (see main.dart's
+          // SystemUiOverlayStyle), so the hero is laid out outside the
+          // SafeArea and its icon grid bleeds to the top edge of the screen.
+          // Everything below the hero still respects the insets.
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              // Measured against the inset-aware height so the hero keeps the
+              // same visual size once the status bar strip is added to it.
+              final safeHeight =
+                  constraints.maxHeight - insets.top - insets.bottom;
+              final compact = safeHeight < 700;
+              final headerHeight =
+                  (safeHeight * 0.36).clamp(compact ? 200.0 : 230.0, 340.0) +
+                  insets.top;
 
-                  return SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _PosHeaderShowcase(height: headerHeight),
-                            ColoredBox(
-                              color: _page,
-                              child: const SizedBox(height: 22),
-                            ),
-                            ColoredBox(
-                              color: _page,
-                              child: Padding(
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _PosHeaderShowcase(
+                          height: headerHeight,
+                          topInset: insets.top,
+                        ),
+                        SafeArea(
+                          top: false,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ColoredBox(
+                                color: _page,
+                                child: const SizedBox(height: 22),
+                              ),
+                              ColoredBox(
+                                color: _page,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: Text(
+                                    context.l10n.t('Welcome back'),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: AppTypography.displaySmallSize,
+                                      fontWeight: FontWeight.w800,
+                                      color: _ink,
+                                      letterSpacing: -0.5,
+                                      fontFamilyFallback: [
+                                        'NotoSansMyanmar',
+                                        'NotoSansThai',
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                 ),
                                 child: Text(
-                                  context.l10n.t('Welcome back'),
+                                  context.l10n.t('Sign in to manage your shop'),
                                   textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 2,
                                   style: const TextStyle(
-                                    fontSize: AppTypography.displaySmallSize,
-                                    fontWeight: FontWeight.w800,
-                                    color: _ink,
-                                    letterSpacing: -0.5,
+                                    // Script face for the tagline. Its x-height
+                                    // is much smaller than Poppins', so it is
+                                    // set a few steps larger to keep the same
+                                    // optical size as the line it replaces.
+                                    fontFamily: 'DancingScript',
+                                    fontSize: AppTypography.bodyMediumSize + 4,
+                                    fontWeight: FontWeight.w700,
+                                    color: _muted,
+                                    // The string is translated; Burmese and
+                                    // Thai must not fall back to tofu.
+                                    fontFamilyFallback: [
+                                      'NotoSansMyanmar',
+                                      'NotoSansThai',
+                                    ],
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              child: Text(
-                                context.l10n.t('Sign in to manage your shop'),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: const TextStyle(
-                                  fontSize: AppTypography.bodyMediumSize - 1,
-                                  fontWeight: FontWeight.w400,
-                                  color: _muted,
+                              const SizedBox(height: 24),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
                                 ),
+                                child: _buildForm(),
                               ),
-                            ),
-                            const SizedBox(height: 24),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
-                              child: _buildForm(),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+                ),
+              );
+            },
           ),
         );
       },
@@ -792,7 +815,8 @@ class _SocialButton extends StatelessWidget {
 class _GoogleIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // A compact multicolor "G" stand-in that requires no downloaded asset.
+    // Drawn rather than shipped as an asset: the four-colour G is pure
+    // geometry, so it stays sharp at any size and costs no bytes.
     return SizedBox(
       width: 20,
       height: 20,
@@ -802,34 +826,74 @@ class _GoogleIcon extends StatelessWidget {
 }
 
 class _GoogleGPainter extends CustomPainter {
+  /// The real Google "G": the four outlined paths from the 48x48 artwork that
+  /// Google ships with its Sign in with Google button, in blue / red / yellow
+  /// / green clockwise order.
+  ///
+  /// These are filled outlines, not four arcs on a circle. The arcs this
+  /// painter used to draw could not reproduce the flat cuts where the badge
+  /// meets the bar, the squared-off top-right tail, or the varying stroke
+  /// weight, which is why it read as a generic "G" rather than Google's.
+  static final List<(Color, Path)> _segments = [
+    (
+      const Color(0xFF4285F4), // blue: bottom-right arc + the crossbar
+      Path()
+        ..moveTo(46.98, 24.55)
+        ..cubicTo(46.98, 22.98, 46.83, 21.46, 46.6, 20)
+        ..lineTo(24, 20)
+        ..lineTo(24, 29.02)
+        ..lineTo(36.94, 29.02)
+        ..cubicTo(36.36, 31.98, 34.68, 34.5, 32.16, 36.2)
+        ..lineTo(39.89, 42.2)
+        ..cubicTo(44.4, 38.02, 46.98, 31.84, 46.98, 24.55)
+        ..close(),
+    ),
+    (
+      const Color(0xFFEA4335), // red: the top arc
+      Path()
+        ..moveTo(24, 9.5)
+        ..cubicTo(27.54, 9.5, 30.71, 10.72, 33.21, 13.1)
+        ..lineTo(40.06, 6.25)
+        ..cubicTo(35.9, 2.38, 30.47, 0, 24, 0)
+        ..cubicTo(14.62, 0, 6.51, 5.38, 2.56, 13.22)
+        ..lineTo(10.54, 19.41)
+        ..cubicTo(12.43, 13.72, 17.74, 9.5, 24, 9.5)
+        ..close(),
+    ),
+    (
+      const Color(0xFFFBBC05), // yellow: the left arc
+      Path()
+        ..moveTo(10.53, 28.59)
+        ..cubicTo(10.05, 27.14, 9.77, 25.6, 9.77, 24)
+        ..cubicTo(9.77, 22.4, 10.04, 20.86, 10.53, 19.41)
+        ..lineTo(2.55, 13.22)
+        ..cubicTo(0.92, 16.46, 0, 20.12, 0, 24)
+        ..cubicTo(0, 27.88, 0.92, 31.54, 2.56, 34.78)
+        ..lineTo(10.53, 28.59)
+        ..close(),
+    ),
+    (
+      const Color(0xFF34A853), // green: the bottom arc
+      Path()
+        ..moveTo(24, 48)
+        ..cubicTo(30.48, 48, 35.93, 45.87, 39.89, 42.19)
+        ..lineTo(32.16, 36.19)
+        ..cubicTo(30.01, 37.64, 27.24, 38.49, 24, 38.49)
+        ..cubicTo(17.74, 38.49, 12.43, 34.27, 10.53, 28.58)
+        ..lineTo(2.55, 34.77)
+        ..cubicTo(6.51, 42.62, 14.62, 48, 24, 48)
+        ..close(),
+    ),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
-    final strokeWidth = size.width * 0.14;
-    final rect = Offset.zero & size;
-    final bounds = rect.deflate(strokeWidth / 2);
-    const colors = [
-      Color(0xFF4285F4),
-      Color(0xFFEA4335),
-      Color(0xFFFBBC05),
-      Color(0xFF34A853),
-    ];
-    for (var i = 0; i < colors.length; i++) {
-      final paint = Paint()
-        ..color = colors[i]
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(bounds, i * 1.57 - 0.45, 1.18, false, paint);
+    canvas.save();
+    canvas.scale(size.width / 48, size.height / 48);
+    for (final (color, path) in _segments) {
+      canvas.drawPath(path, Paint()..color = color);
     }
-    final bar = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(size.width * 0.50, size.height * 0.50),
-      Offset(size.width * 0.92, size.height * 0.50),
-      bar,
-    );
+    canvas.restore();
   }
 
   @override
@@ -837,71 +901,70 @@ class _GoogleGPainter extends CustomPainter {
 }
 
 class _PosHeaderShowcase extends StatelessWidget {
-  const _PosHeaderShowcase({required this.height});
+  const _PosHeaderShowcase({required this.height, required this.topInset});
 
   final double height;
 
+  /// Height of the status bar. The grid runs behind it; the branding row is
+  /// pushed below it so it stays clear of the system icons.
+  final double topInset;
+
+  /// Keeps the grid's columns the same width they had as an inset hero, while
+  /// letting it run to the top and bottom edges of the header.
+  static const _gridPadding = EdgeInsets.symmetric(horizontal: 20);
+
   @override
   Widget build(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
     return SizedBox(
       height: height,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned.fill(
-            child: IgnorePointer(child: _ShopifyHeroBackground()),
-          ),
+          // The ambient blobs and the grid are one decorative layer, so both
+          // fade out at the top and bottom together. Masking only the grid
+          // would leave the blobs ending on a hard line where the header
+          // stops, and the logo has to stay outside the mask to remain crisp.
           Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 58, 20, 12),
+            child: IgnorePointer(
               child: ShaderMask(
                 blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const LinearGradient(
+                // One mask fades the grid into the page at both ends, so the
+                // hero has no hard edge at the top (where the grid now starts
+                // at the screen edge) or at the bottom.
+                shaderCallback: (bounds) => LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black, Colors.transparent],
-                  stops: [0.0, 0.55, 1.0],
+                  colors: const [
+                    Colors.transparent,
+                    Colors.black,
+                    Colors.black,
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.25, 0.75, 1.0],
                 ).createShader(bounds),
-                child: ClipRect(child: _StaggeredPosGrid()),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const _ShopifyHeroBackground(),
+                    Padding(
+                      padding: _gridPadding,
+                      child: ClipRect(child: _StaggeredPosGrid()),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: height * 0.45,
-            child: const _FixedBottomFade(),
           ),
           // Branding is rendered last and contains no fade or scrim, so it
           // remains sharp above the moving grid.
           Positioned(
-            left: 20,
-            right: 20,
-            top: 12,
+            left: 20 + insets.left,
+            right: 20 + insets.right,
+            top: topInset + 12,
             child: SizedBox(height: 48, child: Center(child: _BrandGroup())),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FixedBottomFade extends StatelessWidget {
-  const _FixedBottomFade();
-
-  @override
-  Widget build(BuildContext context) {
-    return const IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
-            stops: [0.0, 1.0],
-          ),
-        ),
       ),
     );
   }
@@ -1457,11 +1520,8 @@ class _ShopifyHeroPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFFFFFFFF),
-    );
-
+    // No opaque fill: the grid is the hero's backdrop now, so this layer only
+    // contributes the ambient blobs on top of the page colour.
     final travel = Curves.easeInOut.transform(progress);
     final blurPaint = Paint()
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30);

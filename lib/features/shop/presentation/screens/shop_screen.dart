@@ -1,69 +1,38 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:posfrontend/core/utils/image_compressor.dart';
 import 'package:posfrontend/features/auth/presentation/screens/register_screen.dart';
-import 'package:posfrontend/features/shop/presentation/viewmodels/shop_view_model.dart';
+import 'package:posfrontend/features/shop/data/repositories/shop_api_repository_impl.dart';
+import 'package:posfrontend/features/shop/data/repositories/shop_local_repository_impl.dart';
 import 'package:posfrontend/features/shop/domain/entities/shop.dart'
     as old_shop;
 import 'package:posfrontend/features/shop/domain/entities/shop_types.dart';
-import 'package:posfrontend/features/shop/data/repositories/shop_api_repository_impl.dart';
-import 'package:posfrontend/features/shop/data/repositories/shop_local_repository_impl.dart';
-import 'package:posfrontend/shared/theme/app_colors.dart';
+import 'package:posfrontend/features/shop/presentation/viewmodels/shop_view_model.dart';
+import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
-import 'package:posfrontend/shared/theme/palette_x.dart';
-import 'package:posfrontend/shared/widgets/app_input_decoration.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
-import 'package:posfrontend/shared/widgets/brand_art_veil.dart';
-import 'package:posfrontend/shared/widgets/custom_back_button.dart';
-import 'package:posfrontend/shared/widgets/gradient_button.dart';
-import 'package:posfrontend/shared/widgets/refreshable_body.dart';
-import 'package:posfrontend/shared/widgets/premium_image_upload.dart';
-import 'package:posfrontend/shared/widgets/required_label.dart';
-import 'package:posfrontend/shared/widgets/wizard_step_indicator.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
+import 'package:posfrontend/shared/widgets/cached_product_image.dart';
 
-/// Layout thresholds, matching the other screens so they all agree on what
-/// "wide" means.
+/// Shop onboarding: create a new shop or attach an existing one.
 ///
-/// This form was authored for a portrait phone, where one card of stacked
-/// fields is the only sane arrangement. Left alone on a desktop window it
-/// stretches the inputs to a 1900pt line and leaves the logo picker sitting on
-/// top of them like a banner. So past [twoPaneFrom] the image moves into its own
-/// column beside the fields, and the whole column is capped at [contentMaxWidth]
-/// so it never becomes a form with a search bar's worth of whitespace.
-class _ShopLayout {
-  _ShopLayout._();
-
-  /// Width at which the image gets its own column. The same 768 the product,
-  /// inventory and sale screens use, so the app flips to two panes in the same
-  /// places rather than per-screen.
-  static const double twoPaneFrom = 768;
-
-  /// Ceiling on the form column. Wider than login's 440 and register's 720
-  /// because this form has paired fields in the owner step and an image column
-  /// beside the shop step.
-  static const double contentMaxWidth = 960;
-
-  /// Cap on the action row, which sits below the form rather than inside it.
-  static const double actionsMaxWidth = 640;
-
-  /// Gap between the image column and the fields column.
-  static const double paneGap = 24;
-
-  /// Horizontal page padding, which grows once there is room for it.
-  static const double gutter = 20;
-  static const double wideGutter = 32;
-
-  /// Cap on how tall the logo picker grows before it starts looking like a
-  /// hero image. On a desktop window an unbounded upload box would take the
-  /// whole viewport height and push the fields below the fold.
-  static const double imageMaxHeight = 260;
-
-  static double gutterFor(double width) =>
-      width >= twoPaneFrom ? wideGutter : gutter;
-}
-
+/// Rebuilt on the same visual language as sign-in and recovery — white page,
+/// soft fields, one gradient action — and stripped back to what the flow
+/// actually needs:
+///
+///  * no separate app bar. The title lives in the page, under the same back
+///    affordance as the rest of the auth flow, so the screen no longer looks
+///    like a settings page bolted onto the login.
+///  * no boxed "Shop Info" / "Owner Info" tiles. The step rail already says
+///    where you are; a border around the fields only added height.
+///  * no oversized 260pt upload banner. A logo is a small square, so it gets a
+///    compact picker row that leaves the fields above the fold.
+///  * the "Create Shop? / Link Shop?" segmented buttons lost their question
+///    marks; they are choices, not questions.
+///
+/// Behaviour is unchanged: same view model, same two-step gate, same calls.
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
 
@@ -72,6 +41,8 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
+  static const double _contentMaxWidth = 560;
+
   late final ShopViewModel _viewModel;
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
@@ -85,21 +56,16 @@ class _ShopScreenState extends State<ShopScreen> {
   String _searchQuery = '';
   String _searchedQuery = '';
 
-  /// True while the picked logo is being compressed and base64-encoded.
-  ///
-  /// There is no *upload* progress to report here — the bytes travel inside
-  /// the create-shop payload, not over a separate request — but the work on a
-  /// full-size camera photo is real seconds, and the card used to sit frozen
-  /// through all of it.
+  /// True while the picked logo is being compressed and base64-encoded. There
+  /// is no upload progress to show — the bytes travel inside the create-shop
+  /// payload — but the work on a camera photo is real seconds.
   bool _encodingLogo = false;
 
-  /// Which half of the wizard is showing. Only meaningful in `create` mode.
+  /// Which half of the wizard is showing. Only meaningful in create mode.
   int _step = 0;
-
   static const int _stepCount = 2;
 
   bool get _isFirstStep => _step == 0;
-  bool get _isLastStep => _step == _stepCount - 1;
 
   @override
   void initState() {
@@ -172,12 +138,17 @@ class _ShopScreenState extends State<ShopScreen> {
     _viewModel.reset();
   }
 
-  /// Gates the move to step 2 on step 1's fields only, so the user is told what
-  /// is missing before the page changes rather than after.
+  /// Gates step 2 on step 1's fields only, so the user is told what is missing
+  /// before the page changes rather than after.
   void _goToNextStep() {
     if (!_viewModel.validateShopStep()) return;
     FocusScope.of(context).unfocus();
     setState(() => _step = 1);
+  }
+
+  void _goBackStep() {
+    FocusScope.of(context).unfocus();
+    setState(() => _step = 0);
   }
 
   Future<void> _onCreateShop() async {
@@ -191,565 +162,12 @@ class _ShopScreenState extends State<ShopScreen> {
     }
   }
 
-  Widget _helperText(BuildContext context, String text) {
-    final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: p.textMuted,
-          fontSize: AppTypography.labelSmallSize,
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionHeading(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: AppColors.primary,
-          fontSize: AppTypography.bodyLargeSize,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionTile(
-    BuildContext context,
-    String title,
-    List<Widget> children,
-  ) {
-    final p = context.palette;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border.all(color: p.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_sectionHeading(title), ...children],
-      ),
-    );
-  }
-
-  /// Brand pane for the wide layout: the shop artwork filling the panel,
-  /// under the same edge scrim as the reset pane so the white copy reads on
-  /// every screen size.
-  Widget _buildArtPane() {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset(
-          'assets/shopc.png',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-        ),
-        // Shared with the reset pane. The left-only gradient this pane used to
-        // carry left the top, right and bottom edges of the artwork bright.
-        const BrandArtVeil(),
-        // Bottom-anchored, but scrollable when the pane is short. On a
-        // landscape phone this pane is ~330dp tall while the copy below is
-        // ~400dp, and a bare `Positioned` would clip the lockup and the
-        // headline off the top with no way to reach them.
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              const inset = 44.0;
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(inset),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (c.maxHeight - inset * 2)
-                        .clamp(0.0, double.infinity)
-                        .toDouble(),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Image.asset(
-                            'assets/login1.png',
-                            width: 40,
-                            height: 40,
-                            fit: BoxFit.contain,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            context.l10n.t('Smart POS'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppTypography.titleSmallSize,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        context.l10n.t('Your shop starts\nwith you.'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: AppTypography.displayMediumSize,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.l10n.t(
-                          'Name your shop, tell us who runs it, and we will set up the till — sales, stock and staff all in one place.',
-                        ),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: AppTypography.bodyMediumSize,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      // Tinted rows with rules that fade in from the left and out to
-                      // the right. The tint and the rules share [_heroFade], so the
-                      // colour never starts hard at the edge and the lines on each row's
-                      // top and bottom stay exactly with it.
-                      SizedBox(
-                        width: double.infinity,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _heroHairline(),
-                            _heroRow(Icons.storefront_outlined, 'Shop setup'),
-                            _heroHairline(),
-                            _heroRow(Icons.inventory_2_outlined, 'Inventory'),
-                            _heroHairline(),
-                            _heroRow(Icons.receipt_long_outlined, 'Receipts'),
-                            _heroHairline(),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Divider colour for the art-pane list. Fixed white rather than
-  /// palette-driven because the list sits on the brand gradient.
-  static final Color _heroDivider = Colors.white.withValues(alpha: 0.20);
-
-  /// The fade profile shared by a row's tint and its rules, so the colour and
-  /// the top and bottom lines start and end together, and neither begins hard
-  /// at the left edge.
-  LinearGradient _heroFade(Color color) {
-    return LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        color.withValues(alpha: 0),
-        color,
-        color,
-        color.withValues(alpha: 0),
-      ],
-      stops: const [0.0, 0.10, 0.55, 1.0],
-    );
-  }
-
-  /// A horizontal rule that matches the tint of the row it bounds.
-  Widget _heroHairline() {
-    return Container(
-      height: 1,
-      decoration: BoxDecoration(gradient: _heroFade(_heroDivider)),
-    );
-  }
-
-  /// One row in the art-pane list: icon and label on a faint glass tint.
-  Widget _heroRow(IconData icon, String key) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: _heroFade(Colors.white.withValues(alpha: 0.10)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.l10n.t(key),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: AppTypography.labelMediumSize,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _refresh() {
     if (_viewModel.mode == 'existing') {
       final query = _searchedQuery;
       return _viewModel.loadShops(query: query.isEmpty ? null : query);
     }
     return Future.value();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _viewModel,
-      builder: (context, _) {
-        return PopScope(
-          canPop: true,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) _viewModel.reset();
-          },
-          child: Scaffold(
-            // Painted behind the scroll view so the bottom of the page, past the
-            // last field and under the action buttons, is the same colour on
-            // every step and the same colour as the register screen behind it.
-            backgroundColor: Colors.transparent,
-            body: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  final isWide = width >= _ShopLayout.twoPaneFrom;
-                  final gutter = _ShopLayout.gutterFor(width);
-                  return Column(
-                    children: [
-                      _buildHeader(),
-                      Expanded(child: _buildContent(width, isWide, gutter)),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildHeader() {
-    final p = context.palette;
-    final wide = MediaQuery.of(context).size.width >= _ShopLayout.twoPaneFrom;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(bottom: BorderSide(color: p.border, width: 1)),
-      ),
-      child: Row(
-        children: [
-          if (Navigator.canPop(context))
-            const CustomBackButton()
-          else
-            const SizedBox(width: 48),
-          Expanded(
-            child: Center(
-              child: Text(
-                context.l10n.t('Create Shop'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: p.textPrimary,
-                  fontSize: wide ? 20 : 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 48),
-        ],
-      ),
-    );
-  }
-
-  /// Two numbered pills joined by a rule that fills in as the wizard advances.
-  ///
-  /// Delegated to the shared indicator so this and the register wizard cannot
-  /// drift apart in colour or in when they drop the labels.
-  Widget _buildStepIndicator() {
-    return WizardStepIndicator(
-      labels: const ['Shop Info', 'Owner Info'],
-      currentIndex: _step,
-    );
-  }
-
-  Widget _buildShopInfoStep(
-    Map<String, String?> errors, {
-    required bool isWide,
-  }) {
-    // On a wide window the image gets its own column. It is a square, so
-    // without a cap it grows with the window and pushes the fields down.
-    final image = _buildImageUpload();
-
-    final fields = [
-      RequiredLabel('Shop Name'),
-      TextFormField(
-        controller: _shopNameController,
-        textInputAction: TextInputAction.next,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.store_outlined,
-          hint: context.l10n.t('Enter shop name'),
-          errorText: errors['name'],
-        ),
-      ),
-      const SizedBox(height: 16),
-      RequiredLabel('Type'),
-      DropdownButtonFormField<String>(
-        initialValue: _viewModel.type,
-        isExpanded: true,
-        decoration:
-            appInputDecoration(
-              context,
-              icon: Icons.category_outlined,
-              hint: context.l10n.t('Select type'),
-              errorText: errors['type'],
-            ).copyWith(
-              suffixIcon: const Icon(
-                Icons.arrow_drop_down,
-                color: AppColors.primary,
-              ),
-            ),
-        items: ShopTypes.values
-            .map((type) => DropdownMenuItem(value: type, child: Text(type)))
-            .toList(),
-        onChanged: (value) => _viewModel.setType(value),
-      ),
-      _helperText(
-        context,
-        'Allowed types: Shop, Services Center, Store, and Restaurants',
-      ),
-      const SizedBox(height: 16),
-      RequiredLabel('Physical Address'),
-      TextFormField(
-        controller: _addressController,
-        maxLines: 3,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.location_on_outlined,
-          hint: context.l10n.t('Enter physical address'),
-          errorText: errors['physicalAddress'],
-        ),
-      ),
-    ];
-
-    return _sectionTile(
-      context,
-      'Shop Info',
-      isWide
-          ? [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(flex: 4, child: image),
-                    const SizedBox(width: _ShopLayout.paneGap),
-                    Flexible(flex: 6, child: Column(children: fields)),
-                  ],
-                ),
-              ),
-            ]
-          : [image, const SizedBox(height: 20), ...fields],
-    );
-  }
-
-  Widget _buildOwnerInfoStep(
-    Map<String, String?> errors, {
-    required bool isWide,
-  }) {
-    final name = [
-      RequiredLabel("Owner's Name"),
-      TextFormField(
-        controller: _ownerNameController,
-        textInputAction: TextInputAction.next,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.person_outline,
-          hint: "Enter owner's name",
-          errorText: errors['ownerName'],
-        ),
-      ),
-    ];
-
-    final email = [
-      RequiredLabel("Owner's Email"),
-      TextFormField(
-        controller: _ownerEmailController,
-        keyboardType: TextInputType.emailAddress,
-        textInputAction: TextInputAction.next,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.email_outlined,
-          hint: "Enter owner's email",
-          errorText: errors['ownerEmail'],
-        ),
-      ),
-    ];
-
-    final phone = [
-      RequiredLabel("Owner's Phone"),
-      TextFormField(
-        controller: _ownerPhoneController,
-        keyboardType: TextInputType.phone,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.phone_outlined,
-          hint: "Enter owner's phone number",
-          errorText: errors['ownerPhone'],
-        ),
-      ),
-    ];
-
-    // Phone sits next to email on a wide window; name stays full width above
-    // both because a name has no useful width limit and splitting it would buy
-    // nothing.
-    final children = isWide
-        ? [
-            ...name,
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: Column(children: email)),
-                const SizedBox(width: 16),
-                Expanded(flex: 2, child: Column(children: phone)),
-              ],
-            ),
-          ]
-        : [
-            ...name,
-            const SizedBox(height: 16),
-            ...email,
-            const SizedBox(height: 16),
-            ...phone,
-          ];
-
-    return _sectionTile(context, 'Owner Info', children);
-  }
-
-  /// One primary action per step: `Next` on step 1, `Create Shop` on step 2.
-  /// There is no Back button in this row — the app bar's back button is the way
-  /// back, and a second one beside the primary made the pair read as two
-  /// competing choices on the same line. The primary stays capped and centred
-  /// so it does not stretch across a desktop window.
-  Widget _buildWizardActions() {
-    if (!_isLastStep) {
-      return _buildFullWidthActions(
-        GradientButton(
-          label: context.l10n.t('Next'),
-          icon: Icons.arrow_forward,
-          onPressed: _goToNextStep,
-        ),
-      );
-    }
-
-    return _buildFullWidthActions(
-      GradientButton(
-        label: context.l10n.t('Create Shop'),
-        icon: Icons.save_outlined,
-        loading: _viewModel.isLoading,
-        onPressed: _onCreateShop,
-      ),
-    );
-  }
-
-  /// Caps an action row and centres it.
-  ///
-  /// Without the cap a two-button row on a desktop window becomes two very
-  /// wide buttons with a long gap between them, which reads as unrelated rather
-  /// than as a pair.
-  Widget _buildFullWidthActions(Widget child) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: _ShopLayout.actionsMaxWidth,
-        ),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _buildImageUpload() {
-    final p = context.palette;
-    final logoData = _viewModel.logoData;
-    final logoUrl = _viewModel.logoUrl;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('Shop Image'),
-          style: TextStyle(
-            color: p.textPrimary,
-            fontSize: AppTypography.bodySmallSize,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        SizedBox(height: 12),
-        PremiumImageUpload(
-          onTap: _encodingLogo ? null : _pickImage,
-          isBusy: _encodingLogo,
-          busyLabel: 'Optimising',
-          imageUrl: logoUrl,
-          imageBase64: logoData,
-          title: context.l10n.t('Upload shop image'),
-          subtitle: context.l10n.t('Tap to browse your gallery'),
-          hint: context.l10n.t('JPG or PNG · up to 5MB'),
-          changeLabel: context.l10n.t('Change photo'),
-          height: _ShopLayout.imageMaxHeight,
-        ),
-        SizedBox(height: 10),
-        _helperText(context, 'Recommended 1:1 · JPG or PNG up to 5MB'),
-      ],
-    );
-  }
-
-  Widget _buildModeToggle() {
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<String>(
-        segments: [
-          ButtonSegment(
-            value: 'create',
-            label: Text(
-              context.l10n.t('Create Shop?'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          ButtonSegment(
-            value: 'existing',
-            label: Text(
-              context.l10n.t('Link Shop?'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-        selected: {_viewModel.mode},
-        onSelectionChanged: (selected) => _viewModel.setMode(selected.first),
-        style: const ButtonStyle(visualDensity: VisualDensity.comfortable),
-      ),
-    );
   }
 
   void _performSearch() {
@@ -766,306 +184,6 @@ class _ShopScreenState extends State<ShopScreen> {
     _viewModel.clearShops();
   }
 
-  Widget _buildExistingShopPicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _shopSearchController,
-          textInputAction: TextInputAction.search,
-          decoration: appInputDecoration(
-            context,
-            icon: Icons.search,
-            hint: context.l10n.t('Search shop by name, address or owner'),
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_searchQuery.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: 'Clear search',
-                    onPressed: _clearSearch,
-                  ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_forward,
-                    color: AppColors.primary,
-                  ),
-                  tooltip: 'Search',
-                  onPressed: _performSearch,
-                ),
-              ],
-            ),
-          ),
-          onChanged: (value) => setState(() => _searchQuery = value.trim()),
-          onSubmitted: (_) => _performSearch(),
-        ),
-        const SizedBox(height: 16),
-        _buildSearchBody(context),
-      ],
-    );
-  }
-
-  Widget _buildSearchBody(BuildContext context) {
-    if (_searchedQuery.isEmpty) {
-      return _searchHint(
-        context,
-        'Type above, then press the search button to find your shop.',
-      );
-    }
-    if (_viewModel.isLoadingShops && _viewModel.shops.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-    if (_viewModel.shops.isEmpty) {
-      return _searchHint(context, 'No shops match your search.');
-    }
-    // The cap has to be a whole number of rows. An arbitrary 320 against 72pt
-    // rows plus 10pt gaps puts the fourth row at 318, so a sliver of the next
-    // row lands on the boundary and the grid reports a bottom overflow by a
-    // pixel. Four whole rows is 4 * (76 + 10) - 10.
-    final rows = 4;
-    final rowExtent = 76.0;
-    final rowGap = 10.0;
-    final maxHeight = rows * rowExtent + (rows - 1) * rowGap;
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Two columns once a single result is wide enough to read on its own.
-          // A one-column list on a desktop window leaves the right half of the
-          // page empty and makes the user scan further per result.
-          final columns = constraints.maxWidth >= 560 ? 2 : 1;
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const ClampingScrollPhysics(),
-            itemCount: _viewModel.shops.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisSpacing: rowGap,
-              crossAxisSpacing: rowGap,
-              // Room for the avatar and two lines of text without the second
-              // line clipping against the tile's own bottom padding.
-              mainAxisExtent: rowExtent,
-            ),
-            itemBuilder: (context, index) {
-              final shop = _viewModel.shops[index];
-              final selected = _viewModel.selectedOldShop?.id == shop.id;
-              return _shopResultTile(context, shop, selected);
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _searchHint(BuildContext context, String text) {
-    final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: p.textMuted,
-          fontSize: AppTypography.bodySmallSize,
-        ),
-      ),
-    );
-  }
-
-  Widget _shopResultTile(
-    BuildContext context,
-    old_shop.Shop shop,
-    bool selected,
-  ) {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: () => _viewModel.selectExistingShop(shop),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? p.selectionTint : p.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? AppColors.primary : p.border,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: p.chipBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.store_outlined,
-                color: AppColors.primary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    shop.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: AppTypography.bodyMediumSize,
-                      color: p.textPrimary,
-                    ),
-                  ),
-                  if (shop.physicalAddress.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      shop.physicalAddress,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: p.textMuted,
-                        fontSize: AppTypography.labelMediumSize,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (selected)
-              const Icon(
-                Icons.check_circle,
-                color: AppColors.primary,
-                size: 20,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Splits the wide layout into an artwork panel and a scrollable form
-  /// pane, or keeps the single-column layout below [twoPaneFrom].
-  Widget _buildContent(double width, bool isWide, double gutter) {
-    final errors = _viewModel.fieldErrors;
-    if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 5, child: _buildArtPane()),
-          Expanded(
-            flex: 6,
-            child: RefreshableBody(
-              onRefresh: _refresh,
-              child: _buildFormColumn(
-                width: width,
-                isWide: isWide,
-                gutter: gutter,
-                errors: errors,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return RefreshableBody(
-      onRefresh: _refresh,
-      child: _buildFormColumn(
-        width: width,
-        isWide: isWide,
-        gutter: gutter,
-        errors: errors,
-      ),
-    );
-  }
-
-  /// The scrollable form column shared by the narrow and the wide layouts.
-  Widget _buildFormColumn({
-    required double width,
-    required bool isWide,
-    required double gutter,
-    required Map<String, String?> errors,
-  }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: _ShopLayout.contentMaxWidth,
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: gutter, vertical: 20),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!isWide) ...[
-                  Center(
-                    child: Image.asset(
-                      'assets/shopc.png',
-                      height: 150,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Center(child: _buildModeToggle()),
-                const SizedBox(height: 16),
-                if (_viewModel.mode == 'existing') ...[
-                  _buildExistingShopPicker(),
-                  const SizedBox(height: 32),
-                  _buildFullWidthActions(
-                    GradientButton(
-                      label: context.l10n.t('Continue'),
-                      icon: Icons.arrow_forward,
-                      loading:
-                          _viewModel.isLoading || _viewModel.isLoadingShops,
-                      onPressed: _onUseExistingShop,
-                    ),
-                  ),
-                ] else ...[
-                  _buildStepIndicator(),
-                  const SizedBox(height: 20),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: KeyedSubtree(
-                      key: ValueKey(_step),
-                      child: _isFirstStep
-                          ? _buildShopInfoStep(errors, isWide: isWide)
-                          : _buildOwnerInfoStep(errors, isWide: isWide),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  _buildWizardActions(),
-                ],
-                if (_viewModel.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      _viewModel.errorMessage!,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontSize: AppTypography.labelMediumSize,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _onUseExistingShop() async {
     if (_viewModel.selectedOldShop == null) {
       _viewModel.setError('Please select a shop to continue.');
@@ -1079,5 +197,685 @@ class _ShopScreenState extends State<ShopScreen> {
         AppPageTransitions.authRegister<void>(const RegisterScreen()),
       );
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        final tone = AuthFlowTone.of(context);
+        final creating = _viewModel.mode == 'create';
+
+        return PopScope(
+          canPop: true,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) _viewModel.reset();
+          },
+          child: AuthFlowScaffold(
+            maxWidth: _contentMaxWidth,
+            onRefresh: creating ? null : _refresh,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 500;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AuthHeading(
+                      badge: creating
+                          ? Icons.storefront_rounded
+                          : Icons.link_rounded,
+                      title: creating
+                          ? context.l10n.t('Set up your shop')
+                          : context.l10n.t('Link your shop'),
+                      script: creating
+                          ? context.l10n.t('Your shop starts with you.')
+                          : context.l10n.t('Find your shop.'),
+                      subtitle: creating
+                          ? context.l10n.t(
+                              'Two short steps: the shop, then the owner.',
+                            )
+                          : context.l10n.t(
+                              'Search for a shop you already run, then continue.',
+                            ),
+                    ),
+                    const SizedBox(height: 20),
+                    _ModeSwitch(
+                      value: _viewModel.mode,
+                      onChanged: (mode) {
+                        FocusScope.of(context).unfocus();
+                        _viewModel.setMode(mode);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    if (creating)
+                      ..._buildCreateFlow(wide: wide)
+                    else
+                      ..._buildExistingFlow(wide: wide),
+                    if (_viewModel.errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      AuthErrorBanner(message: _viewModel.errorMessage!),
+                    ],
+                    const SizedBox(height: 20),
+                    Text(
+                      creating
+                          ? context.l10n.t(
+                              'You can change these details later in Settings.',
+                            )
+                          : context.l10n.t(
+                              'Only shops registered to your account appear here.',
+                            ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: tone.muted,
+                        fontSize: AppTypography.labelSmallSize,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildCreateFlow({required bool wide}) {
+    final errors = _viewModel.fieldErrors;
+    return [
+      AuthStepBar(
+        current: _step + 1,
+        total: _stepCount,
+        label: _isFirstStep
+            ? context.l10n.t('Shop Info')
+            : context.l10n.t('Owner Info'),
+      ),
+      const SizedBox(height: 16),
+      Form(
+        key: _formKey,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: KeyedSubtree(
+            key: ValueKey(_step),
+            child: _isFirstStep
+                ? _buildShopStep(errors, wide: wide)
+                : _buildOwnerStep(errors, wide: wide),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+      _buildActions(),
+    ];
+  }
+
+  Widget _buildShopStep(Map<String, String?> errors, {required bool wide}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _LogoPicker(
+          logoData: _viewModel.logoData,
+          logoUrl: _viewModel.logoUrl,
+          busy: _encodingLogo,
+          onTap: _pickImage,
+        ),
+        const SizedBox(height: 18),
+        TextFormField(
+          controller: _shopNameController,
+          textInputAction: TextInputAction.next,
+          decoration: authFieldDecoration(
+            context,
+            icon: Icons.store_outlined,
+            hint: context.l10n.t('Enter shop name'),
+            errorText: errors['name'],
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _viewModel.type,
+          isExpanded: true,
+          decoration:
+              authFieldDecoration(
+                context,
+                icon: Icons.category_outlined,
+                hint: context.l10n.t('Select type'),
+                errorText: errors['type'],
+              ).copyWith(
+                suffixIcon: Icon(
+                  Icons.expand_more_rounded,
+                  color: AuthFlowTone.of(context).muted,
+                ),
+              ),
+          items: ShopTypes.values
+              .map((type) => DropdownMenuItem(value: type, child: Text(type)))
+              .toList(),
+          onChanged: (value) => _viewModel.setType(value),
+        ),
+        const SizedBox(height: 8),
+        _helper(context.l10n.t('Shop, Services Center, Store or Restaurant.')),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _addressController,
+          maxLines: 3,
+          decoration: authFieldDecoration(
+            context,
+            hint: context.l10n.t('Enter physical address'),
+            errorText: errors['physicalAddress'],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOwnerStep(Map<String, String?> errors, {required bool wide}) {
+    final name = TextFormField(
+      controller: _ownerNameController,
+      textInputAction: TextInputAction.next,
+      decoration: authFieldDecoration(
+        context,
+        icon: Icons.person_outline_rounded,
+        hint: context.l10n.t("Enter owner's name"),
+        errorText: errors['ownerName'],
+      ),
+    );
+
+    final email = TextFormField(
+      controller: _ownerEmailController,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      decoration: authFieldDecoration(
+        context,
+        icon: Icons.mail_outline_rounded,
+        hint: context.l10n.t("Enter owner's email"),
+        errorText: errors['ownerEmail'],
+      ),
+    );
+
+    final phone = TextFormField(
+      controller: _ownerPhoneController,
+      keyboardType: TextInputType.phone,
+      decoration: authFieldDecoration(
+        context,
+        icon: Icons.phone_outlined,
+        hint: context.l10n.t("Enter owner's phone number"),
+        errorText: errors['ownerPhone'],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        name,
+        const SizedBox(height: 12),
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 3, child: email),
+              const SizedBox(width: 14),
+              Expanded(flex: 2, child: phone),
+            ],
+          )
+        else ...[
+          email,
+          const SizedBox(height: 14),
+          phone,
+        ],
+        const SizedBox(height: 8),
+        _helper(
+          context.l10n.t('We use these only to reach you about this shop.'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActions() {
+    final primary = AuthPrimaryButton(
+      label: _isFirstStep
+          ? context.l10n.t('Continue')
+          : context.l10n.t('Create Shop'),
+      loading: _viewModel.isLoading,
+      onPressed: _isFirstStep ? _goToNextStep : _onCreateShop,
+    );
+
+    if (_isFirstStep) return primary;
+
+    return Row(
+      children: [
+        TextButton(
+          onPressed: _viewModel.isLoading ? null : _goBackStep,
+          style: TextButton.styleFrom(
+            foregroundColor: AuthFlowTone.of(context).muted,
+            minimumSize: const Size(0, 54),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          child: Text(context.l10n.t('Back')),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: primary),
+      ],
+    );
+  }
+
+  List<Widget> _buildExistingFlow({required bool wide}) {
+    return [
+      TextField(
+        controller: _shopSearchController,
+        textInputAction: TextInputAction.search,
+        decoration: authFieldDecoration(
+          context,
+          icon: Icons.search_rounded,
+          hint: context.l10n.t('Search shop by name, address or owner'),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_searchQuery.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  tooltip: context.l10n.t('Clear search'),
+                  onPressed: _clearSearch,
+                ),
+              IconButton(
+                icon: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 20,
+                  color: AuthFlowTone.of(context).primary,
+                ),
+                tooltip: context.l10n.t('Search'),
+                onPressed: _performSearch,
+              ),
+            ],
+          ),
+        ),
+        onChanged: (value) => setState(() => _searchQuery = value.trim()),
+        onSubmitted: (_) => _performSearch(),
+      ),
+      const SizedBox(height: 16),
+      _buildSearchBody(wide: wide),
+      const SizedBox(height: 20),
+      AuthPrimaryButton(
+        label: context.l10n.t('Continue'),
+        loading: _viewModel.isLoading || _viewModel.isLoadingShops,
+        onPressed: _onUseExistingShop,
+      ),
+    ];
+  }
+
+  Widget _buildSearchBody({required bool wide}) {
+    if (_searchedQuery.isEmpty) {
+      return _searchHint(
+        context.l10n.t('Type above, then press search to find your shop.'),
+      );
+    }
+    if (_viewModel.isLoadingShops && _viewModel.shops.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_viewModel.shops.isEmpty) {
+      return _searchHint(context.l10n.t('No shops match your search.'));
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _viewModel.shops.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: wide ? 2 : 1,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 74,
+      ),
+      itemBuilder: (context, index) {
+        final shop = _viewModel.shops[index];
+        final selected = _viewModel.selectedOldShop?.id == shop.id;
+        return _shopResultTile(shop, selected);
+      },
+    );
+  }
+
+  Widget _searchHint(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: AuthFlowTone.of(context).muted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: AuthFlowTone.of(context).muted,
+                fontSize: AppTypography.bodySmallSize,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shopResultTile(old_shop.Shop shop, bool selected) {
+    final tone = AuthFlowTone.of(context);
+    return Material(
+      color: selected ? tone.tint : tone.fill,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _viewModel.selectExistingShop(shop),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? tone.primary : Colors.transparent,
+              width: 1.4,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tone.isDark ? tone.page : Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.storefront_outlined,
+                  size: 20,
+                  color: tone.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      shop.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: tone.ink,
+                        fontSize: AppTypography.bodySmallSize,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (shop.physicalAddress.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        shop.physicalAddress,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: tone.muted,
+                          fontSize: AppTypography.labelSmallSize,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (selected)
+                Icon(Icons.check_circle_rounded, size: 20, color: tone.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _helper(String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: AuthFlowTone.of(context).muted,
+        fontSize: AppTypography.labelSmallSize,
+        height: 1.4,
+      ),
+    );
+  }
+}
+
+/// Two choices on one track. Deliberately not [SegmentedButton]: its Material
+/// default draws a hard divider and fills the selected half with the theme's
+/// secondary container, which read as a filter control rather than as "pick one
+/// of these two paths".
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = AuthFlowTone.of(context);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: tone.fill,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tone.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _option(
+              context,
+              tone,
+              mode: 'create',
+              icon: Icons.add_business_outlined,
+              label: context.l10n.t('Create Shop'),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: _option(
+              context,
+              tone,
+              mode: 'existing',
+              icon: Icons.link_rounded,
+              label: context.l10n.t('Link Shop'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _option(
+    BuildContext context,
+    AuthFlowTone tone, {
+    required String mode,
+    required IconData icon,
+    required String label,
+  }) {
+    final selected = value == mode;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(mode),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          height: 46,
+          decoration: BoxDecoration(
+            color: selected ? tone.tint : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected
+                  ? tone.primary.withValues(alpha: 0.22)
+                  : Colors.transparent,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: tone.primary.withValues(alpha: 0.10),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: selected ? tone.primary : tone.muted),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected ? tone.primary : tone.muted,
+                    fontSize: AppTypography.labelMediumSize,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact logo row: a tappable surface with a square preview instead of the
+/// 260pt upload banner this form used to reserve for a 1:1 image.
+class _LogoPicker extends StatelessWidget {
+  const _LogoPicker({
+    required this.logoData,
+    required this.logoUrl,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final String? logoData;
+  final String? logoUrl;
+  final bool busy;
+  final VoidCallback onTap;
+
+  bool get _hasLogo =>
+      (logoData != null && logoData!.isNotEmpty) ||
+      (logoUrl != null && logoUrl!.isNotEmpty);
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = AuthFlowTone.of(context);
+
+    return Material(
+      color: tone.fill,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: busy ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tone.border),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: busy
+                      ? Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: tone.primary,
+                            ),
+                          ),
+                        )
+                      : _preview(tone),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.t('Shop Image'),
+                      style: TextStyle(
+                        color: tone.ink,
+                        fontSize: AppTypography.labelMediumSize,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _hasLogo
+                          ? context.l10n.t('Tap to replace photo')
+                          : context.l10n.t('Tap to upload a square logo'),
+                      maxLines: 2,
+                      style: TextStyle(
+                        color: tone.muted,
+                        fontSize: AppTypography.labelSmallSize,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                _hasLogo
+                    ? Icons.edit_outlined
+                    : Icons.add_photo_alternate_outlined,
+                size: 20,
+                color: tone.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _preview(AuthFlowTone tone) {
+    if (logoData != null && logoData!.isNotEmpty) {
+      return Image.memory(
+        base64Decode(logoData!),
+        fit: BoxFit.cover,
+        cacheWidth: 256,
+      );
+    }
+    if (logoUrl != null && logoUrl!.isNotEmpty) {
+      return CachedProductImage(
+        url: logoUrl!,
+        memCacheWidth: 256,
+        errorWidget: _placeholder(tone),
+      );
+    }
+    return _placeholder(tone);
+  }
+
+  Widget _placeholder(AuthFlowTone tone) {
+    return ColoredBox(
+      color: tone.isDark ? tone.page : Colors.white,
+      child: Icon(Icons.storefront_rounded, size: 26, color: tone.primary),
+    );
   }
 }

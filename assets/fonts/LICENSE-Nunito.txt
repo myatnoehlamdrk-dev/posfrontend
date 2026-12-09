@@ -1,0 +1,11 @@
+Nunito
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+These fonts are licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
+
+The bundled files were obtained from:
+  Nunito-Regular, Nunito-SemiBold, Nunito-ExtraBold - https://fonts.google.com/specimen/Nunito
+
+The OFL permits commercial use, bundling and redistribution provided the
+fonts are not sold on their own and this notice travels with them.
