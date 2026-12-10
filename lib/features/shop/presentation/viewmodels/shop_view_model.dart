@@ -236,6 +236,44 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
   bool _hasErrorsIn(List<String> keys) =>
       keys.any((key) => (fieldErrors[key] ?? '').isNotEmpty);
 
+  /// Validate just [key] for one-screen-one-input wizard steps, without
+  /// rejecting fields that belong to later screens.
+  bool validateField(String key) {
+    clearAllFieldErrors();
+
+    switch (key) {
+      case 'name':
+        if (_name.trim().isEmpty) {
+          setFieldError('name', 'Shop name is required');
+        }
+      case 'type':
+        if (_type == null || _type!.trim().isEmpty) {
+          setFieldError('type', 'Shop type is required');
+        }
+      case 'physicalAddress':
+        if (_physicalAddress.trim().isEmpty) {
+          setFieldError('physicalAddress', 'Physical address is required');
+        }
+      case 'ownerName':
+        if (_ownerName.trim().isEmpty) {
+          setFieldError('ownerName', "Owner's name is required");
+        }
+      case 'ownerEmail':
+        if (_ownerEmail.trim().isEmpty) {
+          setFieldError('ownerEmail', "Owner's email is required");
+        } else if (!isValidEmail(_ownerEmail)) {
+          setFieldError('ownerEmail', 'Enter a valid email');
+        }
+      case 'ownerPhone':
+        if (_ownerPhone.trim().isEmpty) {
+          setFieldError('ownerPhone', "Owner's phone is required");
+        }
+    }
+
+    notifyListeners();
+    return !fieldErrors.containsKey(key);
+  }
+
   bool validate() => validateShopStep() && validateOwnerStep();
 
   Future<bool> createShop() async {

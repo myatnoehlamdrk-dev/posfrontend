@@ -147,7 +147,8 @@ class RegisterViewModel extends BaseViewModel with FormValidationMixin {
   bool validateDetailStep() {
     clearAllFieldErrors();
 
-    if (_nrc.trim().isNotEmpty && !_nrcPattern.hasMatch(_nrc.trim().toUpperCase())) {
+    if (_nrc.trim().isNotEmpty &&
+        !_nrcPattern.hasMatch(_nrc.trim().toUpperCase())) {
       setFieldError(
         'nrc',
         'NRC is incomplete — pick state, township, citizenship and serial',
@@ -172,7 +173,10 @@ class RegisterViewModel extends BaseViewModel with FormValidationMixin {
     clearAllFieldErrors();
 
     if (_billingWay.trim().isEmpty) {
-      setFieldError('billingWay', 'Service feed way is required');
+      setFieldError(
+        'billingWay',
+        'Please choose how service fees should be paid.',
+      );
     }
 
     notifyListeners();

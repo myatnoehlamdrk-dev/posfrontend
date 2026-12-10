@@ -22,7 +22,6 @@ import 'package:posfrontend/shared/widgets/app_drawer.dart';
 import 'package:posfrontend/shared/widgets/app_page_backdrop.dart';
 import 'package:posfrontend/shared/widgets/auth_scope.dart';
 import 'package:posfrontend/shared/widgets/shop_scope.dart';
-import 'package:posfrontend/shared/widgets/sync_status_pill.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -134,16 +133,7 @@ class MyApp extends StatelessWidget {
                   // the grid and ambient blooms leave their Scaffold fill
                   // transparent; branded pages cover it with their own colour.
                   child: AppPageBackdrop(
-                    // Floating sync status pill at top-right. Uses Stack so it
-                    // floats above content without taking layout space.
-                    child: Stack(
-                      children: [
-                        // Main app content
-                        child ?? const SizedBox.shrink(),
-                        // Sync status pill (top-right, below status bar)
-                        const SyncStatusPill(),
-                      ],
-                    ),
+                    child: child ?? const SizedBox.shrink(),
                   ),
                 );
               },

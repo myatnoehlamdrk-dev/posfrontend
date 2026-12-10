@@ -218,6 +218,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
             icon: Icons.pin_outlined,
             hint: context.l10n.t('Enter 6-digit code'),
             errorText: errors['otp'],
+            pill: true,
           ),
         ),
         const SizedBox(height: 8),
@@ -240,6 +241,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
           label: context.l10n.t('Verify'),
           loading: loading,
           onPressed: _handleVerify,
+          pill: true,
         ),
         if (_viewModel.errorMessage != null)
           Padding(

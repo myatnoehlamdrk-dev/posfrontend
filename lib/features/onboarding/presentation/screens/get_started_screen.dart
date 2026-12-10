@@ -115,8 +115,8 @@ class GetStartedScreen extends StatelessWidget {
                                   horizontal: 6,
                                 ),
                                 child: Text(
-                                  'Scan products, ring up sales, print receipts '
-                                  'and read today’s numbers — all in one place.',
+                                  ''
+                                  '',
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.poppins(
                                     fontSize: compact ? 12 : 13,
@@ -324,7 +324,7 @@ class _GetStartedButton extends StatelessWidget {
       height: 56,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(999),
           gradient: const LinearGradient(
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -341,7 +341,7 @@ class _GetStartedButton extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(999),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),

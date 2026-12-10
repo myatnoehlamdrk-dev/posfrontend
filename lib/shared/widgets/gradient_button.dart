@@ -27,6 +27,9 @@ class GradientButton extends StatelessWidget {
   /// keeps the flat resting shadow.
   final bool floating;
 
+  /// Full pill rounding instead of the default control radius.
+  final bool pill;
+
   const GradientButton({
     super.key,
     required this.label,
@@ -36,6 +39,7 @@ class GradientButton extends StatelessWidget {
     this.trailing,
     this.gradientColors,
     this.floating = false,
+    this.pill = false,
   });
 
   @override
@@ -83,16 +87,16 @@ class GradientButton extends StatelessWidget {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               ),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(pill ? 999 : AppRadius.md),
         boxShadow: isEnabled
             ? (floating ? _floatingShadow(p) : _restingShadow(p))
             : null,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(pill ? 999 : AppRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(pill ? 999 : AppRadius.md),
           onTap: isEnabled ? onPressed : null,
           child: Center(
             widthFactor: 1,

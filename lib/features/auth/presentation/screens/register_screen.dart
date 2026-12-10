@@ -464,14 +464,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildUserInfoStep(Map<String, String?> errors) {
     return _sectionCard(
       children: [
-        RequiredLabel('Full Name'),
+        RequiredLabel('Full name'),
         TextFormField(
           controller: _nameController,
           textInputAction: TextInputAction.next,
           decoration: appInputDecoration(
             context,
             icon: Icons.person_outline,
-            hint: context.l10n.t('Enter full name'),
+            hint: context.l10n.t('Enter your full name'),
             errorText: errors['name'],
           ),
         ),
@@ -484,7 +484,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           decoration: appInputDecoration(
             context,
             icon: Icons.email_outlined,
-            hint: context.l10n.t('Enter email address'),
+            hint: context.l10n.t('Enter your email address'),
             errorText: errors['email'],
           ),
         ),
@@ -496,7 +496,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           decoration: appInputDecoration(
             context,
             icon: Icons.lock_outline,
-            hint: context.l10n.t('Enter password'),
+            hint: context.l10n.t('Create a password'),
             errorText: errors['password'],
             suffixIcon: IconButton(
               tooltip: 'Toggle password visibility',
@@ -651,6 +651,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // One field per row: the form column is login-width now, so pairing would
     // squeeze each input to roughly 200px and undo the compact column.
     final children = [
+      _helperText(
+        'Everything in this step is optional. Share only what feels relevant to you.',
+      ),
+      const SizedBox(height: 10),
       ...dob,
       const SizedBox(height: 16),
       ...gender,
@@ -669,17 +673,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _buildShopInfoStep(Map<String, String?> errors) {
     final billing = [
-      RequiredLabel('Service Fee Way'),
+      RequiredLabel('Service Fee Method'),
       TextFormField(
         controller: _billingController,
         decoration: appInputDecoration(
           context,
           icon: Icons.payment_outlined,
-          hint: context.l10n.t('Enter service feed way'),
+          hint: context.l10n.t('e.g. Cash, Bank Transfer, Mobile Payment'),
           errorText: errors['billingWay'],
         ),
       ),
-      _helperText('e.g. Cash, Bank Transfer, Mobile Payment, Credit'),
+      _helperText(
+        'Choose how you’d like to pay any service fees. You can update this later.',
+      ),
     ];
 
     // One field per row, matching the login-width form column.
@@ -858,11 +864,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 icon: Icons.save_outlined,
                 loading: _viewModel.isLoading,
                 onPressed: _onRegister,
+                pill: true,
+                floating: true,
               )
             : GradientButton(
                 label: context.l10n.t('Next'),
                 icon: Icons.arrow_forward,
                 onPressed: _goToNextStep,
+                pill: true,
+                floating: true,
               ),
       ),
     );
@@ -972,8 +982,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         const SizedBox(height: 20),
                                         AnimatedSwitcher(
                                           duration: const Duration(
-                                            milliseconds: 220,
+                                            milliseconds: 280,
                                           ),
+                                          switchInCurve: Curves.easeOutCubic,
+                                          switchOutCurve: Curves.easeInCubic,
+                                          transitionBuilder:
+                                              (child, animation) {
+                                                return FadeTransition(
+                                                  opacity: animation,
+                                                  child: SlideTransition(
+                                                    position: Tween<Offset>(
+                                                      begin: const Offset(
+                                                        0.025,
+                                                        0,
+                                                      ),
+                                                      end: Offset.zero,
+                                                    ).animate(animation),
+                                                    child: child,
+                                                  ),
+                                                );
+                                              },
                                           child: KeyedSubtree(
                                             key: ValueKey(_step),
                                             child: switch (_step) {

@@ -9,8 +9,10 @@ InputDecoration appInputDecoration(
   required String hint,
   String? errorText,
   Widget? suffixIcon,
+  bool pill = false,
 }) {
   final p = context.palette;
+  final radius = BorderRadius.circular(pill ? 27 : AppRadius.md);
   return InputDecoration(
     hintText: hint,
     errorText: errorText,
@@ -30,22 +32,22 @@ InputDecoration appInputDecoration(
       vertical: AppSpacing.s16,
     ),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: radius,
       borderSide: BorderSide(color: p.border),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: radius,
       borderSide: BorderSide(color: p.border),
     ),
     // Also `accentText`: the focus ring is a UI component boundary (3:1), and
     // `primary` reaches only 2.25:1 on `surfaceAlt` in dark. Widening it from
     // 1 to 1.5 makes the focus state legible without leaning on colour alone.
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: radius,
       borderSide: BorderSide(color: p.accentText, width: 1.5),
     ),
     errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: radius,
       borderSide: BorderSide(color: p.dangerFg, width: 1.5),
     ),
   );

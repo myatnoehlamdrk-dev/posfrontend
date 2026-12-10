@@ -341,9 +341,12 @@ InputDecoration authFieldDecoration(
   String? errorText,
   Widget? suffixIcon,
   bool enabled = true,
+  bool pill = false,
 }) {
   final tone = AuthFlowTone.of(context);
-  const radius = BorderRadius.all(Radius.circular(14));
+  // `pill` rounds a field to match pill buttons; on multi-line boxes the curve
+  // degrades to rounded-rectangle, never past half the current height.
+  final radius = BorderRadius.all(Radius.circular(pill ? 27 : 14));
 
   OutlineInputBorder side(Color color, [double width = 1]) {
     return OutlineInputBorder(
@@ -372,7 +375,7 @@ InputDecoration authFieldDecoration(
     filled: true,
     fillColor: enabled ? tone.fill : tone.fill.withValues(alpha: 0.6),
     isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+    contentPadding: EdgeInsets.symmetric(horizontal: pill ? 18 : 14, vertical: 16),
     border: side(tone.border),
     enabledBorder: side(tone.border),
     disabledBorder: side(tone.border),
@@ -416,7 +419,7 @@ class AuthPrimaryButton extends StatelessWidget {
                 )
               : null,
           color: enabled ? null : tone.fill,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           boxShadow: enabled
               ? [
                   BoxShadow(
@@ -429,9 +432,9 @@ class AuthPrimaryButton extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(999),
             onTap: enabled ? onPressed : null,
             child: Center(
               child: loading

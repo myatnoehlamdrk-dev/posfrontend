@@ -10,6 +10,7 @@ import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/app_input_decoration.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
 import 'package:posfrontend/shared/widgets/gradient_button.dart';
+import 'package:posfrontend/shared/widgets/recovery_illustrations.dart';
 import 'package:posfrontend/shared/widgets/required_label.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
@@ -137,8 +138,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           },
                           icon: Icon(
                             _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                             color: p.textMuted,
                           ),
                         ),
@@ -168,8 +169,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           },
                           icon: Icon(
                             _obscureConfirm
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                             color: p.textMuted,
                           ),
                         ),
@@ -205,13 +206,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Widget _buildHeaderIcon() {
-    return Image.asset(
-      'assets/shop.png',
-      height: 180,
-      width: 180,
-      fit: BoxFit.contain,
-      cacheWidth: 540,
-      cacheHeight: 540,
+    // Centerpiece illustration, replacing the photographic badge: a
+    // horizontal padlock, accent left block + white keyhole right block.
+    return const SizedBox(
+      width: 240,
+      height: 120,
+      child: LockIllustration(),
     );
   }
 

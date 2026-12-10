@@ -467,7 +467,9 @@ class _SignInScreenState extends State<SignInScreen> {
     required String hint,
     String? errorText,
   }) {
-    const borderRadius = BorderRadius.all(Radius.circular(14));
+    // Pill fields to match the pill CTA: full rounding on a 54-tall box,
+    // wider horizontal insets so text clears the curved edge.
+    const borderRadius = BorderRadius.all(Radius.circular(27));
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(
@@ -481,7 +483,7 @@ class _SignInScreenState extends State<SignInScreen> {
       filled: true,
       fillColor: _inputFill,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: const OutlineInputBorder(
         borderRadius: borderRadius,
         borderSide: BorderSide(color: _border, width: 1),
@@ -676,7 +678,7 @@ class _PrimarySignInButton extends StatelessWidget {
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(27),
           boxShadow: [
             BoxShadow(
               color: _SignInScreenState._primary.withValues(alpha: 0.20),
@@ -693,9 +695,7 @@ class _PrimarySignInButton extends StatelessWidget {
             shadowColor: Colors.transparent,
             foregroundColor: Colors.white,
             disabledForegroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+            shape: const StadiumBorder(),
             padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
           child: loading
@@ -782,9 +782,7 @@ class _SocialButton extends StatelessWidget {
           backgroundColor: Colors.white,
           foregroundColor: _SignInScreenState._ink,
           side: const BorderSide(color: _SignInScreenState._border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 8),
         ),
         child: Row(

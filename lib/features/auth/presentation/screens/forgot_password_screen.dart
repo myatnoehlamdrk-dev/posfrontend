@@ -10,6 +10,7 @@ import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
 import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
+import 'package:posfrontend/shared/widgets/recovery_illustrations.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
 /// Password recovery in two beats: identify the account, then prove it.
@@ -154,13 +155,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Centerpiece illustration — one flat vector per step, centered,
+              // with generous vertical space. The art changes with the step;
+              // the rest of the header stays put.
+              Center(
+                child: SizedBox(
+                  width: 240,
+                  height: _showCode ? 120 : 180,
+                  child: _showCode
+                      ? const OtpIllustration()
+                      : const ForgotPasswordIllustration(),
+                ),
+              ),
+              const SizedBox(height: 32),
               AuthHeading(
-                // The badge is the one constant between the two steps: the
-                // heading changes, the mark does not, so the screen never looks
-                // like a new page.
-                badge: _showCode
-                    ? Icons.mark_email_read_outlined
-                    : Icons.lock_reset_rounded,
                 title: _showCode
                     ? context.l10n.t('Check your inbox')
                     : context.l10n.t('Forgot Password?'),
@@ -172,8 +180,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         'Enter the 6-digit code from the email to continue.',
                       )
                     : context.l10n.t(
-                        'Enter the email tied to your account and we will send '
-                        'you a verification code.',
+                        ''
+                        ,
                       ),
               ),
               const SizedBox(height: 28),
@@ -218,6 +226,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           context,
           icon: Icons.mail_outline_rounded,
           hint: context.l10n.t('Enter your email'),
+          pill: true,
         ),
       ),
       const SizedBox(height: 20),
@@ -398,7 +407,7 @@ class _OtpBoxes extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: tone.fill,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: active || (filled && !focused) ? tone.focus : tone.border,
           width: active ? 1.8 : 1.2,
