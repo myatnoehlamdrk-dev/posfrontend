@@ -11,11 +11,13 @@ import 'package:posfrontend/features/shop/domain/entities/shop.dart'
 import 'package:posfrontend/features/shop/domain/entities/shop_types.dart';
 import 'package:posfrontend/features/shop/presentation/viewmodels/shop_view_model.dart';
 import 'package:posfrontend/features/shop/presentation/widgets/fun_mode_choice.dart';
+import 'package:posfrontend/features/shop/presentation/widgets/shop_created_transition.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
 import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
 import 'package:posfrontend/shared/widgets/cached_product_image.dart';
+import 'package:posfrontend/shared/widgets/wizard_progress_header.dart';
 
 /// Shop onboarding: create a new shop or attach an existing one.
 ///
@@ -49,13 +51,33 @@ class _ShopScreenState extends State<ShopScreen> {
   final _picker = ImagePicker();
 
   final _shopNameController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _ownerNameController = TextEditingController();
-  final _ownerEmailController = TextEditingController();
-  final _ownerPhoneController = TextEditingController();
+  final _addressLine1Controller = TextEditingController();
+  final _addressLine2Controller = TextEditingController();
+  final _cityController = TextEditingController();
+  final _stateController = TextEditingController();
+  final _postalCodeController = TextEditingController();
+  final _countryController = TextEditingController();
   final _shopSearchController = TextEditingController();
   String _searchQuery = '';
   String _searchedQuery = '';
+
+  List<TextEditingController> get _addressControllers => [
+    _addressLine1Controller,
+    _addressLine2Controller,
+    _cityController,
+    _stateController,
+    _postalCodeController,
+    _countryController,
+  ];
+
+  /// The API stores one address string, so the separate address fields are
+  /// joined into a single readable value while the user types.
+  void _syncPhysicalAddress() {
+    final parts = _addressControllers
+        .map((controller) => controller.text.trim())
+        .where((part) => part.isNotEmpty);
+    _viewModel.setPhysicalAddress(parts.join(', '));
+  }
 
   /// True while the picked logo is being compressed and base64-encoded. There
   /// is no upload progress to show — the bytes travel inside the create-shop
@@ -64,7 +86,11 @@ class _ShopScreenState extends State<ShopScreen> {
 
   /// Current single-input screen. Only meaningful in create mode.
   int _step = 0;
-  static const int _stepCount = 7;
+  static const int _stepCount = 4;
+
+  /// Shown after the shop is created or linked, before registration.
+  bool _showCreatedTransition = false;
+  bool _createdTransitionExistingShop = false;
 
   bool get _isFirstStep => _step == 0;
 
@@ -83,27 +109,17 @@ class _ShopScreenState extends State<ShopScreen> {
     _shopNameController.addListener(
       () => _viewModel.setName(_shopNameController.text),
     );
-    _addressController.addListener(
-      () => _viewModel.setPhysicalAddress(_addressController.text),
-    );
-    _ownerNameController.addListener(
-      () => _viewModel.setOwnerName(_ownerNameController.text),
-    );
-    _ownerEmailController.addListener(
-      () => _viewModel.setOwnerEmail(_ownerEmailController.text),
-    );
-    _ownerPhoneController.addListener(
-      () => _viewModel.setOwnerPhone(_ownerPhoneController.text),
-    );
+    for (final controller in _addressControllers) {
+      controller.addListener(_syncPhysicalAddress);
+    }
   }
 
   @override
   void dispose() {
     _shopNameController.dispose();
-    _addressController.dispose();
-    _ownerNameController.dispose();
-    _ownerEmailController.dispose();
-    _ownerPhoneController.dispose();
+    for (final controller in _addressControllers) {
+      controller.dispose();
+    }
     _shopSearchController.dispose();
     _viewModel.dispose();
     super.dispose();
@@ -188,10 +204,9 @@ class _ShopScreenState extends State<ShopScreen> {
 
   void _resetForm() {
     _shopNameController.clear();
-    _addressController.clear();
-    _ownerNameController.clear();
-    _ownerEmailController.clear();
-    _ownerPhoneController.clear();
+    for (final controller in _addressControllers) {
+      controller.clear();
+    }
     _shopSearchController.clear();
     _searchQuery = '';
     _searchedQuery = '';
@@ -242,13 +257,25 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Future<void> _onCreateShop() async {
+    FocusScope.of(context).unfocus();
     final success = await _viewModel.createShop();
     if (success && mounted) {
       _resetForm();
-      Navigator.push(
-        context,
-        AppPageTransitions.authRegister<void>(const RegisterScreen()),
-      );
+      setState(() {
+        _showCreatedTransition = true;
+        _createdTransitionExistingShop = false;
+      });
+    }
+  }
+
+  Future<void> _openRegister() async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      AppPageTransitions.authRegister<void>(const RegisterScreen()),
+    );
+    if (mounted) {
+      setState(() => _showCreatedTransition = false);
     }
   }
 
@@ -279,13 +306,14 @@ class _ShopScreenState extends State<ShopScreen> {
       _viewModel.setError('Please select a shop to continue.');
       return;
     }
+    FocusScope.of(context).unfocus();
     await _viewModel.saveSelectedShop();
     if (mounted) {
       _resetForm();
-      Navigator.push(
-        context,
-        AppPageTransitions.authRegister<void>(const RegisterScreen()),
-      );
+      setState(() {
+        _showCreatedTransition = true;
+        _createdTransitionExistingShop = true;
+      });
     }
   }
 
@@ -294,6 +322,12 @@ class _ShopScreenState extends State<ShopScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
+        if (_showCreatedTransition) {
+          return ShopCreatedTransition(
+            onFinished: _openRegister,
+            existingShop: _createdTransitionExistingShop,
+          );
+        }
         final creating = _viewModel.mode == 'create';
 
         return PopScope(
@@ -324,44 +358,147 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Widget _buildLinkShopScreen() {
-    final tone = AuthFlowTone.of(context);
-    return AuthFlowScaffold(
-      maxWidth: _contentMaxWidth,
-      onRefresh: _refresh,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 500;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AuthHeading(
-                badge: Icons.link_rounded,
-                title: context.l10n.t('Link your shop'),
-                script: context.l10n.t('Find your shop.'),
-                subtitle: context.l10n.t(
-                  'Search for a shop you already run, then continue.',
+    final scheme = Theme.of(context).colorScheme;
+    final t = context.l10n.t;
+
+    return Scaffold(
+      backgroundColor: _createShopWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            WizardProgressHeader(
+              current: 1,
+              total: 1,
+              onBack: _backToModeChoice,
+              backTooltip: t('Back'),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _contentMaxWidth,
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 500;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('Link your shop'),
+                                style: const TextStyle(
+                                  color: _createShopInk,
+                                  fontFamily: 'Nunito',
+                                  fontFamilyFallback: [
+                                    'NotoSansMyanmar',
+                                    'NotoSansThai',
+                                  ],
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.12,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                t('Find your shop.'),
+                                style: const TextStyle(
+                                  color: _createShopMuted,
+                                  fontSize: 15,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                t(''),
+                                style: const TextStyle(
+                                  color: _createShopMuted,
+                                  fontSize: 15,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              ..._buildExistingFlow(wide: wide),
+                              if (_viewModel.errorMessage != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: Text(
+                                    _viewModel.errorMessage!,
+                                    style: const TextStyle(
+                                      color: _createShopAccent,
+                                      fontSize: AppTypography.labelMediumSize,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: 20),
+                              Center(
+                                child: Text(
+                                  t(''),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: _createShopMuted,
+                                    fontSize: AppTypography.labelSmallSize,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              ..._buildExistingFlow(wide: wide),
-              if (_viewModel.errorMessage != null) ...[
-                const SizedBox(height: 16),
-                AuthErrorBanner(message: _viewModel.errorMessage!),
-              ],
-              const SizedBox(height: 20),
-              Text(
-                context.l10n.t(
-                  'Only shops registered to your account appear here.',
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: tone.muted,
-                  fontSize: AppTypography.labelSmallSize,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton(
+                  onPressed: _viewModel.isLoading || _viewModel.isLoadingShops
+                      ? null
+                      : _onUseExistingShop,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
+                    disabledBackgroundColor: scheme.primary.withValues(
+                      alpha: 0.40,
+                    ),
+                    disabledForegroundColor: scheme.onPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                  child: _viewModel.isLoading || _viewModel.isLoadingShops
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: scheme.onPrimary,
+                          ),
+                        )
+                      : Text(t('Link Shop')),
                 ),
               ),
-            ],
-          );
-        },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -369,13 +506,14 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget _buildCreateShopScreen() {
     final errors = _viewModel.fieldErrors;
     final isLastStep = _step == _stepCount - 1;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: _createShopWhite,
       body: SafeArea(
         child: Column(
           children: [
-            _CreateShopTopBar(
+            WizardProgressHeader(
               current: _step + 1,
               total: _stepCount,
               onBack: _isFirstStep ? _backToModeChoice : _goBackStep,
@@ -460,10 +598,12 @@ class _ShopScreenState extends State<ShopScreen> {
                       ? null
                       : (isLastStep ? _onCreateShop : _goToNextStep),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _createShopInk,
-                    foregroundColor: _createShopWhite,
-                    disabledBackgroundColor: _createShopDisabled,
-                    disabledForegroundColor: _createShopWhite,
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    disabledBackgroundColor: colorScheme.primary.withValues(
+                      alpha: 0.40,
+                    ),
+                    disabledForegroundColor: colorScheme.onPrimary,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
@@ -475,12 +615,12 @@ class _ShopScreenState extends State<ShopScreen> {
                     ),
                   ),
                   child: _viewModel.isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: _createShopWhite,
+                            color: colorScheme.onPrimary,
                           ),
                         )
                       : Text(
@@ -502,10 +642,7 @@ class _ShopScreenState extends State<ShopScreen> {
       0 => _buildLogoStep(),
       1 => _buildShopNameStep(errors),
       2 => _buildShopTypeStep(errors),
-      3 => _buildPhysicalAddressStep(errors),
-      4 => _buildOwnerNameStep(errors),
-      5 => _buildOwnerEmailStep(errors),
-      _ => _buildOwnerPhoneStep(errors),
+      _ => _buildPhysicalAddressStep(),
     };
   }
 
@@ -515,10 +652,7 @@ class _ShopScreenState extends State<ShopScreen> {
       0 => t('Shop Image'),
       1 => t('Shop Name'),
       2 => t('Shop Type'),
-      3 => t('Physical Address'),
-      4 => t('Owner Name'),
-      5 => t('Owner Email'),
-      _ => t('Owner Phone'),
+      _ => t('Physical Address'),
     };
   }
 
@@ -526,10 +660,7 @@ class _ShopScreenState extends State<ShopScreen> {
     0 => null,
     1 => 'name',
     2 => 'type',
-    3 => 'physicalAddress',
-    4 => 'ownerName',
-    5 => 'ownerEmail',
-    _ => 'ownerPhone',
+    _ => null,
   };
 
   Widget _buildLogoStep() {
@@ -545,7 +676,6 @@ class _ShopScreenState extends State<ShopScreen> {
     return TextFormField(
       controller: _shopNameController,
       textInputAction: TextInputAction.done,
-      autofocus: true,
       decoration: _createShopFieldDecoration(
         label: context.l10n.t('Shop name'),
         hint: context.l10n.t('Enter shop name'),
@@ -558,24 +688,10 @@ class _ShopScreenState extends State<ShopScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: _viewModel.type,
-          isExpanded: true,
-          autofocus: true,
-          decoration: _createShopFieldDecoration(
-            label: context.l10n.t('Shop type'),
-            hint: context.l10n.t('Select type'),
-            errorText: errors['type'],
-            trailingIcon: const Icon(
-              Icons.expand_more_rounded,
-              color: _createShopMuted,
-              size: 20,
-            ),
-          ),
-          items: ShopTypes.values
-              .map((type) => DropdownMenuItem(value: type, child: Text(type)))
-              .toList(),
-          onChanged: (value) => _viewModel.setType(value),
+        _ShopTypeDropdown(
+          value: _viewModel.type,
+          errorText: errors['type'],
+          onChanged: _viewModel.setType,
         ),
         const SizedBox(height: 8),
         _helper(context.l10n.t('Shop, Services Center, Store or Restaurant.')),
@@ -583,119 +699,190 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  Widget _buildPhysicalAddressStep(Map<String, String?> errors) {
+  Widget _addressField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    String? Function(String?)? validator,
+    TextInputAction textInputAction = TextInputAction.next,
+    Iterable<String>? autofillHints,
+  }) {
     return TextFormField(
-      controller: _addressController,
-      maxLines: 3,
-      autofocus: true,
-      decoration: _createShopFieldDecoration(
-        label: context.l10n.t('Physical address'),
-        hint: context.l10n.t('Enter physical address'),
-        errorText: errors['physicalAddress'],
-      ),
+      controller: controller,
+      textInputAction: textInputAction,
+      textCapitalization: TextCapitalization.words,
+      autofillHints: autofillHints,
+      validator: validator,
+      decoration: _createShopFieldDecoration(label: label, hint: hint),
     );
   }
 
-  Widget _buildOwnerNameStep(Map<String, String?> errors) {
-    return TextFormField(
-      controller: _ownerNameController,
-      textInputAction: TextInputAction.done,
-      autofocus: true,
-      decoration: _createShopFieldDecoration(
-        label: context.l10n.t('Owner name'),
-        hint: context.l10n.t("Enter owner's name"),
-        errorText: errors['ownerName'],
-      ),
-    );
-  }
+  Widget _buildPhysicalAddressStep() {
+    final t = context.l10n.t;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 300;
 
-  Widget _buildOwnerEmailStep(Map<String, String?> errors) {
-    return TextFormField(
-      controller: _ownerEmailController,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.done,
-      autofocus: true,
-      decoration: _createShopFieldDecoration(
-        label: context.l10n.t('Owner email'),
-        hint: context.l10n.t("Enter owner's email"),
-        errorText: errors['ownerEmail'],
-      ),
-    );
-  }
+        final city = _addressField(
+          controller: _cityController,
+          label: t('City / Township (optional)'),
+          hint: t('City or township'),
+          autofillHints: const [AutofillHints.addressCity],
+        );
+        final state = _addressField(
+          controller: _stateController,
+          label: t('State / Region'),
+          hint: t('State or region'),
+          autofillHints: const [AutofillHints.addressState],
+        );
+        final postal = _addressField(
+          controller: _postalCodeController,
+          label: t('Postal code'),
+          hint: t('Postal code'),
+          autofillHints: const [AutofillHints.postalCode],
+        );
+        final country = _addressField(
+          controller: _countryController,
+          label: t('Country'),
+          hint: t('Country'),
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.countryName],
+        );
 
-  Widget _buildOwnerPhoneStep(Map<String, String?> errors) {
-    return TextFormField(
-      controller: _ownerPhoneController,
-      keyboardType: TextInputType.phone,
-      textInputAction: TextInputAction.done,
-      autofocus: true,
-      decoration: _createShopFieldDecoration(
-        label: context.l10n.t('Owner phone'),
-        hint: context.l10n.t("Enter owner's phone number"),
-        errorText: errors['ownerPhone'],
-      ),
+        final fields = <Widget>[
+          _addressField(
+            controller: _addressLine1Controller,
+            label: t('Street address (optional)'),
+            hint: t('Building, street, house number'),
+            autofillHints: const [AutofillHints.streetAddressLine1],
+          ),
+          const SizedBox(height: 14),
+          _addressField(
+            controller: _addressLine2Controller,
+            label: t('Address line 2 (optional)'),
+            hint: t('Apartment, floor, unit'),
+            autofillHints: const [AutofillHints.streetAddressLine2],
+          ),
+          const SizedBox(height: 14),
+        ];
+
+        if (wide) {
+          fields.add(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: city),
+                const SizedBox(width: 12),
+                Expanded(child: state),
+              ],
+            ),
+          );
+        } else {
+          fields.addAll([city, const SizedBox(height: 14), state]);
+        }
+
+        fields.add(const SizedBox(height: 14));
+
+        if (wide) {
+          fields.add(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: postal),
+                const SizedBox(width: 12),
+                Expanded(child: country),
+              ],
+            ),
+          );
+        } else {
+          fields.addAll([postal, const SizedBox(height: 14), country]);
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F8FA),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _createShopBorder),
+          ),
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 18,
+                      color: _createShopMuted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t('Address details (optional)'),
+                        style: const TextStyle(
+                          color: _createShopInk,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t(
+                    'Add an address so customers can find this shop. You can skip this and add it later.',
+                  ),
+                  style: const TextStyle(
+                    color: _createShopMuted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...fields,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
   List<Widget> _buildExistingFlow({required bool wide}) {
+    final t = context.l10n.t;
     return [
-      TextField(
+      TextFormField(
         controller: _shopSearchController,
         textInputAction: TextInputAction.search,
-        decoration: authFieldDecoration(
-          context,
-          icon: Icons.search_rounded,
-          hint: context.l10n.t('Search shop by name, address or owner'),
+        decoration: _createShopFieldDecoration(
+          label: t('Find your shop'),
+          hint: t('Search shop by name, address or owner'),
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_searchQuery.isNotEmpty)
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  tooltip: context.l10n.t('Clear search'),
+                  color: _createShopMuted,
+                  tooltip: t('Clear search'),
                   onPressed: _clearSearch,
                 ),
               IconButton(
-                icon: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 20,
-                  color: AuthFlowTone.of(context).primary,
-                ),
-                tooltip: context.l10n.t('Search'),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                color: Theme.of(context).colorScheme.primary,
+                tooltip: t('Search'),
                 onPressed: _performSearch,
               ),
             ],
           ),
         ),
         onChanged: (value) => setState(() => _searchQuery = value.trim()),
-        onSubmitted: (_) => _performSearch(),
+        onFieldSubmitted: (_) => _performSearch(),
       ),
       const SizedBox(height: 16),
       _buildSearchBody(wide: wide),
-      const SizedBox(height: 20),
-      Row(
-        children: [
-          TextButton(
-            onPressed: _viewModel.isLoading || _viewModel.isLoadingShops
-                ? null
-                : _backToModeChoice,
-            style: TextButton.styleFrom(
-              foregroundColor: AuthFlowTone.of(context).muted,
-              minimumSize: const Size(0, 54),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            child: Text(context.l10n.t('Back')),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: AuthPrimaryButton(
-              label: context.l10n.t('Continue'),
-              loading: _viewModel.isLoading || _viewModel.isLoadingShops,
-              onPressed: _onUseExistingShop,
-            ),
-          ),
-        ],
-      ),
     ];
   }
 
@@ -808,10 +995,10 @@ class _ShopScreenState extends State<ShopScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (shop.physicalAddress.isNotEmpty) ...[
+                    if (shop.physicalAddress?.isNotEmpty == true) ...[
                       const SizedBox(height: 2),
                       Text(
-                        shop.physicalAddress,
+                        shop.physicalAddress!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -844,13 +1031,242 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 }
 
+/// A shop-type picker that drops a real menu from the field itself.
+///
+/// The stock [DropdownButtonFormField] overlay can be easy to miss on a tall
+/// form. This picker anchors the menu to the field, matches its width, and
+/// marks the current choice so the interaction reads as a native drop-down.
+class _ShopTypeDropdown extends StatefulWidget {
+  const _ShopTypeDropdown({
+    required this.value,
+    required this.errorText,
+    required this.onChanged,
+  });
+
+  final String? value;
+  final String? errorText;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<_ShopTypeDropdown> createState() => _ShopTypeDropdownState();
+}
+
+class _ShopTypeDropdownState extends State<_ShopTypeDropdown> {
+  static const Map<String, IconData> _icons = {
+    'Shop': Icons.storefront_rounded,
+    'Services Center': Icons.home_repair_service_rounded,
+    'Store': Icons.local_mall_rounded,
+    'Restaurants': Icons.restaurant_rounded,
+  };
+
+  final MenuController _menu = MenuController();
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final t = context.l10n.t;
+    final value = widget.value;
+    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MenuAnchor(
+              controller: _menu,
+              alignmentOffset: const Offset(0, 8),
+              consumeOutsideTap: true,
+              useRootOverlay: true,
+              animated: true,
+              onOpen: () => setState(() => _open = true),
+              onClose: () => setState(() => _open = false),
+              style: MenuStyle(
+                alignment: AlignmentDirectional.bottomStart,
+                backgroundColor: const WidgetStatePropertyAll(_createShopWhite),
+                surfaceTintColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+                shadowColor: WidgetStatePropertyAll(
+                  Colors.black.withValues(alpha: 0.10),
+                ),
+                elevation: const WidgetStatePropertyAll(6),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: _createShopBorder),
+                  ),
+                ),
+                minimumSize: WidgetStatePropertyAll(Size(width, 0)),
+                maximumSize: WidgetStatePropertyAll(Size(width, 340)),
+              ),
+              menuChildren: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                  child: Text(
+                    t('Choose shop type'),
+                    style: const TextStyle(
+                      color: _createShopMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+                for (final type in ShopTypes.values)
+                  MenuItemButton(
+                    onPressed: () => widget.onChanged(type),
+                    leadingIcon: Icon(
+                      _icons[type] ?? Icons.category_rounded,
+                      size: 20,
+                      color: value == type ? primary : _createShopMuted,
+                    ),
+                    trailingIcon: value == type
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            size: 18,
+                            color: primary,
+                          )
+                        : null,
+                    style: MenuItemButton.styleFrom(
+                      foregroundColor: _createShopInk,
+                      backgroundColor: value == type
+                          ? primary.withValues(alpha: 0.08)
+                          : null,
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: AlignmentDirectional.centerStart,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: TextStyle(
+                        fontSize: 14,
+                        fontWeight: value == type
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    child: Text(type),
+                  ),
+              ],
+              builder: (context, controller, child) {
+                return Semantics(
+                  button: true,
+                  label: value == null
+                      ? t('Shop type')
+                      : '${t('Shop type')}: $value',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => controller.isOpen
+                        ? controller.close()
+                        : controller.open(),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: _createShopWhite,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: hasError
+                              ? _createShopAccent
+                              : _open
+                              ? primary
+                              : _createShopBorder,
+                          width: _open || hasError ? 1.6 : 1,
+                        ),
+                        boxShadow: _open
+                            ? [
+                                BoxShadow(
+                                  color: primary.withValues(alpha: 0.14),
+                                  blurRadius: 0,
+                                  spreadRadius: 3,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _icons[value] ?? Icons.category_outlined,
+                            size: 22,
+                            color: value == null ? _createShopMuted : primary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  t('Shop type'),
+                                  style: const TextStyle(
+                                    color: _createShopMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  value ?? t('Select type'),
+                                  style: TextStyle(
+                                    color: value == null
+                                        ? _createShopMuted
+                                        : _createShopInk,
+                                    fontSize: 15,
+                                    fontWeight: value == null
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 22,
+                              color: _open ? primary : _createShopMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (hasError) ...[
+              const SizedBox(height: 6),
+              Text(
+                widget.errorText!,
+                style: const TextStyle(
+                  color: _createShopAccent,
+                  fontSize: 12,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 const _createShopWhite = Color(0xFFFFFFFF);
 const _createShopInk = Color(0xFF222222);
 const _createShopMuted = Color(0xFF757575);
 const _createShopBorder = Color(0xFFCCCCCC);
-const _createShopDisabled = Color(0xFFD8D8D8);
 const _createShopAccent = Color(0xFFCE1922);
-const _createShopSuccess = Color(0xFF1B873F);
 
 OutlineInputBorder _createShopOutline(Color color, [double width = 1]) {
   return OutlineInputBorder(
@@ -863,12 +1279,13 @@ InputDecoration _createShopFieldDecoration({
   required String label,
   String? hint,
   String? errorText,
-  Widget? trailingIcon,
+  Widget? suffixIcon,
 }) {
   final hasError = errorText != null && errorText.isNotEmpty;
-  Widget? suffixIcon;
-  if (hasError || trailingIcon != null) {
-    suffixIcon = Row(
+
+  Widget? trailing;
+  if (hasError || suffixIcon != null) {
+    trailing = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (hasError) ...[
@@ -877,9 +1294,9 @@ InputDecoration _createShopFieldDecoration({
             color: _createShopAccent,
             size: 20,
           ),
-          if (trailingIcon != null) const SizedBox(width: 6),
+          if (suffixIcon != null) const SizedBox(width: 6),
         ],
-        if (trailingIcon != null) trailingIcon,
+        ?suffixIcon,
       ],
     );
   }
@@ -906,87 +1323,9 @@ InputDecoration _createShopFieldDecoration({
       height: 1.3,
     ),
     errorMaxLines: 2,
-    suffixIcon: suffixIcon,
+    suffixIcon: trailing,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
   );
-}
-
-class _CreateShopTopBar extends StatelessWidget {
-  const _CreateShopTopBar({
-    required this.current,
-    required this.total,
-    required this.onBack,
-    required this.backTooltip,
-  });
-
-  final int current;
-  final int total;
-  final VoidCallback onBack;
-  final String backTooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = total == 0 ? 0.0 : current / total;
-    final complete = current >= total;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onBack,
-                child: Semantics(
-                  button: true,
-                  label: backTooltip,
-                  child: const Icon(
-                    Icons.chevron_left_rounded,
-                    color: _createShopInk,
-                    size: 25,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: SizedBox(
-              height: 4,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: value.clamp(0.0, 1.0),
-                  minHeight: 4,
-                  backgroundColor: _createShopBorder,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    _createShopAccent,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: complete
-                ? const Icon(
-                    Icons.check_circle_rounded,
-                    color: _createShopSuccess,
-                    size: 22,
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Compact logo row: a tappable surface with a square preview instead of the

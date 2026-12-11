@@ -137,6 +137,119 @@ class _ForgotPasswordPainter extends CustomPainter {
       oldDelegate.ink != ink;
 }
 
+/// Check inbox: envelope with opened flap and a green confirmation check.
+class CheckInboxIllustration extends StatelessWidget {
+  const CheckInboxIllustration({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _CheckInboxPainter(
+        accent: _accent(context),
+        muted: _muted(context),
+        ink: _ink(context),
+      ),
+    );
+  }
+}
+
+class _CheckInboxPainter extends CustomPainter {
+  const _CheckInboxPainter({
+    required this.accent,
+    required this.muted,
+    required this.ink,
+  });
+
+  final Color accent;
+  final Color muted;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final outline = Paint()
+      ..color = muted.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final fillWhite = Paint()..color = Colors.white;
+    final accentLine = Paint()
+      ..color = accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Envelope body.
+    final body = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.08, h * 0.28, w * 0.58, h * 0.46),
+      const Radius.circular(10),
+    );
+    canvas.drawRRect(body, fillWhite);
+    canvas.drawRRect(body, outline);
+
+    // Opened flap folding into the envelope.
+    canvas.drawLine(
+      Offset(w * 0.08, h * 0.30),
+      Offset(w * 0.37, h * 0.50),
+      accentLine,
+    );
+    canvas.drawLine(
+      Offset(w * 0.66, h * 0.30),
+      Offset(w * 0.37, h * 0.50),
+      accentLine,
+    );
+
+    // A small inbox notch / content line.
+    canvas.drawLine(
+      Offset(w * 0.17, h * 0.61),
+      Offset(w * 0.53, h * 0.61),
+      Paint()
+        ..color = muted.withValues(alpha: 0.35)
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Confirmation check badge.
+    final checkCenter = Offset(w * 0.78, h * 0.74);
+    canvas.drawCircle(
+      checkCenter,
+      w * 0.12,
+      Paint()..color = const Color(0xFF1B873F),
+    );
+    final check = Path()
+      ..moveTo(checkCenter.dx - w * 0.055, checkCenter.dy + h * 0.01)
+      ..lineTo(checkCenter.dx - w * 0.015, checkCenter.dy + h * 0.045)
+      ..lineTo(checkCenter.dx + w * 0.055, checkCenter.dy - h * 0.045);
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Small accent sparkle above the envelope.
+    canvas.drawCircle(
+      Offset(w * 0.76, h * 0.18),
+      w * 0.035,
+      Paint()..color = accent.withValues(alpha: 0.55),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckInboxPainter oldDelegate) =>
+      oldDelegate.accent != accent ||
+      oldDelegate.muted != muted ||
+      oldDelegate.ink != ink;
+}
+
 /// Verify OTP: horizontal blue key + white capsule badge containing three
 /// asterisks.
 class OtpIllustration extends StatelessWidget {
@@ -145,13 +258,21 @@ class OtpIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _OtpPainter(accent: _accent(context), muted: _muted(context), ink: _ink(context)),
+      painter: _OtpPainter(
+        accent: _accent(context),
+        muted: _muted(context),
+        ink: _ink(context),
+      ),
     );
   }
 }
 
 class _OtpPainter extends CustomPainter {
-  const _OtpPainter({required this.accent, required this.muted, required this.ink});
+  const _OtpPainter({
+    required this.accent,
+    required this.muted,
+    required this.ink,
+  });
 
   final Color accent;
   final Color muted;
@@ -172,12 +293,23 @@ class _OtpPainter extends CustomPainter {
     final keyRingCenter = Offset(w * 0.14, keyY);
     canvas.drawCircle(keyRingCenter, h * 0.16, blueStroke);
     canvas.drawLine(Offset(w * 0.30, keyY), Offset(w * 0.52, keyY), blueStroke);
-    canvas.drawLine(Offset(w * 0.44, keyY), Offset(w * 0.44, keyY + h * 0.10), blueStroke);
-    canvas.drawLine(Offset(w * 0.50, keyY), Offset(w * 0.50, keyY + h * 0.10), blueStroke);
+    canvas.drawLine(
+      Offset(w * 0.44, keyY),
+      Offset(w * 0.44, keyY + h * 0.10),
+      blueStroke,
+    );
+    canvas.drawLine(
+      Offset(w * 0.50, keyY),
+      Offset(w * 0.50, keyY + h * 0.10),
+      blueStroke,
+    );
 
     // White capsule badge.
     final capsuleRect = Rect.fromLTWH(w * 0.50, h * 0.28, w * 0.46, h * 0.44);
-    final capsule = RRect.fromRectAndRadius(capsuleRect, Radius.circular(capsuleRect.height / 2));
+    final capsule = RRect.fromRectAndRadius(
+      capsuleRect,
+      Radius.circular(capsuleRect.height / 2),
+    );
     canvas.drawRRect(capsule, Paint()..color = Colors.white);
     canvas.drawRRect(
       capsule,
@@ -199,7 +331,9 @@ class _OtpPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OtpPainter oldDelegate) =>
-      oldDelegate.accent != accent || oldDelegate.muted != muted || oldDelegate.ink != ink;
+      oldDelegate.accent != accent ||
+      oldDelegate.muted != muted ||
+      oldDelegate.ink != ink;
 }
 
 /// Create New Password: horizontal padlock; accent left block with three
@@ -210,13 +344,21 @@ class LockIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _LockPainter(accent: _accent(context), muted: _muted(context), ink: _ink(context)),
+      painter: _LockPainter(
+        accent: _accent(context),
+        muted: _muted(context),
+        ink: _ink(context),
+      ),
     );
   }
 }
 
 class _LockPainter extends CustomPainter {
-  const _LockPainter({required this.accent, required this.muted, required this.ink});
+  const _LockPainter({
+    required this.accent,
+    required this.muted,
+    required this.ink,
+  });
 
   final Color accent;
   final Color muted;
@@ -250,12 +392,18 @@ class _LockPainter extends CustomPainter {
     );
     canvas.drawArc(shackleRect, math.pi, math.pi, false, shacklePaint);
     canvas.drawLine(
-      Offset(shackleRect.left, shackleRect.center.dy + shackleRect.height * 0.10),
+      Offset(
+        shackleRect.left,
+        shackleRect.center.dy + shackleRect.height * 0.10,
+      ),
       Offset(shackleRect.left, bodyTop + 2),
       shacklePaint,
     );
     canvas.drawLine(
-      Offset(shackleRect.right, shackleRect.center.dy + shackleRect.height * 0.10),
+      Offset(
+        shackleRect.right,
+        shackleRect.center.dy + shackleRect.height * 0.10,
+      ),
       Offset(shackleRect.right, bodyTop + 2),
       shacklePaint,
     );
@@ -291,20 +439,31 @@ class _LockPainter extends CustomPainter {
     );
 
     // Dark keyhole on white right block.
-    final keyholeCenter = Offset(bodyLeft + bodyW * 0.75, bodyTop + bodyH * 0.42);
+    final keyholeCenter = Offset(
+      bodyLeft + bodyW * 0.75,
+      bodyTop + bodyH * 0.42,
+    );
     canvas.drawCircle(keyholeCenter, bodyH * 0.10, Paint()..color = ink);
     final slit = Path()
       ..moveTo(keyholeCenter.dx - bodyH * 0.05, keyholeCenter.dy + bodyH * 0.02)
       ..lineTo(keyholeCenter.dx + bodyH * 0.05, keyholeCenter.dy + bodyH * 0.02)
-      ..lineTo(keyholeCenter.dx + bodyH * 0.025, keyholeCenter.dy + bodyH * 0.24)
-      ..lineTo(keyholeCenter.dx - bodyH * 0.025, keyholeCenter.dy + bodyH * 0.24)
+      ..lineTo(
+        keyholeCenter.dx + bodyH * 0.025,
+        keyholeCenter.dy + bodyH * 0.24,
+      )
+      ..lineTo(
+        keyholeCenter.dx - bodyH * 0.025,
+        keyholeCenter.dy + bodyH * 0.24,
+      )
       ..close();
     canvas.drawPath(slit, Paint()..color = ink);
   }
 
   @override
   bool shouldRepaint(covariant _LockPainter oldDelegate) =>
-      oldDelegate.accent != accent || oldDelegate.muted != muted || oldDelegate.ink != ink;
+      oldDelegate.accent != accent ||
+      oldDelegate.muted != muted ||
+      oldDelegate.ink != ink;
 }
 
 void _drawAsterisks(
@@ -331,7 +490,10 @@ void _drawAsterisks(
     painter.layout();
     painter.paint(
       canvas,
-      Offset(startX + i * spacing - painter.width / 2, center.dy - painter.height / 2),
+      Offset(
+        startX + i * spacing - painter.width / 2,
+        center.dy - painter.height / 2,
+      ),
     );
   }
 }

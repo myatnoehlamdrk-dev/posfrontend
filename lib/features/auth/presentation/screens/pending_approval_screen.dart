@@ -13,8 +13,7 @@ import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
-import 'package:posfrontend/shared/widgets/custom_back_button.dart';
-import 'package:posfrontend/shared/widgets/gradient_button.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
 /// Where a sign-in lands when the credentials are right but the shop has not
@@ -178,15 +177,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: CustomBackButton(
+            leading: CircleBackButton(
               // `busy` must be checked inside the handler: a null `onTap`
-              // makes CustomBackButton fall back to popping on its own, which
+              // makes CircleBackButton fall back to popping on its own, which
               // would leave while a withdrawal is still in flight.
               onTap: () {
                 if (busy) return;
                 Navigator.pop(context);
               },
-              tooltip: context.l10n.t('Back'),
             ),
           ),
           body: SafeArea(
@@ -220,7 +218,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                               context.l10n.t(
                                 rejected
                                     ? 'Request Not Approved'
-                                    : 'Waiting for Approval',
+                                    : 'Wait Approval',
                               ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -236,7 +234,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                                       'The shop declined your request. Withdraw it to try again with this email, or create your own shop.',
                                     )
                                   : context.l10n.t(
-                                      'Your account is linked to this shop but is not active yet. You will be able to sign in once the owner or a manager approves it.',
+                                      'Your account is linked to this shop but is not active yet.',
                                     ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -248,7 +246,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                             const SizedBox(height: 20),
                             _shopCard(p: p),
                             const SizedBox(height: 24),
-                            GradientButton(
+                            AuthPrimaryButton(
                               label: context.l10n.t('Try Again'),
                               loading: widget.viewModel.isLoading,
                               onPressed: busy ? null : _tryAgain,
@@ -262,14 +260,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                                 Icons.storefront_outlined,
                                 size: 18,
                               ),
-                              label: Text(
-                                context.l10n.t('Create Your Own Shop'),
-                              ),
+                              label: Text(context.l10n.t('Create Shop')),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
                                 ),
+                                shape: const StadiumBorder(),
                               ),
                             ),
                             const SizedBox(height: 4),

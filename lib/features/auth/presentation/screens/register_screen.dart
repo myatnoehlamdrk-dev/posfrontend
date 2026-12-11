@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
+import 'package:posfrontend/core/auth/password_policy.dart';
 import 'package:posfrontend/core/di/injection.dart';
 import 'package:posfrontend/features/auth/domain/usecases/register.dart';
 import 'package:posfrontend/features/auth/presentation/viewmodels/register_view_model.dart';
@@ -10,39 +11,9 @@ import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/app_input_decoration.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
-import 'package:posfrontend/shared/widgets/brand_art_veil.dart';
-import 'package:posfrontend/shared/widgets/custom_back_button.dart';
-import 'package:posfrontend/shared/widgets/gradient_button.dart';
-import 'package:posfrontend/shared/widgets/required_label.dart';
-import 'package:posfrontend/shared/widgets/wizard_step_indicator.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
+import 'package:posfrontend/shared/widgets/wizard_progress_header.dart';
 import 'package:mm_nrc_kit/mm_nrc_kit.dart';
-
-/// Layout thresholds, matching the create-shop screen so the two wizards agree
-/// on what "wide" means and a user moving between them sees the same shape.
-///
-/// Three steps rather than two, so the widest step — user detail, with six
-/// fields — is one screen rather than two. The form column is capped at the
-/// login screen's width and keeps one field per row, so a desktop window shows
-/// the same compact column as sign-in instead of a page-wide form.
-class _RegisterLayout {
-  _RegisterLayout._();
-
-  /// Same 768 the product, inventory, sale and shop screens use.
-  static const double twoPaneFrom = 768;
-
-  /// The wizard's form column stops at the login screen's card width. Before
-  /// this, the form could grow to 1040px on a desktop and the inputs read as
-  /// page-wide bars; capping it means every auth screen shows the same compact
-  /// column.
-  static const double formMaxWidth = 460;
-
-  static const double actionsMaxWidth = 640;
-  static const double gutter = 20;
-  static const double wideGutter = 32;
-
-  static double gutterFor(double width) =>
-      width >= twoPaneFrom ? wideGutter : gutter;
-}
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -63,14 +34,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _dobController = TextEditingController();
 
   late final RegisterViewModel _viewModel;
+
+  /// Whether the password field hides its contents.
   bool _obscurePassword = true;
 
   /// True when the account is being attached to a shop that already exists on
   /// the server (the shop wizard's "Link Shop?" path). Those sign-ups wait for
   /// approval, so the form says so before the user commits.
   bool get _isLinkingExistingShop => (_viewModel.shop?.id ?? '').isNotEmpty;
-
-  static const List<String> _genders = ['Male', 'Female', 'Other'];
 
   /// Which of the three wizard steps is showing.
   int _step = 0;
@@ -153,13 +124,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _onRegister() async {
     final navigator = Navigator.of(context);
+    final wasLinkingExistingShop = _isLinkingExistingShop;
     final success = await _viewModel.register();
     if (success && mounted) {
-      // A linked account is only pending until the shop approves it. The
-      // verify screen needs to know so it does not promise a sign-in the
-      // login endpoint will refuse.
-      final pendingApproval =
+      // Created shops are owned by this registrant and need no approval. Only
+      // linked-shop registrations can still be pending shop-owner approval.
+      final membershipPending =
           _viewModel.user?.membershipStatus.toLowerCase().trim() == 'pending';
+      final pendingApproval = wasLinkingExistingShop && membershipPending;
       // Same route as the rest of the auth chain. A plain MaterialPageRoute
       // here came in with the platform's default motion while Back left with
       // this one, so the hand-off into verification looked like an instant
@@ -172,230 +144,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
             // put two verification emails in the inbox on every sign-up.
             sendOnOpen: false,
             pendingApproval: pendingApproval,
+            fromRegister: true,
+            name: _viewModel.name,
           ),
         ),
       );
     }
   }
 
-  /// Brand pane for the wide layout: the register artwork filling the panel,
-  /// with a left-edge gradient so the headline reads on every screen size, plus
-  /// a light scrim on the edges it never covered.
-  Widget _buildArtPane() {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset(
-          'assets/register.png',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerRight,
-              end: Alignment.centerLeft,
-              colors: [
-                Colors.transparent,
-                Colors.black.withValues(alpha: 0.30),
-                Colors.black.withValues(alpha: 0.62),
-              ],
-              stops: const [0.0, 0.55, 1.0],
-            ),
-          ),
-        ),
-        // This artwork is already soft, so it only needs a little more
-        // contrast. Half strength closes the top, right and bottom edges
-        // without taking the image as dark as the reset pane.
-        const BrandArtVeil(intensity: 0.5),
-        // Bottom-anchored, but scrollable when the pane is short. On a
-        // landscape phone this pane is ~330dp tall while the copy below is
-        // ~400dp, and a bare `Positioned` would clip the lockup and the
-        // headline off the top with no way to reach them.
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              const inset = 44.0;
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(inset),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (c.maxHeight - inset * 2)
-                        .clamp(0.0, double.infinity)
-                        .toDouble(),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Image.asset(
-                            'assets/login1.png',
-                            width: 40,
-                            height: 40,
-                            fit: BoxFit.contain,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            context.l10n.t('Smart POS'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppTypography.titleSmallSize,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        context.l10n.t('A home for\nyour shop.'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: AppTypography.displayMediumSize,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.l10n.t(
-                          'Create your account and open the till in minutes — sales, stock, staff and receipts in one place.',
-                        ),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: AppTypography.bodyMediumSize,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      // Tinted rows with rules that fade in from the left and out to
-                      // the right. The tint and the rules share [_heroFade], so the
-                      // colour never starts hard at the edge and the lines on each row's
-                      // top and bottom stay exactly with it.
-                      SizedBox(
-                        width: double.infinity,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _heroHairline(),
-                            _heroRow(Icons.point_of_sale_outlined, 'Checkout'),
-                            _heroHairline(),
-                            _heroRow(Icons.inventory_2_outlined, 'Inventory'),
-                            _heroHairline(),
-                            _heroRow(Icons.receipt_long_outlined, 'Receipts'),
-                            _heroHairline(),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Divider colour for the art-pane list. Fixed white rather than
-  /// palette-driven because the list sits on the brand gradient.
-  static final Color _heroDivider = Colors.white.withValues(alpha: 0.20);
-
-  /// The fade profile shared by a row's tint and its rules, so the colour and
-  /// the top and bottom lines start and end together, and neither begins hard
-  /// at the left edge.
-  LinearGradient _heroFade(Color color) {
-    return LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        color.withValues(alpha: 0),
-        color,
-        color,
-        color.withValues(alpha: 0),
-      ],
-      stops: const [0.0, 0.10, 0.55, 1.0],
-    );
-  }
-
-  /// A horizontal rule that matches the tint of the row it bounds.
-  Widget _heroHairline() {
-    return Container(
-      height: 1,
-      decoration: BoxDecoration(gradient: _heroFade(_heroDivider)),
-    );
-  }
-
-  /// One row in the art-pane list: icon and label on a faint glass tint.
-  Widget _heroRow(IconData icon, String key) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: _heroFade(Colors.white.withValues(alpha: 0.10)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.l10n.t(key),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: AppTypography.labelMediumSize,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The scrollable form column used by both the narrow single-column layout
-  /// and the wide form pane of the split layout.
-  Widget _buildFormScrollView({
-    required double width,
-    required bool isWide,
-    required Widget form,
-    required BoxConstraints constraints,
-  }) {
-    final height = constraints.maxHeight;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        _RegisterLayout.gutterFor(width),
-        20,
-        _RegisterLayout.gutterFor(width),
-        32,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: _RegisterLayout.formMaxWidth,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // On the single-column layout the artwork doubles as a
-              // decorative hero above the form; falls back gracefully on
-              // short screens.
-              if (!isWide && height > 640) ...[
-                Center(
-                  child: Image.asset(
-                    'assets/register.png',
-                    height: 140,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              form,
-            ],
-          ),
+  Widget _formLabel(String text) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+      child: Text(
+        context.l10n.t(text),
+        style: TextStyle(
+          color: p.textPrimary,
+          fontSize: AppTypography.bodySmallSize,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -430,32 +196,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  /// A card of related fields.
+  /// The fields for one wizard step, grouped without the old card chrome.
   ///
-  /// Login's form is a plain card of fields, and this now matches it: the
-  /// wizard's step indicator already says which step is showing, so the old
-  /// icon-plus-title-plus-subtitle header only added height above the fields.
+  /// The create-shop wizard draws its fields directly on the page; matching
+  /// that here keeps the two flows visually continuous.
   Widget _sectionCard({required List<Widget> children}) {
-    final p = context.palette;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.border),
-        boxShadow: [
-          BoxShadow(
-            color: p.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
     );
   }
 
@@ -464,7 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildUserInfoStep(Map<String, String?> errors) {
     return _sectionCard(
       children: [
-        RequiredLabel('Full name'),
+        _formLabel('Full name'),
         TextFormField(
           controller: _nameController,
           textInputAction: TextInputAction.next,
@@ -476,7 +224,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        RequiredLabel('Email'),
+        _formLabel('Email'),
         TextFormField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
@@ -489,30 +237,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        RequiredLabel('Password'),
+        _formLabel('Password'),
         TextFormField(
           controller: _passwordController,
           obscureText: _obscurePassword,
-          decoration: appInputDecoration(
-            context,
-            icon: Icons.lock_outline,
-            hint: context.l10n.t('Create a password'),
-            errorText: errors['password'],
-            suffixIcon: IconButton(
-              tooltip: 'Toggle password visibility',
-              onPressed: () {
-                setState(() {
-                  _obscurePassword = !_obscurePassword;
-                });
-              },
-              icon: Icon(
-                _obscurePassword
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                color: context.palette.textMuted,
+          decoration:
+              appInputDecoration(
+                context,
+                icon: Icons.lock_outline,
+                hint: context.l10n.t('Create a password'),
+                errorText: errors['password'],
+                suffixIcon: IconButton(
+                  tooltip: 'Toggle password visibility',
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: context.palette.textMuted,
+                  ),
+                ),
+              ).copyWith(
+                helperText: context.l10n.t(
+                  'Enter at least ${PasswordPolicy.minLength} characters.',
+                ),
+                helperStyle: TextStyle(
+                  color: context.palette.textMuted,
+                  fontSize: AppTypography.labelSmallSize,
+                ),
               ),
-            ),
-          ),
         ),
       ],
     );
@@ -532,60 +289,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final dob = [
       _optionalLabel('Date of Birth'),
-      TextFormField(
-        controller: _dobController,
-        readOnly: true,
-        onTap: () async {
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: DateTime(2000),
-            firstDate: DateTime(1950),
-            lastDate: DateTime.now(),
-          );
-          if (picked != null) {
-            final formatted =
-                '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-            _dobController.text = formatted;
-            _viewModel.setDob(formatted);
-          }
-        },
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.calendar_today_outlined,
-          hint: context.l10n.t('Select date of birth'),
-        ),
-      ),
+      _DobFields(controller: _dobController),
     ];
 
     final gender = [
-      _optionalLabel('Gender'),
-      DropdownButtonFormField<String>(
-        initialValue: _viewModel.gender,
-        isExpanded: true,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.wc_outlined,
-          hint: context.l10n.t('Select gender'),
-        ),
-        items: _genders
-            .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-            .toList(),
-        onChanged: (value) => _viewModel.setGender(value),
+      _RegisterDropdown(
+        value: _viewModel.gender,
+        label: 'Gender',
+        hint: 'Select gender',
+        leadingIcon: Icons.wc_outlined,
+        options: [
+          _RegisterDropdownOption(
+            value: 'Male',
+            label: 'Male',
+            icon: Icons.male_rounded,
+          ),
+          _RegisterDropdownOption(
+            value: 'Female',
+            label: 'Female',
+            icon: Icons.female_rounded,
+          ),
+          _RegisterDropdownOption(
+            value: 'Other',
+            label: 'Other',
+            icon: Icons.transgender_rounded,
+          ),
+        ],
+        onChanged: _viewModel.setGender,
       ),
     ];
 
     final phone = [
       _optionalLabel('Phone'),
-      TextFormField(
-        controller: _phoneController,
-        keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.next,
-        decoration: appInputDecoration(
-          context,
-          icon: Icons.phone_outlined,
-          hint: context.l10n.t('Phone number'),
-        ),
-      ),
+      _PhoneNumberField(controller: _phoneController),
     ];
 
     final social = [
@@ -651,9 +387,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // One field per row: the form column is login-width now, so pairing would
     // squeeze each input to roughly 200px and undo the compact column.
     final children = [
-      _helperText(
-        'Everything in this step is optional. Share only what feels relevant to you.',
-      ),
+      _helperText(''),
       const SizedBox(height: 10),
       ...dob,
       const SizedBox(height: 16),
@@ -673,7 +407,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _buildShopInfoStep(Map<String, String?> errors) {
     final billing = [
-      RequiredLabel('Service Fee Method'),
+      _formLabel('Service Fee Method'),
       TextFormField(
         controller: _billingController,
         decoration: appInputDecoration(
@@ -838,85 +572,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // ----------------------------------------------------------- navigation
 
-  /// Three numbered pills joined by rules that fill in as the wizard advances.
-  ///
-  /// Delegated to the shared indicator so this and the shop wizard cannot drift
-  /// apart in colour or in when they drop the labels.
-  Widget _buildStepIndicator() {
-    return WizardStepIndicator(
-      labels: const ['User Info', 'User Detail', 'Shop Info'],
-      currentIndex: _step,
-    );
+  String _stepTitle(BuildContext context) {
+    final t = context.l10n.t;
+    return switch (_step) {
+      0 => t('Your account'),
+      1 => t('Your details'),
+      _ => t('Service fee'),
+    };
   }
 
-  /// Next on steps one and two, Register on the last. No back button: back is
-  /// the header button, which is also what the system gesture calls, and having
-  /// a second one at the bottom invites the two disagreeing.
-  Widget _buildActions() {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: _RegisterLayout.actionsMaxWidth,
-        ),
-        child: _isLastStep
-            ? GradientButton(
-                label: context.l10n.t('Register'),
-                icon: Icons.save_outlined,
-                loading: _viewModel.isLoading,
-                onPressed: _onRegister,
-                pill: true,
-                floating: true,
-              )
-            : GradientButton(
-                label: context.l10n.t('Next'),
-                icon: Icons.arrow_forward,
-                onPressed: _goToNextStep,
-                pill: true,
-                floating: true,
-              ),
+  String _stepSubtitle(BuildContext context) {
+    final t = context.l10n.t;
+    return switch (_step) {
+      0 => t('Create your account to open the till in minutes.'),
+      1 => t(
+        'Everything in this step is optional. Share only what feels relevant to you.',
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    final p = context.palette;
-    final wide =
-        MediaQuery.of(context).size.width >= _RegisterLayout.twoPaneFrom;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(bottom: BorderSide(color: p.border, width: 1)),
+      _ => t(
+        'Choose how service fees should be paid. You can update this later.',
       ),
-      child: Row(
-        children: [
-          CustomBackButton(onTap: _goBack),
-          Expanded(
-            child: Center(
-              child: Text(
-                context.l10n.t('Register'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: p.textPrimary,
-                  fontSize: wide ? 20 : 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 48),
-        ],
-      ),
-    );
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.l10n.t;
+
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
+        final errors = _viewModel.fieldErrors;
+
         return PopScope(
           // Past the first step the system gesture steps back instead of
           // leaving the form, so a half-filled registration is never lost to a
@@ -926,151 +612,608 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (!didPop) _goBack();
           },
           child: Scaffold(
-            // Painted behind the scroll view so the bottom of the page, past the
-            // last field and under the action button, is the same colour on every
-            // step and the same colour as the create-shop screen behind it.
-            backgroundColor: Colors.transparent,
-            body: Stack(
-              children: [
-                // Bloom anchored to the middle of the right edge here rather
-                // than the top-right used on sign-in and reset: the light sits
-                // alongside the two-pane form instead of behind a corner, so it
-                // shows on both the single-column and two-pane layouts.
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: const Alignment(0.85, 0),
-                        radius: 1.0,
-                        colors: [
-                          p.primary.withValues(alpha: 0.26),
-                          p.primary.withValues(alpha: 0.12),
-                          p.primary.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
+            backgroundColor: Colors.white,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  WizardProgressHeader(
+                    current: _step + 1,
+                    total: _stepCount,
+                    onBack: _goBack,
+                    backTooltip: t('Back'),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _stepTitle(context),
+                                  style: const TextStyle(
+                                    color: Color(0xFF222222),
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.12,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _stepSubtitle(context),
+                                  style: const TextStyle(
+                                    color: Color(0xFF757575),
+                                    fontSize: 15,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 280),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) {
+                                    return FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0.025, 0),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                  child: KeyedSubtree(
+                                    key: ValueKey(_step),
+                                    child: switch (_step) {
+                                      0 => _buildUserInfoStep(errors),
+                                      1 => _buildUserDetailStep(),
+                                      _ => _buildShopInfoStep(errors),
+                                    },
+                                  ),
+                                ),
+                                if (_viewModel.errorMessage != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: Text(
+                                      _viewModel.errorMessage!,
+                                      style: const TextStyle(
+                                        color: Color(0xFFCE1922),
+                                        fontSize: AppTypography.labelMediumSize,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                // `Positioned.fill` keeps the column's constraints tight: a
-                // plain Stack child is laid out loosely, which would give the
-                // Expanded scroll view an unbounded height.
-                Positioned.fill(
-                  child: SafeArea(
-                    child: Column(
-                      children: [
-                        _buildHeader(),
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final width = constraints.maxWidth;
-                              final isWide =
-                                  width >= _RegisterLayout.twoPaneFrom;
-
-                              return ListenableBuilder(
-                                listenable: _viewModel,
-                                builder: (context, _) {
-                                  final errors = _viewModel.fieldErrors;
-
-                                  final form = Form(
-                                    key: _formKey,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        _buildStepIndicator(),
-                                        const SizedBox(height: 20),
-                                        AnimatedSwitcher(
-                                          duration: const Duration(
-                                            milliseconds: 280,
-                                          ),
-                                          switchInCurve: Curves.easeOutCubic,
-                                          switchOutCurve: Curves.easeInCubic,
-                                          transitionBuilder:
-                                              (child, animation) {
-                                                return FadeTransition(
-                                                  opacity: animation,
-                                                  child: SlideTransition(
-                                                    position: Tween<Offset>(
-                                                      begin: const Offset(
-                                                        0.025,
-                                                        0,
-                                                      ),
-                                                      end: Offset.zero,
-                                                    ).animate(animation),
-                                                    child: child,
-                                                  ),
-                                                );
-                                              },
-                                          child: KeyedSubtree(
-                                            key: ValueKey(_step),
-                                            child: switch (_step) {
-                                              0 => _buildUserInfoStep(errors),
-                                              1 => _buildUserDetailStep(),
-                                              _ => _buildShopInfoStep(errors),
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(height: 28),
-                                        _buildActions(),
-                                        if (_viewModel.errorMessage != null)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 12,
-                                            ),
-                                            child: Text(
-                                              _viewModel.errorMessage!,
-                                              style: const TextStyle(
-                                                color: Colors.red,
-                                                fontSize: AppTypography
-                                                    .labelMediumSize,
-                                              ),
-                                            ),
-                                          ),
-                                        const SizedBox(height: 12),
-                                      ],
-                                    ),
-                                  );
-
-                                  if (isWide) {
-                                    return Row(
-                                      children: [
-                                        Expanded(
-                                          flex: 5,
-                                          child: _buildArtPane(),
-                                        ),
-                                        Expanded(
-                                          flex: 6,
-                                          child: _buildFormScrollView(
-                                            width: constraints.maxWidth,
-                                            isWide: isWide,
-                                            form: form,
-                                            constraints: constraints,
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  }
-                                  return _buildFormScrollView(
-                                    width: constraints.maxWidth,
-                                    isWide: isWide,
-                                    form: form,
-                                    constraints: constraints,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                      ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                    child: AuthPrimaryButton(
+                      label: _isLastStep ? t('Register') : t('Continue'),
+                      onPressed: _isLastStep ? _onRegister : _goToNextStep,
+                      loading: _viewModel.isLoading,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _RegisterDropdownOption {
+  const _RegisterDropdownOption({
+    required this.value,
+    required this.label,
+    this.icon,
+  });
+
+  final String value;
+  final String label;
+  final IconData? icon;
+}
+
+/// Modern anchored drop-down matching the shop-type picker in Create Shop.
+class _RegisterDropdown extends StatefulWidget {
+  const _RegisterDropdown({
+    required this.value,
+    required this.label,
+    required this.hint,
+    required this.options,
+    required this.onChanged,
+    this.leadingIcon,
+  });
+
+  final String? value;
+  final String label;
+  final String hint;
+  final List<_RegisterDropdownOption> options;
+  final ValueChanged<String?> onChanged;
+  final IconData? leadingIcon;
+
+  @override
+  State<_RegisterDropdown> createState() => _RegisterDropdownState();
+}
+
+class _RegisterDropdownState extends State<_RegisterDropdown> {
+  final _menu = MenuController();
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final primary = p.primary;
+    final value = widget.value;
+    final t = context.l10n.t;
+
+    _RegisterDropdownOption? selected;
+    for (final option in widget.options) {
+      if (option.value == value) {
+        selected = option;
+        break;
+      }
+    }
+
+    final valueLabel = selected?.label ?? value;
+    final valueIcon = selected?.icon ?? widget.leadingIcon;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MenuAnchor(
+              controller: _menu,
+              alignmentOffset: const Offset(0, 8),
+              consumeOutsideTap: true,
+              useRootOverlay: true,
+              animated: true,
+              onOpen: () => setState(() => _open = true),
+              onClose: () => setState(() => _open = false),
+              style: MenuStyle(
+                alignment: AlignmentDirectional.bottomStart,
+                backgroundColor: WidgetStatePropertyAll(p.surface),
+                surfaceTintColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+                shadowColor: WidgetStatePropertyAll(
+                  p.cardShadow.withValues(alpha: 0.18),
+                ),
+                elevation: const WidgetStatePropertyAll(8),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: p.border),
+                  ),
+                ),
+                minimumSize: WidgetStatePropertyAll(Size(width, 0)),
+                maximumSize: WidgetStatePropertyAll(Size(width, 340)),
+              ),
+              menuChildren: [
+                for (final option in widget.options)
+                  MenuItemButton(
+                    onPressed: () => widget.onChanged(option.value),
+                    leadingIcon: option.icon == null
+                        ? null
+                        : Icon(
+                            option.icon,
+                            size: 20,
+                            color: value == option.value
+                                ? primary
+                                : p.textMuted,
+                          ),
+                    trailingIcon: value == option.value
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            size: 18,
+                            color: primary,
+                          )
+                        : null,
+                    style: MenuItemButton.styleFrom(
+                      foregroundColor: p.textPrimary,
+                      backgroundColor: value == option.value
+                          ? primary.withValues(alpha: 0.08)
+                          : null,
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: AlignmentDirectional.centerStart,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: TextStyle(
+                        fontSize: 14,
+                        fontWeight: value == option.value
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    child: Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              builder: (context, controller, child) {
+                return Semantics(
+                  button: true,
+                  label: valueLabel == null
+                      ? t(widget.label)
+                      : '${t(widget.label)}: $valueLabel',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => controller.isOpen
+                        ? controller.close()
+                        : controller.open(),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _open ? primary : p.border,
+                          width: _open ? 1.5 : 1,
+                        ),
+                        boxShadow: _open
+                            ? [
+                                BoxShadow(
+                                  color: primary.withValues(alpha: 0.14),
+                                  blurRadius: 0,
+                                  spreadRadius: 3,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        children: [
+                          if (valueIcon != null) ...[
+                            Icon(
+                              valueIcon,
+                              size: 21,
+                              color: value == null ? p.textMuted : primary,
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  t(widget.label),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: p.textMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  valueLabel ?? t(widget.hint),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: value == null
+                                        ? p.textMuted
+                                        : p.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: value == null
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 22,
+                              color: _open ? primary : p.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Date of birth split into separate day, month and year drop-downs.
+///
+/// The selected parts are emitted together as the `YYYY-MM-DD` string the
+/// registration API expects. Incomplete or empty selections emit an empty
+/// string, which keeps date of birth optional.
+class _DobFields extends StatefulWidget {
+  const _DobFields({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  State<_DobFields> createState() => _DobFieldsState();
+}
+
+class _DobFieldsState extends State<_DobFields> {
+  static const List<String> _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  int? _day;
+  int? _month;
+  int? _year;
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = widget.controller.text.trim();
+    final parts = raw.split('-');
+    if (parts.length == 3) {
+      _year = int.tryParse(parts[0]);
+      _month = int.tryParse(parts[1]);
+      _day = int.tryParse(parts[2]);
+      _clampDay();
+    }
+  }
+
+  int get _maxDay {
+    if (_month == null || _year == null) return 31;
+    return DateTime(_year!, _month! + 1, 0).day;
+  }
+
+  void _clampDay() {
+    if (_day != null && _day! > _maxDay) {
+      _day = _maxDay;
+    }
+  }
+
+  void _emit() {
+    if (_day == null || _month == null || _year == null) {
+      widget.controller.text = '';
+      return;
+    }
+    final month = _month!.toString().padLeft(2, '0');
+    final day = _day!.toString().padLeft(2, '0');
+    widget.controller.text = '$_year-$month-$day';
+  }
+
+  void _setDay(int? value) {
+    setState(() {
+      _day = value;
+      _clampDay();
+    });
+    _emit();
+  }
+
+  void _setMonth(int? value) {
+    setState(() {
+      _month = value;
+      _clampDay();
+    });
+    _emit();
+  }
+
+  void _setYear(int? value) {
+    setState(() {
+      _year = value;
+      _clampDay();
+    });
+    _emit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.l10n.t;
+    final currentYear = DateTime.now().year;
+    final years = [for (var y = currentYear; y >= 1950; y--) y];
+
+    final day = _RegisterDropdown(
+      value: _day?.toString(),
+      label: t('Day'),
+      hint: t('Day'),
+      options: [
+        for (var d = 1; d <= _maxDay; d++)
+          _RegisterDropdownOption(value: d.toString(), label: d.toString()),
+      ],
+      onChanged: (value) => _setDay(value == null ? null : int.tryParse(value)),
+    );
+
+    final month = _RegisterDropdown(
+      value: _month?.toString(),
+      label: t('Month'),
+      hint: t('Month'),
+      options: [
+        for (var m = 1; m <= 12; m++)
+          _RegisterDropdownOption(
+            value: m.toString(),
+            label: _monthNames[m - 1],
+          ),
+      ],
+      onChanged: (value) =>
+          _setMonth(value == null ? null : int.tryParse(value)),
+    );
+
+    final year = _RegisterDropdown(
+      value: _year?.toString(),
+      label: t('Year'),
+      hint: t('Year'),
+      options: [
+        for (final y in years)
+          _RegisterDropdownOption(value: y.toString(), label: y.toString()),
+      ],
+      onChanged: (value) =>
+          _setYear(value == null ? null : int.tryParse(value)),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: day),
+        const SizedBox(width: 8),
+        Expanded(child: month),
+        const SizedBox(width: 8),
+        Expanded(child: year),
+      ],
+    );
+  }
+}
+
+/// Phone number with a `+95` / `09` prefix choice.
+///
+/// Keeps the output as a plain phone string, but makes Myanmar's international
+/// `+95` and local `09` styles explicit and saves remembering which to type.
+class _PhoneNumberField extends StatefulWidget {
+  const _PhoneNumberField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  State<_PhoneNumberField> createState() => _PhoneNumberFieldState();
+}
+
+class _PhoneNumberFieldState extends State<_PhoneNumberField> {
+  late final TextEditingController _numberController;
+  String _prefix = '+95';
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = widget.controller.text.trim();
+    if (raw.startsWith('09')) {
+      _prefix = '09';
+    } else {
+      _prefix = '+95';
+    }
+    _numberController = TextEditingController(text: raw);
+    _numberController.addListener(_emit);
+    // `_emit` rewrites `widget.controller`, not `_numberController`, so there is
+    // no listener loop.
+  }
+
+  @override
+  void dispose() {
+    _numberController.removeListener(_emit);
+    _numberController.dispose();
+    super.dispose();
+  }
+
+  String _compose(String prefix, String number) {
+    final trimmed = number.trim();
+    if (trimmed.isEmpty) return '';
+
+    // If a full local or international number was pasted, don't prepend twice.
+    if (trimmed.startsWith('+95') ||
+        trimmed.startsWith('95') ||
+        trimmed.startsWith('09')) {
+      return trimmed;
+    }
+    return '$prefix$trimmed';
+  }
+
+  void _emit() {
+    final trimmed = _numberController.text.trim();
+    if (trimmed.isEmpty) {
+      widget.controller.text = '';
+      return;
+    }
+    widget.controller.text = _compose(_prefix, trimmed);
+  }
+
+  void _setPrefix(String? value) {
+    setState(() {
+      _prefix = value ?? '+95';
+    });
+    _emit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.l10n.t;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.border),
+          ),
+          child: Center(
+            child: DropdownButton<String>(
+              value: _prefix,
+              isDense: true,
+              borderRadius: BorderRadius.circular(12),
+              underline: const SizedBox.shrink(),
+              icon: const Icon(Icons.arrow_drop_down, size: 20),
+              items: const [
+                DropdownMenuItem(value: '+95', child: Text('+95')),
+                DropdownMenuItem(value: '09', child: Text('09')),
+              ],
+              onChanged: _setPrefix,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextFormField(
+            controller: _numberController,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            decoration: appInputDecoration(
+              context,
+              icon: Icons.phone_outlined,
+              hint: t('Phone number'),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

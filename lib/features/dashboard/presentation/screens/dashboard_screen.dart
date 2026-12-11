@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:posfrontend/core/extensions/number_extensions.dart';
+import 'package:posfrontend/core/di/injection.dart';
+import 'package:posfrontend/features/category/domain/repositories/category_repository.dart';
 import 'package:posfrontend/core/network/api_client.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
@@ -15,6 +17,7 @@ import 'package:posfrontend/features/dashboard/domain/entities/dashboard_table.d
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard_tables.dart';
 import 'package:posfrontend/features/dashboard/presentation/screens/dashboard_table_screen.dart';
 import 'package:posfrontend/features/dashboard/presentation/viewmodels/dashboard_view_model.dart';
+import 'package:posfrontend/features/dashboard/presentation/widgets/azura_mobile_dashboard.dart';
 import 'package:posfrontend/features/dashboard/presentation/widgets/dashboard_skeleton.dart';
 import 'package:posfrontend/features/dashboard/presentation/widgets/dashboard_style.dart';
 import 'package:posfrontend/features/dashboard/presentation/widgets/product_row_thumb.dart';
@@ -55,7 +58,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _viewModel = DashboardViewModel(repository: DashboardRepositoryImpl());
+    _viewModel = DashboardViewModel(
+      repository: DashboardRepositoryImpl(),
+      categoryRepository: getIt.isRegistered<CategoryRepository>()
+          ? getIt<CategoryRepository>()
+          : null,
+    );
     _viewModel.load();
     _loadProfileImage();
     _checkDailyStockReport();
@@ -165,9 +173,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ListenableBuilder(
                     listenable: _viewModel,
                     builder: (context, _) {
-                      final gutter = MediaQuery.sizeOf(context).width < 600
-                          ? 16.0
-                          : 24.0;
+                      final mobile = MediaQuery.sizeOf(context).width < 600;
+                      final gutter = mobile ? 12.0 : 24.0;
                       return RefreshableBody(
                         onRefresh: () => _viewModel.load(),
                         child: Center(
@@ -178,7 +185,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Padding(
                               padding: EdgeInsets.symmetric(
                                 horizontal: gutter,
-                                vertical: 12,
+                                vertical: mobile ? 10 : 12,
                               ),
                               child: _buildBody(context, p),
                             ),
@@ -209,6 +216,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           )
         else if (_viewModel.data == null)
           const DashboardSkeleton()
+        else if (MediaQuery.sizeOf(context).width < 600)
+          AzuraMobileDashboard(
+            viewModel: _viewModel,
+            palette: p,
+            onNewSale: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const QuickSaleScreen())),
+            onRestock: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const StockAddScreen())),
+          )
         else ...[
           _buildHeader(context, p),
           const SizedBox(height: 6),
@@ -1584,9 +1602,13 @@ class _HeroLeftSection extends StatelessWidget {
       TrendDirection.down => Icons.trending_down_rounded,
       _ => Icons.trending_flat_rounded,
     };
+    // On phone-width layouts, reserve a lane at the top for the New Sale pill
+    // instead of letting it sit over the sales figure / totals.
+    final compactNewSale =
+        newSaleTap != null && MediaQuery.sizeOf(context).width < 600;
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(24, compactNewSale ? 72 : 24, 24, 24),
       decoration: BoxDecoration(gradient: DashboardStyle.heroGradient(context)),
       child: Stack(
         clipBehavior: Clip.none,
@@ -1777,7 +1799,7 @@ class _HeroNewSaleButton extends StatelessWidget {
               const Icon(Icons.add_rounded, size: 16, color: Colors.white),
               const SizedBox(width: 6),
               Text(
-                'New Sale',
+                context.l10n.t('New Sale'),
                 style: appText(
                   size: AppTypography.labelMediumSize,
                   weight: FontWeight.w600,

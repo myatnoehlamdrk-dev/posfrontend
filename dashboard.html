@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Azura — Mobile Business Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            azura: {
+              bg: '#F6F7FB',
+              card: '#FFFFFF',
+              purple: '#6C47FF',
+              purpleLight: '#F1EEFF',
+              text: '#111827',
+              muted: '#6B7280',
+              border: '#ECEEF5',
+            }
+          },
+          boxShadow: {
+            card: '0 2px 12px -2px rgba(17, 24, 39, 0.04), 0 1px 3px 0 rgba(17, 24, 39, 0.02)',
+            float: '0 10px 25px -5px rgba(108, 71, 255, 0.35), 0 4px 10px -2px rgba(108, 71, 255, 0.2)',
+            nav: '0 -4px 20px rgba(17, 24, 39, 0.05)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbar hiding for horizontal pill rows */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      background-color: #E5E7EB;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (max-width: 480px) {
+      body {
+        background-color: #F6F7FB;
+      }
+    }
+    /* Smooth bar animations */
+    .bar-fill {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Subtle grid background matching Azura */
+    .azura-grid-bg {
+      background-color: #F6F7FB;
+      background-image: 
+        linear-gradient(to right, rgba(108, 71, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(108, 71, 255, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start font-sans text-azura-text antialiased">
+
+  <!-- Mobile App Shell (Centered 412px frame on desktop, 100% fluid on actual phones) -->
+  <div id="appShell" class="relative w-full max-w-[412px] min-h-screen azura-grid-bg sm:my-4 sm:min-h-[844px] sm:rounded-[32px] sm:border sm:border-gray-200/90 sm:shadow-2xl overflow-x-clip flex flex-col transition-colors duration-300">
+
+    <!-- Slim Sticky Top Navigation Bar (44px height) -->
+    <header id="topHeader" class="sticky top-0 z-30 bg-[#F6F7FB]/90 backdrop-blur-md border-b border-azura-border/80 px-3 h-11 flex items-center justify-between transition-colors">
+      <div class="flex items-center gap-2 min-w-0">
+        <button onclick="toggleDrawer()" aria-label="Open menu" class="w-8 h-8 rounded-lg flex items-center justify-center text-azura-purple hover:bg-azura-purpleLight active:scale-95 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="flex items-baseline gap-1.5 truncate">
+          <span class="font-display font-extrabold text-[15px] tracking-tight text-gray-900 dark-text">Azura</span>
+          <span class="text-[11px] font-medium text-gray-500 truncate">· Fri, Dec 11</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="refreshBtn" onclick="refreshDashboard()" aria-label="Refresh data" class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-600 hover:bg-white/80 active:scale-95 transition">
+          <svg id="refreshIcon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button onclick="toggleTheme()" id="themeToggleBtn" aria-label="Toggle theme" class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-600 hover:bg-white/80 active:scale-95 transition">
+          <svg id="themeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <button onclick="showToast('Notifications: 2 out of stock, 11 low stock')" aria-label="Notifications" class="relative w-8 h-8 rounded-lg flex items-center justify-center text-gray-600 hover:bg-white/80 active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        </button>
+
+        <button onclick="showToast('Azura Store Admin')" class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 via-orange-400 to-purple-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs ml-0.5">
+          AZ
+        </button>
+      </div>
+    </header>
+
+    <!-- Main High-Density Scrollable Content -->
+    <main class="flex-1 px-3 pt-2.5 pb-20 space-y-2.5">
+
+      <!-- 1. COMPACT HORIZONTAL HERO REVENUE CARD (~104px height) -->
+      <section id="heroCard" class="relative overflow-hidden rounded-[14px] bg-gradient-to-r from-[#EFEAFF] via-[#F7F5FF] to-white border border-[#E2DAFF] px-3.5 py-2.5 shadow-card flex items-center justify-between gap-2">
+        <!-- Left: Sales Figure + Trend Pill -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-azura-purple"></span>
+            <span class="text-[11px] font-semibold text-gray-600">Total Sales · 12m</span>
+          </div>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span class="text-[12px] font-bold text-gray-500">MMK</span>
+            <span id="heroTotalSales" class="font-display text-[23px] font-extrabold text-gray-900 dark-text tracking-tight leading-none">16,198,000</span>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 whitespace-nowrap">
+              ↓ -97.6% vs last mo
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Inline Sparkline (84x36px) + View Sales -->
+        <div class="flex flex-col items-end justify-between shrink-0">
+          <button onclick="scrollToSection('recentActivitySection')" class="text-[11px] font-semibold text-azura-purple hover:underline whitespace-nowrap">
+            View sales ›
+          </button>
+          <svg viewBox="0 0 84 36" class="w-[84px] h-[36px] mt-1.5 overflow-visible">
+            <defs>
+              <linearGradient id="sparkStrokeCompact" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#C81E1E" />
+                <stop offset="100%" stop-color="#6C47FF" />
+              </linearGradient>
+              <linearGradient id="sparkFillCompact" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#DC2626" stop-opacity="0.2" />
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M 2 30 L 46 30 C 54 30, 60 6, 66 6 C 72 6, 77 20, 82 29 L 82 35 L 2 35 Z" fill="url(#sparkFillCompact)" />
+            <path d="M 2 30 L 46 30 C 54 30, 60 6, 66 6 C 72 6, 77 20, 82 29" fill="none" stroke="url(#sparkStrokeCompact)" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="82" cy="29" r="2.6" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.8" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. HIGH-DENSITY 2x2 KPI GRID (8px gap, 10px padding — fits immediately above the fold) -->
+      <section class="grid grid-cols-2 gap-2">
+        <!-- KPI 1: Total Products -->
+        <div class="kpi-card bg-white rounded-[14px] border border-azura-border p-2.5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-medium text-gray-500">Total Products</span>
+            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70 whitespace-nowrap">11 low</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="font-display text-[19px] font-extrabold text-gray-900 dark-text leading-none">36</span>
+            <button onclick="scrollToSection('inventorySection')" class="text-[10px] font-semibold text-azura-purple whitespace-nowrap">View ›</button>
+          </div>
+          <!-- Mini Segmented Bar -->
+          <div class="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden flex gap-0.5 mt-1.5">
+            <div style="width: 63.9%" class="bg-emerald-500"></div>
+            <div style="width: 30.6%" class="bg-amber-500"></div>
+            <div style="width: 5.5%" class="bg-rose-500"></div>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] text-gray-500 font-medium mt-1">
+            <span><b class="text-emerald-600">23</b> In</span>
+            <span><b class="text-amber-600">11</b> Low</span>
+            <span><b class="text-rose-600">2</b> Out</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Out of Stock Alerts -->
+        <div class="kpi-card bg-white rounded-[14px] border border-azura-border p-2.5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-gray-500">Out of Stock</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="font-display text-[19px] font-extrabold text-gray-900 dark-text leading-none">2 <span class="text-[11px] font-semibold text-gray-500">items</span></span>
+            <button onclick="scrollToSection('lowStockSection')" class="text-[10px] font-bold text-rose-600 whitespace-nowrap">Restock →</button>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden mt-1.5">
+            <div style="width: 14%" class="h-full bg-rose-500 rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] text-gray-500 font-medium mt-1">
+            <span class="text-gray-700 font-semibold">6% out</span>
+            <span>Needs action</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Total Orders -->
+        <div class="kpi-card bg-white rounded-[14px] border border-azura-border p-2.5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-gray-500">Total Orders</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-semibold bg-rose-50 text-rose-600 whitespace-nowrap">↓ 95.4%</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1.5">
+            <span id="kpiTotalOrders" class="font-display text-[19px] font-extrabold text-gray-900 dark-text leading-none">120</span>
+            <span class="text-[10px] text-gray-500 font-medium">0.3 / day</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Avg. Order Value -->
+        <div class="kpi-card bg-white rounded-[14px] border border-azura-border p-2.5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-gray-500">Avg. Order Value</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-semibold bg-rose-50 text-rose-600 whitespace-nowrap">↓ 47.0%</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1.5 gap-1">
+            <div class="truncate">
+              <span class="text-[9.5px] font-bold text-gray-400">MMK </span>
+              <span class="font-display text-[16px] font-extrabold text-gray-900 dark-text leading-none">19,500</span>
+            </div>
+            <span class="text-[9.5px] text-gray-500 font-medium whitespace-nowrap">1.33/ord</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. COMPACT STOCK HEALTH STRIP (Visible at bottom of first view!) -->
+      <section class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="inline-flex p-0.5 rounded-lg bg-gray-100 border border-gray-200/60">
+            <button id="tabProductStock" onclick="switchStockTab('product')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition">
+              Product Stock
+            </button>
+            <button id="tabPackageStock" onclick="switchStockTab('package')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition">
+              Package Stock
+            </button>
+          </div>
+          <button onclick="showToast('Viewing full stock status report')" class="text-[11px] font-semibold text-azura-purple whitespace-nowrap">View all ›</button>
+        </div>
+
+        <div id="stockStatusRows" class="space-y-1.5">
+          <!-- Populated dynamically with compact 28px rows -->
+        </div>
+      </section>
+
+      <!-- 4. COMPACT MONTHLY SALES BAR CHART (155px chart height) -->
+      <section class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between mb-1.5">
+          <div>
+            <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text leading-tight">Monthly Sales</h2>
+            <p id="selectedMonthInfo" class="text-[10.5px] text-gray-500">Tap a bar for breakdown</p>
+          </div>
+          <select id="yearSelect" onchange="updateMonthlyChart(this.value)" class="text-[11px] font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 outline-none focus:border-azura-purple">
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+
+        <div class="relative pt-2.5">
+          <!-- Y-axis & Grid -->
+          <div class="space-y-4 text-[9.5px] text-gray-400 font-medium">
+            <div class="flex items-center gap-1.5"><span class="w-7 text-right">10M</span><div class="flex-1 border-b border-gray-100"></div></div>
+            <div class="flex items-center gap-1.5"><span class="w-7 text-right">7.5M</span><div class="flex-1 border-b border-gray-100"></div></div>
+            <div class="flex items-center gap-1.5"><span class="w-7 text-right">5M</span><div class="flex-1 border-b border-gray-100"></div></div>
+            <div class="flex items-center gap-1.5"><span class="w-7 text-right">2.5M</span><div class="flex-1 border-b border-gray-100"></div></div>
+            <div class="flex items-center gap-1.5"><span class="w-7 text-right">0</span><div class="flex-1 border-b border-gray-200"></div></div>
+          </div>
+
+          <!-- Bars Overlay -->
+          <div id="monthlyBarsContainer" class="absolute inset-x-0 bottom-[18px] top-[12px] pl-9 pr-1 flex items-end justify-between gap-1">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- X-axis Labels -->
+          <div class="pl-9 pr-1 pt-1.5 flex justify-between text-[9.5px] font-medium text-gray-500">
+            <span>Feb</span><span>Apr</span><span>Jun</span><span>Aug</span><span>Oct</span><span>Dec</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PRODUCT ALLOCATION BY CATEGORY (Compact Donut + Legend) -->
+      <section id="inventorySection" class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text">Product Allocation by Category</h2>
+          <button onclick="showToast('Showing all 7 categories')" class="text-[11px] font-semibold text-azura-purple whitespace-nowrap">View all ›</button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="relative w-[112px] h-[112px] shrink-0">
+            <svg id="categoryDonutSvg" viewBox="0 0 120 120" class="w-full h-full -rotate-90"></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="donutCenterCount" class="font-display text-[19px] font-extrabold text-gray-900 dark-text leading-none">31</span>
+              <span id="donutCenterLabel" class="text-[10px] font-medium text-gray-500 mt-0.5">Products</span>
+            </div>
+          </div>
+
+          <div id="categoryLegendList" class="flex-1 space-y-1 max-h-[116px] overflow-y-auto pr-0.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PRODUCT TREND (Compact Segmented Tabs) -->
+      <section class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text">Product Trend</h2>
+          <span id="trendBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">Top Sellers</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-gray-100 mb-2.5">
+          <button id="trendTabMost" onclick="switchTrendTab('most')" class="py-1 px-1.5 rounded-md text-[10.5px] font-semibold bg-white text-emerald-700 shadow-2xs transition">
+            Most Bought
+          </button>
+          <button id="trendTabLeast" onclick="switchTrendTab('least')" class="py-1 px-1.5 rounded-md text-[10.5px] font-semibold text-gray-500 hover:text-gray-800 transition">
+            Least Bought
+          </button>
+          <button id="trendTabNone" onclick="switchTrendTab('none')" class="py-1 px-1.5 rounded-md text-[10.5px] font-semibold text-gray-500 hover:text-gray-800 transition">
+            No Sales
+          </button>
+        </div>
+
+        <div id="trendListContainer" class="space-y-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 7. QUANTITY SOLD BY CATEGORY (Compact Horizontal Bars + Avg 7) -->
+      <section class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text">Quantity Sold by Category</h2>
+          <button id="qtyToggleBtn" onclick="toggleQtyMode()" class="px-2 py-0.5 rounded-full border border-gray-200 bg-gray-50 text-[10.5px] font-semibold text-gray-700 hover:border-azura-purple whitespace-nowrap">
+            By Quantity
+          </button>
+        </div>
+
+        <div class="relative pt-4 pb-0.5">
+          <div style="left: calc(74px + (100% - 102px) * 0.56);" class="absolute top-0 bottom-0 border-l-2 border-dashed border-gray-300 pointer-events-none z-10">
+            <span class="absolute -top-0.5 -translate-x-1/2 bg-white px-1 text-[9.5px] font-semibold text-gray-500 whitespace-nowrap">Avg 7</span>
+          </div>
+
+          <div id="qtyCategoryBars" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. LOW STOCK WATCHLIST (Compact 44px rows, zero vertical text wrapping) -->
+      <section id="lowStockSection" class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text">Low Stock Alerts</h2>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 whitespace-nowrap">5 items</span>
+        </div>
+
+        <div id="lowStockList" class="divide-y divide-gray-100">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 9. PRODUCTS NOT SOLD / IDLE BUBBLE CHART (Compact 165px height) -->
+      <section class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <h2 class="font-display text-[13.5px] font-bold text-gray-900 dark-text">Products Not Sold</h2>
+            <span class="px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-700 text-[10.5px] font-bold">9</span>
+          </div>
+          <button onclick="showToast('Viewing all 9 idle products')" class="text-[11px] font-semibold text-azura-purple whitespace-nowrap">View all ›</button>
+        </div>
+
+        <div class="w-full">
+          <svg viewBox="0 0 340 165" class="w-full h-[155px] overflow-visible">
+            <defs>
+              <radialGradient id="redGlowCompact" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#DC2626" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#DC2626" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <g stroke="#ECEEF5" stroke-width="1">
+              <line x1="34" y1="14" x2="325" y2="14" />
+              <line x1="34" y1="45" x2="325" y2="45" />
+              <line x1="34" y1="76" x2="325" y2="76" />
+              <line x1="34" y1="107" x2="325" y2="107" />
+              <line x1="34" y1="138" x2="325" y2="138" stroke="#D1D5DB" />
+              <line x1="34" y1="14" x2="34" y2="138" stroke="#D1D5DB" />
+              <line x1="106" y1="14" x2="106" y2="138" />
+              <line x1="178" y1="14" x2="178" y2="138" />
+              <line x1="250" y1="14" x2="250" y2="138" />
+            </g>
+
+            <g fill="#6B7280" font-size="9" text-anchor="end">
+              <text x="28" y="48">45</text>
+              <text x="28" y="79">30</text>
+              <text x="28" y="110">15</text>
+              <text x="28" y="141">0</text>
+            </g>
+            <text x="9" y="76" fill="#4B5563" font-size="9" font-weight="600" transform="rotate(-90 9 76)" text-anchor="middle">Stock</text>
+
+            <g fill="#6B7280" font-size="9" text-anchor="middle">
+              <text x="34" y="150">0d</text>
+              <text x="106" y="150">30d</text>
+              <text x="178" y="150">60d</text>
+              <text x="250" y="150">90d</text>
+            </g>
+            <text x="180" y="162" fill="#4B5563" font-size="9" font-weight="600" text-anchor="middle">Days idle</text>
+
+            <!-- Under 36d -->
+            <circle cx="64" cy="123" r="7.5" fill="#D97706" fill-opacity="0.28" stroke="#D97706" stroke-width="1.2" />
+            <circle cx="80" cy="123" r="7.5" fill="#D97706" fill-opacity="0.28" stroke="#D97706" stroke-width="1.2" />
+            <text x="82" y="110" fill="#111827" font-size="9.5" font-weight="700" text-anchor="middle">test graph (20d · 2)</text>
+
+            <!-- Dead Stock Cluster -->
+            <circle cx="264" cy="56" r="38" fill="url(#redGlowCompact)" />
+            <circle cx="220" cy="123" r="8.5" fill="#DC2626" fill-opacity="0.32" stroke="#B91C1C" stroke-width="1.3" />
+            <circle cx="250" cy="122" r="9.5" fill="#DC2626" fill-opacity="0.32" stroke="#B91C1C" stroke-width="1.3" />
+            <circle cx="253" cy="123" r="8.5" fill="#DC2626" fill-opacity="0.32" stroke="#B91C1C" stroke-width="1.3" />
+            <circle cx="224" cy="96" r="15" fill="#DC2626" fill-opacity="0.36" stroke="#B91C1C" stroke-width="1.3" />
+
+            <!-- Burger Cluster -->
+            <circle cx="264" cy="40" r="19" fill="#DC2626" fill-opacity="0.38" stroke="#B91C1C" stroke-width="1.4" />
+            <circle cx="253" cy="50" r="18" fill="#DC2626" fill-opacity="0.38" stroke="#B91C1C" stroke-width="1.4" />
+            <circle cx="254" cy="61" r="18" fill="#DC2626" fill-opacity="0.44" stroke="#991B1B" stroke-width="1.5" />
+            <text x="244" y="64" fill="#111827" font-size="9.5" font-weight="700" text-anchor="middle">Burger (98d · 47)</text>
+          </svg>
+        </div>
+
+        <div class="mt-1.5 pt-2 border-t border-gray-100 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-600">
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400 inline-block"></i>&lt;36d</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-600 inline-block"></i>36d+ risk</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-red-600 inline-block"></i>45d+ dead</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full border border-gray-500 inline-block"></i>Size = Stock</span>
+        </div>
+      </section>
+
+      <!-- 10. RECENT ACTIVITY TABS (Compact 44px cards) -->
+      <section id="recentActivitySection" class="kpi-card bg-white rounded-[14px] border border-azura-border p-3 shadow-card">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="inline-flex p-0.5 rounded-lg bg-gray-100 border border-gray-200/60">
+            <button id="activityTabSales" onclick="switchActivityTab('sales')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition flex items-center gap-1">
+              <span>Recent Sales</span>
+              <span id="salesCountPill" class="px-1.5 rounded-full text-[9.5px] bg-azura-purpleLight text-azura-purple font-bold">120</span>
+            </button>
+            <button id="activityTabProducts" onclick="switchActivityTab('products')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition">
+              Recent Products
+            </button>
+          </div>
+          <button onclick="showToast('Viewing full activity log')" class="text-[11px] font-semibold text-azura-purple whitespace-nowrap">View all ›</button>
+        </div>
+
+        <div id="recentActivityList" class="space-y-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- SLIM STICKY BOTTOM ACTION BAR WITH "+ NEW SALE" CTA -->
+    <div id="bottomNav" class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-azura-border px-3 py-2 shadow-nav flex items-center justify-between gap-2.5 sm:rounded-b-[32px]">
+      <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="flex flex-col items-center justify-center px-2 py-0.5 text-azura-purple">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[9.5px] font-bold mt-0.5">Home</span>
+      </button>
+
+      <button onclick="scrollToSection('inventorySection')" class="flex flex-col items-center justify-center px-2 py-0.5 text-gray-500 hover:text-gray-900">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+        <span class="text-[9.5px] font-medium mt-0.5">Stock</span>
+      </button>
+
+      <button onclick="openNewSaleModal()" class="flex-1 h-9 rounded-xl bg-azura-purple hover:bg-[#5B35F5] active:scale-[0.98] text-white font-display font-bold text-[13px] shadow-float flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>New Sale</span>
+      </button>
+    </div>
+
+    <!-- SIDE NAVIGATION DRAWER -->
+    <div id="navDrawerBackdrop" onclick="toggleDrawer()" class="hidden fixed inset-0 bg-gray-900/40 backdrop-blur-[1px] z-40"></div>
+    <aside id="navDrawer" class="fixed top-0 left-0 bottom-0 w-64 bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-azura-purple text-white font-display font-extrabold flex items-center justify-center">A</div>
+            <span class="font-display font-bold text-lg text-gray-900">Azura POS</span>
+          </div>
+          <button onclick="toggleDrawer()" class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100">✕</button>
+        </div>
+        <nav class="mt-4 space-y-1 text-[14px] font-medium">
+          <a href="#" onclick="toggleDrawer(); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-azura-purpleLight text-azura-purple font-semibold">Dashboard</a>
+          <a href="#recentActivitySection" onclick="toggleDrawer()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-600 hover:bg-gray-50">Sales History (120)</a>
+          <a href="#inventorySection" onclick="toggleDrawer()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-600 hover:bg-gray-50">Inventory & Categories</a>
+          <a href="#lowStockSection" onclick="toggleDrawer()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-600 hover:bg-gray-50">Restock Alerts (5)</a>
+        </nav>
+      </div>
+      <div class="p-3 rounded-2xl bg-gray-50 border border-gray-100 text-[12px] text-gray-500">
+        Azura Mobile v2.4 · Synced
+      </div>
+    </aside>
+
+    <!-- QUICK "+ NEW SALE" / RESTOCK MODAL -->
+    <div id="actionModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/45 backdrop-blur-[1px] p-3">
+      <div class="w-full max-w-[388px] bg-white rounded-[24px] p-5 shadow-2xl border border-gray-100 animate-[fadeIn_0.2s_ease-out]">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="modalTitle" class="font-display text-[17px] font-bold text-gray-900">Record New Sale</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+        <div id="modalBody" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBanner" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300">
+      <div id="toastText" class="px-4 py-2 rounded-full bg-gray-900 text-white text-[12px] font-medium shadow-lg whitespace-nowrap"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // Exact Dataset from User's Screenshots
+    const dashboardData = {
+      totalSales: 16198000,
+      totalOrders: 120,
+      monthlySales: {
+        '2026': [
+          { month: 'Jan', val: 0, label: '0' },
+          { month: 'Feb', val: 0, label: '0' },
+          { month: 'Mar', val: 0, label: '0' },
+          { month: 'Apr', val: 0, label: '0' },
+          { month: 'May', val: 0, label: '0' },
+          { month: 'Jun', val: 0, label: '0' },
+          { month: 'Jul', val: 0, label: '0' },
+          { month: 'Aug', val: 0, label: '0' },
+          { month: 'Sep', val: 2.9, label: '2.9M' },
+          { month: 'Oct', val: 8.7, label: '8.7M' },
+          { month: 'Nov', val: 4.5, label: '4.5M' },
+          { month: 'Dec', val: 0.11, label: '110k' },
+        ],
+        '2025': [
+          { month: 'Jan', val: 1.2, label: '1.2M' },
+          { month: 'Feb', val: 1.8, label: '1.8M' },
+          { month: 'Mar', val: 2.4, label: '2.4M' },
+          { month: 'Apr', val: 2.1, label: '2.1M' },
+          { month: 'May', val: 3.0, label: '3.0M' },
+          { month: 'Jun', val: 2.8, label: '2.8M' },
+          { month: 'Jul', val: 3.5, label: '3.5M' },
+          { month: 'Aug', val: 4.1, label: '4.1M' },
+          { month: 'Sep', val: 3.9, label: '3.9M' },
+          { month: 'Oct', val: 5.2, label: '5.2M' },
+          { month: 'Nov', val: 4.8, label: '4.8M' },
+          { month: 'Dec', val: 6.1, label: '6.1M' },
+        ]
+      },
+      categoriesDonut: [
+        { name: 'Beauty', count: 8, color: '#6C47FF' },
+        { name: 'Electronics', count: 6, color: '#14B8A6' },
+        { name: 'Food & Dining', count: 5, color: '#EF4444' },
+        { name: 'Fashion', count: 4, color: '#F59E0B' },
+        { name: 'Home & Living', count: 4, color: '#22C55E' },
+        { name: 'Accessories', count: 3, color: '#3B82F6' },
+        { name: 'Uncategorized', count: 1, color: '#EC4899' }
+      ],
+      stockStatus: {
+        product: [
+          { label: 'In Stock', count: 23, pct: '63.9%', width: 63.9, color: 'bg-emerald-500', bgSoft: 'bg-emerald-50', textCol: 'text-emerald-600', icon: 'check' },
+          { label: 'Low Stock', count: 11, pct: '30.6%', width: 30.6, color: 'bg-amber-500', bgSoft: 'bg-amber-50', textCol: 'text-amber-600', icon: 'warn' },
+          { label: 'Out of Stock', count: 2, pct: '5.6%', width: 5.6, color: 'bg-rose-500', bgSoft: 'bg-rose-50', textCol: 'text-rose-600', icon: 'x' }
+        ],
+        package: [
+          { label: 'In Stock', count: 11, pct: '78.6%', width: 78.6, color: 'bg-emerald-500', bgSoft: 'bg-emerald-50', textCol: 'text-emerald-600', icon: 'check' },
+          { label: 'Low Stock', count: 3, pct: '21.4%', width: 21.4, color: 'bg-amber-500', bgSoft: 'bg-amber-50', textCol: 'text-amber-600', icon: 'warn' },
+          { label: 'Out of Stock', count: 0, pct: '0.0%', width: 0, color: 'bg-rose-500', bgSoft: 'bg-rose-50', textCol: 'text-rose-600', icon: 'x' }
+        ]
+      },
+      trends: {
+        most: [
+          { name: 'Screenshot Demo Product', sub: '16 sold', badge: '16 sold', tone: 'emerald' },
+          { name: 'Lotion', sub: '9 sold', badge: '9 sold', tone: 'emerald' }
+        ],
+        least: [
+          { name: 'Party Sandwich', sub: '1 sold', badge: '1 sold', tone: 'amber' },
+          { name: 'Sneaker', sub: '1 sold', badge: '1 sold', tone: 'amber' },
+          { name: 'Gold Wire Shaped Earrings', sub: '1 sold', badge: '1 sold', tone: 'amber' }
+        ],
+        none: [
+          { name: 'Burger', sub: 'Never sold · 47 in stock', badge: 'Never sold', tone: 'gray' },
+          { name: 'Ear Phone', sub: 'Never sold', badge: 'Never sold', tone: 'gray' },
+          { name: 'Pizza', sub: 'Never sold', badge: 'Never sold', tone: 'gray' }
+        ]
+      },
+      qtyByCategory: [
+        { name: 'Beauty', qty: 11, rev: 'MMK 4.8M', active: true },
+        { name: 'Fashion', qty: 10, rev: 'MMK 4.2M', active: false },
+        { name: 'Electronics', qty: 9, rev: 'MMK 5.1M', active: false },
+        { name: 'Food', qty: 7, rev: 'MMK 2.1M', active: false }
+      ],
+      lowStockItems: [
+        { name: 'Apple Watch', category: 'Accessories', left: 2, urgent: false },
+        { name: 'Red Bag', category: 'Beauty', left: 1, urgent: true },
+        { name: 'Printer', category: 'Electronics', left: 2, urgent: false },
+        { name: 'Sun Glass S1', category: 'Accessories', left: 2, urgent: false },
+        { name: 'White Bed', category: 'Home', left: 3, urgent: false }
+      ],
+      recentSales: [
+        { id: 1, date: '2026-12', items: 1, total: 'MMK 5,000', payment: 'Cash' },
+        { id: 2, date: '2026-12', items: 2, total: 'MMK 55,000', payment: 'Other' },
+        { id: 3, date: '2026-12', items: 1, total: 'MMK 50,000', payment: 'Cash' },
+        { id: 4, date: '2026-11', items: 1, total: 'MMK 20,000', payment: 'Cash' },
+        { id: 5, date: '2026-11', items: 1, total: 'MMK 20,000', payment: 'Cash' }
+      ],
+      recentProducts: [
+        { id: 1, name: 'testob', category: 'Uncategorized', stock: 1, status: 'low', added: '2026-12' },
+        { id: 2, name: 'test graph', category: 'Uncategorized', stock: 2, status: 'low', added: '2026-12' },
+        { id: 3, name: 'Automated Test', category: 'Electronics', stock: 3, status: 'low', added: '2026-12' },
+        { id: 4, name: 'Screenshot Demo Product', category: 'Uncategorized', stock: 11, status: 'ok', added: '2026-12' },
+        { id: 5, name: 'Myat', category: 'Uncategorized', stock: 6, status: 'ok', added: '2026-12' }
+      ]
+    };
+
+    let qtyMode = 'qty'; // 'qty' or 'rev'
+
+    // 3. Render Compact Stock Status Rows (28px height)
+    function switchStockTab(type) {
+      const btnProd = document.getElementById('tabProductStock');
+      const btnPkg = document.getElementById('tabPackageStock');
+
+      if (type === 'product') {
+        btnProd.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition';
+        btnPkg.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition';
+      } else {
+        btnPkg.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition';
+        btnProd.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition';
+      }
+
+      const rows = dashboardData.stockStatus[type];
+      const container = document.getElementById('stockStatusRows');
+
+      container.innerHTML = rows.map(row => {
+        const iconSvg = row.icon === 'check'
+          ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+          : row.icon === 'warn'
+          ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`
+          : `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+
+        return `
+          <div class="h-7 flex items-center gap-2">
+            <div class="w-6 h-6 rounded-lg ${row.bgSoft} ${row.textCol} flex items-center justify-center shrink-0">
+              ${iconSvg}
+            </div>
+            <span class="w-20 text-[12px] font-semibold text-gray-800 whitespace-nowrap">${row.label}</span>
+            <div class="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+              <div style="width: ${row.width}%" class="h-full rounded-full ${row.color} bar-fill"></div>
+            </div>
+            <div class="w-16 text-right whitespace-nowrap">
+              <span class="text-[12px] font-bold text-gray-900">${row.count}</span>
+              <span class="text-[10.5px] text-gray-400 ml-1">${row.pct}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 4. Render Compact Product Trend Switcher
+    function switchTrendTab(tab) {
+      const tabs = {
+        most: { el: document.getElementById('trendTabMost'), activeClass: 'py-1 px-1.5 rounded-md text-[10.5px] font-semibold bg-white text-emerald-700 shadow-2xs transition', badge: 'Top Sellers', badgeClass: 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700' },
+        least: { el: document.getElementById('trendTabLeast'), activeClass: 'py-1 px-1.5 rounded-md text-[10.5px] font-semibold bg-white text-amber-700 shadow-2xs transition', badge: 'Slow Movers', badgeClass: 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700' },
+        none: { el: document.getElementById('trendTabNone'), activeClass: 'py-1 px-1.5 rounded-md text-[10.5px] font-semibold bg-white text-gray-800 shadow-2xs transition', badge: '0 Sales', badgeClass: 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600' }
+      };
+
+      const inactiveClass = 'py-1 px-1.5 rounded-md text-[10.5px] font-semibold text-gray-500 hover:text-gray-800 transition';
+      Object.keys(tabs).forEach(k => {
+        tabs[k].el.className = k === tab ? tabs[k].activeClass : inactiveClass;
+      });
+
+      const badgeEl = document.getElementById('trendBadge');
+      badgeEl.textContent = tabs[tab].badge;
+      badgeEl.className = tabs[tab].badgeClass;
+
+      const items = dashboardData.trends[tab];
+      const container = document.getElementById('trendListContainer');
+
+      container.innerHTML = items.map(item => {
+        const bgBox = item.tone === 'emerald' ? 'bg-emerald-50/70 border-emerald-100'
+                    : item.tone === 'amber' ? 'bg-amber-50/70 border-amber-100'
+                    : 'bg-gray-50 border-gray-100';
+        const pillCol = item.tone === 'emerald' ? 'bg-emerald-100/80 text-emerald-800'
+                      : item.tone === 'amber' ? 'bg-amber-100/80 text-amber-800'
+                      : 'bg-gray-200/70 text-gray-700';
+
+        return `
+          <div class="h-11 px-2.5 rounded-xl border ${bgBox} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-lg bg-white border border-gray-200/70 flex items-center justify-center text-gray-500 shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[12px] font-semibold text-gray-900 truncate leading-tight">${item.name}</p>
+                <p class="text-[10px] text-gray-500 leading-tight mt-0.5">${item.sub}</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${pillCol} whitespace-nowrap shrink-0">
+              ${item.badge}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 5. Render Compact Quantity Sold by Category
+    function renderQtyByCategory() {
+      const container = document.getElementById('qtyCategoryBars');
+      const maxQty = 12.5;
+
+      container.innerHTML = dashboardData.qtyByCategory.map(cat => {
+        const pct = (cat.qty / maxQty) * 100;
+        const barBg = cat.active ? 'bg-azura-purple' : 'bg-[#D8CEFF]';
+        const valueLabel = qtyMode === 'qty' ? cat.qty : cat.rev;
+
+        return `
+          <div class="flex items-center gap-2">
+            <span class="w-[68px] text-right text-[11.5px] font-medium text-gray-600 truncate shrink-0">${cat.name}</span>
+            <div class="flex-1 h-4 rounded bg-gray-100/90 flex items-center pr-1.5">
+              <div style="width: ${pct}%" class="h-full rounded ${barBg} bar-fill"></div>
+              <span class="ml-1.5 text-[10.5px] font-bold text-gray-900 whitespace-nowrap">${valueLabel}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 4. Render Product Trend Switcher
+    function switchTrendTab(tab) {
+      const tabs = {
+        most: { el: document.getElementById('trendTabMost'), activeClass: 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-emerald-700 shadow-sm transition', badge: 'Top Sellers', badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700' },
+        least: { el: document.getElementById('trendTabLeast'), activeClass: 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-amber-700 shadow-sm transition', badge: 'Slow Movers', badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700' },
+        none: { el: document.getElementById('trendTabNone'), activeClass: 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-gray-800 shadow-sm transition', badge: '0 Sales', badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600' }
+      };
+
+      const inactiveClass = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition';
+      Object.keys(tabs).forEach(k => {
+        tabs[k].el.className = k === tab ? tabs[k].activeClass : inactiveClass;
+      });
+
+      const badgeEl = document.getElementById('trendBadge');
+      badgeEl.textContent = tabs[tab].badge;
+      badgeEl.className = tabs[tab].badgeClass;
+
+      const items = dashboardData.trends[tab];
+      const container = document.getElementById('trendListContainer');
+
+      container.innerHTML = items.map(item => {
+        const bgBox = item.tone === 'emerald' ? 'bg-emerald-50/70 border-emerald-100'
+                    : item.tone === 'amber' ? 'bg-amber-50/70 border-amber-100'
+                    : 'bg-gray-50 border-gray-100';
+        const pillCol = item.tone === 'emerald' ? 'bg-emerald-100/80 text-emerald-800'
+                      : item.tone === 'amber' ? 'bg-amber-100/80 text-amber-800'
+                      : 'bg-gray-200/70 text-gray-700';
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${bgBox}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white border border-gray-200/70 flex items-center justify-center text-gray-500 shrink-0 shadow-2xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-gray-900 truncate">${item.name}</p>
+                <p class="text-[11px] text-gray-500">${item.sub}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${pillCol} whitespace-nowrap shrink-0">
+              ${item.badge}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 5. Render Quantity Sold by Category
+    function renderQtyByCategory() {
+      const container = document.getElementById('qtyCategoryBars');
+      const maxQty = 12.5;
+
+      container.innerHTML = dashboardData.qtyByCategory.map(cat => {
+        const pct = (cat.qty / maxQty) * 100;
+        const barBg = cat.active ? 'bg-azura-purple' : 'bg-[#D8CEFF]';
+        const valueLabel = qtyMode === 'qty' ? cat.qty : cat.rev;
+
+        return `
+          <div class="flex items-center gap-2.5">
+            <span class="w-[74px] text-right text-[12px] font-medium text-gray-600 truncate shrink-0">${cat.name}</span>
+            <div class="flex-1 h-5 rounded-md bg-gray-100/90 flex items-center pr-2">
+              <div style="width: ${pct}%" class="h-full rounded-md ${barBg} bar-fill"></div>
+              <span class="ml-2 text-[11px] font-bold text-gray-900 whitespace-nowrap">${valueLabel}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleQtyMode() {
+      qtyMode = qtyMode === 'qty' ? 'rev' : 'qty';
+      document.getElementById('qtyToggleBtn').textContent = qtyMode === 'qty' ? 'By Quantity' : 'By Revenue';
+      renderQtyByCategory();
+    }
+
+    // 6. Render Compact Low Stock / Restock Watchlist (44px rows)
+    function renderLowStockList() {
+      const container = document.getElementById('lowStockList');
+      container.innerHTML = dashboardData.lowStockItems.map((item, idx) => {
+        const pillClass = item.urgent
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200';
+
+        return `
+          <div class="h-11 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/80 flex items-center justify-center text-gray-500 shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[12.5px] font-semibold text-gray-900 truncate leading-tight">${item.name}</p>
+                <span class="block text-[10px] font-medium text-gray-500 leading-tight">${item.category}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${pillClass} whitespace-nowrap">
+                ${item.left} left
+              </span>
+              <button onclick="openRestockModal(${idx})" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold whitespace-nowrap transition active:scale-95">
+                Restock →
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 7. Render Compact Recent Activity Tabs (44px rows)
+    function switchActivityTab(tab) {
+      const btnSales = document.getElementById('activityTabSales');
+      const btnProds = document.getElementById('activityTabProducts');
+      const container = document.getElementById('recentActivityList');
+
+      if (tab === 'sales') {
+        btnSales.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition flex items-center gap-1';
+        btnProds.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition';
+
+        container.innerHTML = dashboardData.recentSales.map(sale => {
+          const payBadge = sale.payment === 'Cash'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-gray-100 text-gray-700 border-gray-200';
+
+          return `
+            <div class="h-11 px-2.5 rounded-xl bg-gray-50/80 border border-gray-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded bg-white border border-gray-200/80 text-[10px] font-bold text-gray-500 flex items-center justify-center shrink-0">
+                  ${sale.id}
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1">
+                    <span class="font-display text-[12.5px] font-bold text-gray-900 leading-tight">${sale.total}</span>
+                    <span class="text-[10px] text-gray-400">· ${sale.items} ${sale.items === 1 ? 'item' : 'items'}</span>
+                  </div>
+                  <p class="text-[10px] text-gray-500 leading-tight">${sale.date}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${payBadge} whitespace-nowrap">
+                  ${sale.payment}
+                </span>
+                <button onclick="showToast('Receipt #${sale.id} (${sale.total}) opened')" aria-label="View receipt" class="w-7 h-7 rounded-lg bg-white border border-gray-200/80 text-gray-500 hover:text-azura-purple flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        btnProds.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-900 shadow-2xs transition';
+        btnSales.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition flex items-center gap-1';
+
+        container.innerHTML = dashboardData.recentProducts.map(prod => {
+          const dotColor = prod.status === 'low' ? 'bg-amber-600' : 'bg-emerald-600';
+          return `
+            <div class="h-11 px-2.5 rounded-xl bg-gray-50/80 border border-gray-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded bg-white border border-gray-200/80 text-[10px] font-bold text-gray-500 flex items-center justify-center shrink-0">
+                  ${prod.id}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[12.5px] font-semibold text-gray-900 truncate leading-tight">${prod.name}</p>
+                  <div class="flex items-center gap-1 mt-0.5">
+                    <span class="px-1.5 py-0.2 rounded bg-white border border-gray-200/80 text-[9.5px] font-medium text-gray-600 whitespace-nowrap">
+                      ${prod.category}
+                    </span>
+                    <span class="text-[9.5px] text-gray-400">· ${prod.added}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-gray-200/70 shrink-0 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                <span class="text-[11px] font-bold text-gray-900">${prod.stock}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Interactive Modals & Helpers
+    function openNewSaleModal() {
+      document.getElementById('modalTitle').textContent = 'Record New Sale';
+      document.getElementById('modalBody').innerHTML = `
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">Select Product</label>
+          <select id="saleItemSelect" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-[13px] font-medium text-gray-800 outline-none focus:border-azura-purple">
+            <option value="25000">Screenshot Demo Product — MMK 25,000</option>
+            <option value="15000">Lotion — MMK 15,000</option>
+            <option value="50000">Apple Watch — MMK 50,000</option>
+            <option value="5000">Party Sandwich — MMK 5,000</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Quantity</label>
+            <input id="saleQtyInput" type="number" min="1" value="1" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-[13px] font-semibold text-gray-800 outline-none focus:border-azura-purple" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Payment</label>
+            <select id="salePaySelect" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-[13px] font-medium text-gray-800 outline-none focus:border-azura-purple">
+              <option value="Cash">Cash</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="submitNewSale()" class="w-full mt-2 py-2.5 rounded-xl bg-azura-purple hover:bg-[#5B35F5] text-white font-display font-bold text-[14px] shadow-md transition">
+          Complete Sale
+        </button>
+      `;
+      document.getElementById('actionModal').classList.remove('hidden');
+    }
+
+    function submitNewSale() {
+      const price = parseInt(document.getElementById('saleItemSelect').value, 10);
+      const qty = Math.max(1, parseInt(document.getElementById('saleQtyInput').value, 10) || 1);
+      const payment = document.getElementById('salePaySelect').value;
+      const amount = price * qty;
+
+      dashboardData.totalSales += amount;
+      dashboardData.totalOrders += 1;
+
+      document.getElementById('heroTotalSales').textContent = dashboardData.totalSales.toLocaleString();
+      document.getElementById('kpiTotalOrders').textContent = dashboardData.totalOrders;
+      document.getElementById('salesCountPill').textContent = dashboardData.totalOrders;
+
+      dashboardData.recentSales.unshift({
+        id: dashboardData.totalOrders,
+        date: '2026-12',
+        items: qty,
+        total: `MMK ${amount.toLocaleString()}`,
+        payment
+      });
+      dashboardData.recentSales.pop();
+
+      switchActivityTab('sales');
+      closeModal();
+      showToast(`Sale recorded: MMK ${amount.toLocaleString()}`);
+    }
+
+    function openRestockModal(idx) {
+      const item = dashboardData.lowStockItems[idx];
+      document.getElementById('modalTitle').textContent = `Restock ${item.name}`;
+      document.getElementById('modalBody').innerHTML = `
+        <p class="text-[12px] text-gray-500">Current stock: <strong class="text-gray-900">${item.left} left</strong> (${item.category})</p>
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">Add Stock Quantity</label>
+          <input id="restockQtyInput" type="number" min="1" value="10" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-[13px] font-semibold text-gray-800 outline-none focus:border-azura-purple" />
+        </div>
+        <button onclick="confirmRestock(${idx})" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-[14px] shadow-md transition">
+          Confirm Restock
+        </button>
+      `;
+      document.getElementById('actionModal').classList.remove('hidden');
+    }
+
+    function confirmRestock(idx) {
+      const addQty = Math.max(1, parseInt(document.getElementById('restockQtyInput').value, 10) || 5);
+      dashboardData.lowStockItems[idx].left += addQty;
+      dashboardData.lowStockItems[idx].urgent = dashboardData.lowStockItems[idx].left <= 1;
+      renderLowStockList();
+      closeModal();
+      showToast(`Added +${addQty} units to ${dashboardData.lowStockItems[idx].name}`);
+    }
+
+    function closeModal() {
+      document.getElementById('actionModal').classList.add('hidden');
+    }
+
+    function toggleDrawer() {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('navDrawerBackdrop');
+      const isClosed = drawer.classList.contains('-translate-x-full');
+      if (isClosed) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    let isDarkTheme = false;
+    function toggleTheme() {
+      isDarkTheme = !isDarkTheme;
+      const shell = document.getElementById('appShell');
+      const header = document.getElementById('topHeader');
+      const hero = document.getElementById('heroCard');
+      const nav = document.getElementById('bottomNav');
+      const cards = document.querySelectorAll('.kpi-card');
+      const darkTexts = document.querySelectorAll('.dark-text');
+
+      if (isDarkTheme) {
+        shell.classList.remove('azura-grid-bg');
+        shell.classList.add('bg-[#0F1117]', 'text-gray-100');
+        header.classList.remove('bg-[#F6F7FB]/90', 'border-azura-border/80');
+        header.classList.add('bg-[#0F1117]/90', 'border-gray-800');
+        hero.classList.remove('from-[#EFEAFF]', 'via-[#F7F5FF]', 'to-white', 'border-[#E2DAFF]');
+        hero.classList.add('from-[#1E1938]', 'via-[#181B26]', 'to-[#161923]', 'border-indigo-900/60');
+        nav.classList.remove('bg-white/95', 'border-azura-border');
+        nav.classList.add('bg-[#161923]/95', 'border-gray-800');
+        cards.forEach(c => {
+          c.classList.remove('bg-white', 'border-azura-border');
+          c.classList.add('bg-[#161923]', 'border-gray-800');
+        });
+        darkTexts.forEach(t => {
+          t.classList.remove('text-gray-900');
+          t.classList.add('text-white');
+        });
+        showToast('Dark theme enabled');
+      } else {
+        shell.classList.add('azura-grid-bg');
+        shell.classList.remove('bg-[#0F1117]', 'text-gray-100');
+        header.classList.add('bg-[#F6F7FB]/90', 'border-azura-border/80');
+        header.classList.remove('bg-[#0F1117]/90', 'border-gray-800');
+        hero.classList.add('from-[#EFEAFF]', 'via-[#F7F5FF]', 'to-white', 'border-[#E2DAFF]');
+        hero.classList.remove('from-[#1E1938]', 'via-[#181B26]', 'to-[#161923]', 'border-indigo-900/60');
+        nav.classList.add('bg-white/95', 'border-azura-border');
+        nav.classList.remove('bg-[#161923]/95', 'border-gray-800');
+        cards.forEach(c => {
+          c.classList.add('bg-white', 'border-azura-border');
+          c.classList.remove('bg-[#161923]', 'border-gray-800');
+        });
+        darkTexts.forEach(t => {
+          t.classList.add('text-gray-900');
+          t.classList.remove('text-white');
+        });
+        showToast('Light theme enabled');
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    // Initialize all sections on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateMonthlyChart('2026');
+      renderCategoryDonut();
+      switchStockTab('product');
+      switchTrendTab('most');
+      renderQtyByCategory();
+      renderLowStockList();
+      switchActivityTab('sales');
+    });
+  </script>
+</body>
+</html>

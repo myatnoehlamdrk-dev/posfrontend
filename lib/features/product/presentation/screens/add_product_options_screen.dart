@@ -137,7 +137,7 @@ class _AddProductOptionsScreenState extends State<AddProductOptionsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _hero(context, isWide),
+                        _hero(context),
                         const SizedBox(height: 32),
                         _workflowSection(context),
                         const SizedBox(height: 28),
@@ -154,51 +154,11 @@ class _AddProductOptionsScreenState extends State<AddProductOptionsScreen> {
     );
   }
 
-  Widget _hero(BuildContext context, bool isWide) {
-    final p = context.palette;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final text = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: Text(
-                context.l10n.t(
-                  'Select an intake workflow matched to your speed and data depth — from rapid counter entry to full multi-variant catalog publishing.',
-                ),
-                style: TextStyle(
-                  color: p.textSecondary,
-                  fontSize: AppTypography.bodyMediumSize,
-                  height: 1.55,
-                ),
-              ),
-            ),
-          ],
-        );
-
-        final toggle = _ViewToggle(
-          grid: _gridView,
-          onGrid: () => setState(() => _gridView = true),
-          onList: () => setState(() => _gridView = false),
-        );
-
-        if (constraints.maxWidth < 780) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [text, const SizedBox(height: 20), toggle],
-          );
-        }
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: text),
-            const SizedBox(width: 32),
-            toggle,
-          ],
-        );
-      },
+  Widget _hero(BuildContext context) {
+    return _ViewToggle(
+      grid: _gridView,
+      onGrid: () => setState(() => _gridView = true),
+      onList: () => setState(() => _gridView = false),
     );
   }
 

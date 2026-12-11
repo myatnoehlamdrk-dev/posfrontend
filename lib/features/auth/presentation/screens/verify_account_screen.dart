@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/core/di/injection.dart';
 import 'package:posfrontend/features/auth/domain/usecases/verify_account.dart';
 import 'package:posfrontend/features/auth/presentation/viewmodels/verify_account_view_model.dart';
+import 'package:posfrontend/features/auth/presentation/screens/account_verified_transition.dart';
 import 'package:posfrontend/features/auth/presentation/screens/login_screen.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
-import 'package:posfrontend/shared/widgets/app_input_decoration.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
-import 'package:posfrontend/shared/widgets/gradient_button.dart';
-import 'package:posfrontend/shared/widgets/required_label.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
+import 'package:posfrontend/shared/widgets/recovery_illustrations.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
 /// Layout thresholds, matching the other auth screens so a window flips to the
@@ -47,11 +50,21 @@ class VerifyAccountScreen extends StatefulWidget {
   /// login endpoint will refuse.
   final bool pendingApproval;
 
+  /// Whether this verification belongs to the registration flow. When true,
+  /// verified email hands off to a short account-created transition before
+  /// login.
+  final bool fromRegister;
+
+  /// The registered person's name used in the account-created transition.
+  final String name;
+
   const VerifyAccountScreen({
     super.key,
     required this.email,
     this.sendOnOpen = true,
     this.pendingApproval = false,
+    this.fromRegister = false,
+    this.name = '',
   });
 
   @override
@@ -60,8 +73,16 @@ class VerifyAccountScreen extends StatefulWidget {
 
 class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
   final _otpController = TextEditingController();
+  final _otpFocus = FocusNode();
 
   late final VerifyAccountViewModel _viewModel;
+
+  /// Seconds before another verification code can be requested.
+  Timer? _resendTimer;
+  int _resendIn = 0;
+
+  /// Shown after register verification, before returning to login.
+  bool _showRegisteredTransition = false;
 
   @override
   void initState() {
@@ -80,14 +101,21 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _viewModel.dispose();
     _otpController.dispose();
+    _otpFocus.dispose();
     super.dispose();
   }
 
   Future<void> _handleVerify() async {
     final success = await _viewModel.verifyOtp();
     if (success && mounted) {
+      FocusScope.of(context).unfocus();
+      if (widget.fromRegister) {
+        setState(() => _showRegisteredTransition = true);
+        return;
+      }
       // A linked account is only pending: the email is confirmed, but the shop
       // still has to approve it before login issues a session. Saying "you can
       // now login" here would send the user straight into a rejection.
@@ -97,17 +125,36 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
             ? 'Email verified. Waiting for the shop owner to approve your request.'
             : 'Email verified! You can now login.',
       );
-      Navigator.pushAndRemoveUntil(
-        context,
-        AppPageTransitions.fade<void>(const LoginScreen()),
-        (route) => false,
-      );
+      _goToLogin();
     }
+  }
+
+  void _goToLogin() {
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      AppPageTransitions.fade<void>(const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _resendIn -= 1);
+      if (_resendIn <= 0) timer.cancel();
+    });
   }
 
   Future<void> _handleResendOtp() async {
     final success = await _viewModel.sendOtp();
     if (success && mounted) {
+      _startResendCountdown();
       showSuccessSnackBar(context, 'OTP sent to your email');
     }
   }
@@ -117,6 +164,13 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
+        if (_showRegisteredTransition) {
+          return AccountVerifiedTransition(
+            onFinished: _goToLogin,
+            pendingApproval: widget.pendingApproval,
+            name: widget.name,
+          );
+        }
         final errors = _viewModel.fieldErrors;
         final loading = _viewModel.isLoading;
 
@@ -163,7 +217,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     return Column(
       children: [
         Text(
-          context.l10n.t('Verify Your Email'),
+          context.l10n.t('Check your inbox'),
           style: TextStyle(
             color: p.textPrimary,
             fontSize: AppTypography.displaySmallSize,
@@ -171,24 +225,30 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
-          context.l10n.t('We sent a 6-digit verification code to'),
+          context.l10n.t(''),
           style: TextStyle(
-            color: p.textMuted,
-            fontSize: AppTypography.bodySmallSize,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          widget.email,
-          style: const TextStyle(
             color: AppColors.primary,
             fontSize: AppTypography.bodySmallSize,
             fontWeight: FontWeight.w600,
           ),
           textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Text(
+            context.l10n.t(
+              'Enter the 6-digit code from the email to continue.',
+            ),
+            style: TextStyle(
+              color: p.textMuted,
+              fontSize: AppTypography.bodySmallSize,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );
@@ -203,45 +263,57 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: RequiredLabel('Verification Code'),
+        AuthNotice(
+          icon: Icons.mark_email_unread_outlined,
+          title: context.l10n.t('Code sent'),
+          message: widget.email,
         ),
-        TextFormField(
+        const SizedBox(height: 22),
+        _OtpBoxes(
           controller: _otpController,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          maxLength: 6,
-          onFieldSubmitted: (_) => _handleVerify(),
-          decoration: appInputDecoration(
-            context,
-            icon: Icons.pin_outlined,
-            hint: context.l10n.t('Enter 6-digit code'),
-            errorText: errors['otp'],
-            pill: true,
-          ),
+          focusNode: _otpFocus,
+          enabled: !loading,
+          onSubmitted: _handleVerify,
         ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: GestureDetector(
-            onTap: loading ? null : _handleResendOtp,
-            child: Text(
-              context.l10n.t('Resend Code'),
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: AppTypography.labelMediumSize,
-                fontWeight: FontWeight.w500,
-              ),
+        if (errors['otp'] != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            errors['otp']!,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AuthFlowTone.of(context).dangerFg,
+              fontSize: AppTypography.labelSmallSize,
             ),
           ),
+        ],
+        const SizedBox(height: 18),
+        Align(
+          alignment: Alignment.center,
+          child: _resendIn > 0
+              ? Text(
+                  '${context.l10n.t('Resend OTP')} · ${_resendIn}s',
+                  style: TextStyle(
+                    color: AuthFlowTone.of(context).muted,
+                    fontSize: AppTypography.labelMediumSize,
+                  ),
+                )
+              : TextButton(
+                  onPressed: loading ? null : _handleResendOtp,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AuthFlowTone.of(context).primary,
+                    textStyle: const TextStyle(
+                      fontSize: AppTypography.labelMediumSize,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Text(context.l10n.t('Resend OTP')),
+                ),
         ),
-        const SizedBox(height: 24),
-        GradientButton(
-          label: context.l10n.t('Verify'),
+        const SizedBox(height: 8),
+        AuthPrimaryButton(
+          label: context.l10n.t('Verify OTP'),
           loading: loading,
           onPressed: _handleVerify,
-          pill: true,
         ),
         if (_viewModel.errorMessage != null)
           Padding(
@@ -254,6 +326,23 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
               ),
             ),
           ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.shield_outlined, size: 14, color: p.textMuted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                context.l10n.t('Only used to verify it is really you.'),
+                style: TextStyle(
+                  color: p.textMuted,
+                  fontSize: AppTypography.labelSmallSize,
+                ),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 24),
         // Wrap rather than Row: translated prompts run long and would overflow
         // on a phone instead of wrapping.
@@ -339,13 +428,141 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
   }
 
   Widget _buildHeaderIcon() {
-    return Image.asset(
-      'assets/shop.png',
-      height: 180,
-      width: 180,
-      fit: BoxFit.contain,
-      cacheWidth: 540,
-      cacheHeight: 540,
+    return const SizedBox(
+      width: 240,
+      height: 120,
+      child: CheckInboxIllustration(),
+    );
+  }
+}
+
+/// Six boxes drawn over one real field, matching password recovery.
+///
+/// One [TextField] underneath the boxes rather than six controllers: it keeps
+/// paste, autofill from a mail app's "copy code" and platform delete behaviour
+/// working. The field itself is transparent, so the boxes are the only thing
+/// visible.
+class _OtpBoxes extends StatelessWidget {
+  const _OtpBoxes({
+    required this.controller,
+    required this.focusNode,
+    required this.enabled,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool enabled;
+  final VoidCallback onSubmitted;
+
+  static const _length = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = AuthFlowTone.of(context);
+
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final code = value.text;
+        return AnimatedBuilder(
+          animation: focusNode,
+          builder: (context, _) {
+            final focused = focusNode.hasFocus;
+            // The caret sits in the first empty box; once full it stays on the
+            // last one so the state still reads as "editing".
+            final cursor = code.length.clamp(0, _length - 1);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => focusNode.requestFocus(),
+              child: SizedBox(
+                height: 60,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        for (var i = 0; i < _length; i++) ...[
+                          Expanded(child: _box(tone, code, i, focused, cursor)),
+                          if (i < _length - 1) const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                    Positioned.fill(
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        enabled: enabled,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        onSubmitted: (_) => onSubmitted(),
+                        maxLength: _length,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        showCursor: false,
+                        style: const TextStyle(
+                          color: Colors.transparent,
+                          fontSize: 1,
+                          height: 1,
+                        ),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          counterText: '',
+                          isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _box(
+    AuthFlowTone tone,
+    String code,
+    int index,
+    bool focused,
+    int cursor,
+  ) {
+    final filled = index < code.length;
+    final active = focused && index == cursor;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tone.fill,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: active || (filled && !focused) ? tone.focus : tone.border,
+          width: active ? 1.8 : 1.2,
+        ),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: tone.primary.withValues(alpha: 0.14),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        filled ? code[index] : '',
+        style: TextStyle(
+          color: tone.ink,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

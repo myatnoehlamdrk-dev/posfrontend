@@ -1,5 +1,6 @@
 import 'package:posfrontend/core/base/base_view_model.dart';
 import 'package:posfrontend/core/utils/error_handler.dart';
+import 'package:posfrontend/features/category/domain/repositories/category_repository.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard_table.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard_tables.dart';
@@ -7,9 +8,13 @@ import 'package:posfrontend/features/dashboard/domain/repositories/dashboard_rep
 
 class DashboardViewModel extends BaseViewModel {
   final DashboardRepository _repository;
+  final CategoryRepository? _categoryRepository;
 
-  DashboardViewModel({required DashboardRepository repository})
-    : _repository = repository;
+  DashboardViewModel({
+    required DashboardRepository repository,
+    CategoryRepository? categoryRepository,
+  }) : _repository = repository,
+       _categoryRepository = categoryRepository;
 
   DashboardEntity? _data;
   DashboardEntity? get data => _data;
@@ -22,6 +27,11 @@ class DashboardViewModel extends BaseViewModel {
 
   List<MonthlySalesEntity> _monthlySales = [];
   List<MonthlySalesEntity> get monthlySales => _monthlySales;
+
+  /// Every product category registered for this shop, including categories with
+  /// no sales in the current period.
+  List<String> _shopCategoryNames = [];
+  List<String> get shopCategoryNames => List.unmodifiable(_shopCategoryNames);
 
   bool _isLoadingMonthly = false;
   bool get isLoadingMonthly => _isLoadingMonthly;
@@ -69,10 +79,20 @@ class DashboardViewModel extends BaseViewModel {
   bool get trendsLoaded => _trendsLoaded;
 
   /// Top payment method by transaction count.
-  ({String method, int count, double percent, List<({String method, int count, double percent})> distribution})?
-      _topPayment;
-  ({String method, int count, double percent, List<({String method, int count, double percent})> distribution})?
-      get topPayment => _topPayment;
+  ({
+    String method,
+    int count,
+    double percent,
+    List<({String method, int count, double percent})> distribution,
+  })?
+  _topPayment;
+  ({
+    String method,
+    int count,
+    double percent,
+    List<({String method, int count, double percent})> distribution,
+  })?
+  get topPayment => _topPayment;
 
   /// Full payment distribution (all methods), sorted by count descending.
   List<({String method, int count, double percent})> get paymentDistribution =>
@@ -89,7 +109,28 @@ class DashboardViewModel extends BaseViewModel {
       loadMonthlySales(year: _selectedYear),
       _loadTablePreviews(),
       _loadTopPayment(),
+      _loadShopCategories(),
     ]);
+  }
+
+  Future<void> _loadShopCategories() async {
+    _shopCategoryNames = [];
+    final repository = _categoryRepository;
+    if (repository == null) return;
+    try {
+      final categories = await repository.getCategories();
+      _shopCategoryNames =
+          categories
+              .map((category) => category.name.trim())
+              .where((name) => name.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+      notifyListeners();
+    } catch (_) {
+      // Quantity Sold still renders every sold category when the category list
+      // cannot be fetched. This card is not worth failing the dashboard for.
+    }
   }
 
   Future<void> _loadTopPayment() async {

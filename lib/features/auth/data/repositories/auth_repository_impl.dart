@@ -82,13 +82,15 @@ class AuthRepositoryImpl implements AuthRepository {
   /// one (always absent here) would invite the backend to trust a client-made
   /// identifier. [logoData] rides along as raw base64 because the authenticated
   /// upload endpoint cannot be called before this account exists.
+  ///
+  /// Owner details are intentionally omitted: the account being registered is
+  /// the owner, so the server derives them from the registration payload.
   Map<String, dynamic> _shopPayload(ShopEntity shop) => {
     'name': shop.name,
     'type': shop.type,
     'physicalAddress': shop.physicalAddress,
     'logoUrl': shop.logoUrl,
     'logoData': shop.logoData,
-    'ownerInformation': shop.ownerInformation.toJson(),
   };
 
   @override

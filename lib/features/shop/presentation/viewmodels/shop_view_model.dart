@@ -30,16 +30,6 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
 
   String _physicalAddress = '';
   String get physicalAddress => _physicalAddress;
-
-  String _ownerName = '';
-  String get ownerName => _ownerName;
-
-  String _ownerEmail = '';
-  String get ownerEmail => _ownerEmail;
-
-  String _ownerPhone = '';
-  String get ownerPhone => _ownerPhone;
-
   bool _isShopCreated = false;
   bool get isShopCreated => _isShopCreated;
 
@@ -77,9 +67,6 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
     _name = '';
     _type = null;
     _physicalAddress = '';
-    _ownerName = '';
-    _ownerEmail = '';
-    _ownerPhone = '';
     _isShopCreated = false;
     _mode = 'create';
     _shopsRequestId++;
@@ -166,34 +153,9 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
     clearFieldError('physicalAddress');
   }
 
-  void setOwnerName(String value) {
-    _ownerName = value;
-    clearFieldError('ownerName');
-  }
-
-  void setOwnerEmail(String value) {
-    _ownerEmail = value;
-    clearFieldError('ownerEmail');
-  }
-
-  void setOwnerPhone(String value) {
-    _ownerPhone = value;
-    clearFieldError('ownerPhone');
-  }
-
   /// The keys each wizard step owns, so a step can be validated on its own and
   /// an error from step 1 is not re-reported while the user is on step 2.
-  static const List<String> shopStepFields = [
-    'name',
-    'type',
-    'physicalAddress',
-  ];
-
-  static const List<String> ownerStepFields = [
-    'ownerName',
-    'ownerEmail',
-    'ownerPhone',
-  ];
+  static const List<String> shopStepFields = ['name', 'type'];
 
   /// Step 1 gate. Called before advancing, so only this step's fields report.
   bool validateShopStep() {
@@ -205,32 +167,9 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
     if (_type == null || _type!.trim().isEmpty) {
       setFieldError('type', 'Shop type is required');
     }
-    if (_physicalAddress.trim().isEmpty) {
-      setFieldError('physicalAddress', 'Physical address is required');
-    }
 
     notifyListeners();
     return !_hasErrorsIn(shopStepFields);
-  }
-
-  /// Step 2 gate, and the same check the submit runs.
-  bool validateOwnerStep() {
-    clearAllFieldErrors();
-
-    if (_ownerName.trim().isEmpty) {
-      setFieldError('ownerName', "Owner's name is required");
-    }
-    if (_ownerEmail.trim().isEmpty) {
-      setFieldError('ownerEmail', "Owner's email is required");
-    } else if (!isValidEmail(_ownerEmail)) {
-      setFieldError('ownerEmail', 'Enter a valid email');
-    }
-    if (_ownerPhone.trim().isEmpty) {
-      setFieldError('ownerPhone', "Owner's phone is required");
-    }
-
-    notifyListeners();
-    return !_hasErrorsIn(ownerStepFields);
   }
 
   bool _hasErrorsIn(List<String> keys) =>
@@ -250,31 +189,13 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
         if (_type == null || _type!.trim().isEmpty) {
           setFieldError('type', 'Shop type is required');
         }
-      case 'physicalAddress':
-        if (_physicalAddress.trim().isEmpty) {
-          setFieldError('physicalAddress', 'Physical address is required');
-        }
-      case 'ownerName':
-        if (_ownerName.trim().isEmpty) {
-          setFieldError('ownerName', "Owner's name is required");
-        }
-      case 'ownerEmail':
-        if (_ownerEmail.trim().isEmpty) {
-          setFieldError('ownerEmail', "Owner's email is required");
-        } else if (!isValidEmail(_ownerEmail)) {
-          setFieldError('ownerEmail', 'Enter a valid email');
-        }
-      case 'ownerPhone':
-        if (_ownerPhone.trim().isEmpty) {
-          setFieldError('ownerPhone', "Owner's phone is required");
-        }
     }
 
     notifyListeners();
     return !fieldErrors.containsKey(key);
   }
 
-  bool validate() => validateShopStep() && validateOwnerStep();
+  bool validate() => validateShopStep();
 
   Future<bool> createShop() async {
     resetError();
@@ -289,11 +210,15 @@ class ShopViewModel extends BaseViewModel with FormValidationMixin {
         logoData: _logoData,
         name: _name.trim(),
         type: _type!,
-        physicalAddress: _physicalAddress.trim(),
-        ownerInformation: old_shop.OwnerInformation(
-          name: _ownerName.trim(),
-          email: _ownerEmail.trim(),
-          phone: _ownerPhone.trim(),
+        physicalAddress: _physicalAddress.trim().isEmpty
+            ? null
+            : _physicalAddress.trim(),
+        // The account that registers next owns the shop. The server derives
+        // owner details from that account, so nothing is collected here.
+        ownerInformation: const old_shop.OwnerInformation(
+          name: '',
+          email: '',
+          phone: '',
         ),
       );
 

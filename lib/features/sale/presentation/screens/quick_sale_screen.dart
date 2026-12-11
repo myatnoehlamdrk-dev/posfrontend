@@ -927,200 +927,180 @@ class _QuickSaleCardState extends State<_QuickSaleCard> {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           child: PressableCard(
-          onTap: _outOfStock ? null : widget.onAdd,
-          haptic: HapticFeedback.selectionClick,
-          pressedScale: 0.96,
-          child: Container(
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border(
-                top: BorderSide(
-                  color: inCart
-                      ? AppColors.brandPurple
-                      : _outOfStock
-                      ? p.dangerFg.withValues(alpha: 0.35)
-                      : p.border,
-                  width: inCart ? 1.5 : 1,
-                ),
-              ),
-              boxShadow: [
-                ...p.cardElevation,
-                if (_hovered)
-                  BoxShadow(
-                    color: AppColors.brandPurple.withValues(alpha: 0.15),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+            onTap: _outOfStock ? null : widget.onAdd,
+            haptic: HapticFeedback.selectionClick,
+            pressedScale: 0.96,
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border(
+                  top: BorderSide(
+                    color: inCart
+                        ? AppColors.brandPurple
+                        : _outOfStock
+                        ? p.dangerFg.withValues(alpha: 0.35)
+                        : p.border,
+                    width: inCart ? 1.5 : 1,
                   ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Image band — fills so product images keep a natural height.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Folder-like box holding the image, with the product
-                        // name printed at its bottom edge inside the container.
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-                          decoration: BoxDecoration(
-                            color: p.chipBg,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: p.border),
-                            boxShadow: [
-                              BoxShadow(
-                                color: p.cardShadow,
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                ),
+                boxShadow: [
+                  ...p.cardElevation,
+                  if (_hovered)
+                    BoxShadow(
+                      color: AppColors.brandPurple.withValues(alpha: 0.15),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Image band — flexible image + name + badges.
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                      decoration: BoxDecoration(
+                        color: p.chipBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: p.border),
+                        boxShadow: [
+                          BoxShadow(
+                            color: p.cardShadow,
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Stack(
-                            children: [
-                              Column(
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Positioned.fill(
+                            child: widget.product.imageUrl != null
+                                ? CachedProductImage(
+                                    url: widget.product.imageUrl!,
+                                    fit: BoxFit.cover,
+                                    errorWidget: _fallback(),
+                                  )
+                                : _fallback(),
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              color: p.surface.withValues(alpha: 0.96),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // Image fills the folder width at a natural ratio.
-                                  ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(12),
-                                    ),
-                                    child: SizedBox(
-                                      height: 120,
-                                      width: double.infinity,
-                                      child: widget.product.imageUrl != null
-                                          ? CachedProductImage(
-                                              url: widget.product.imageUrl!,
-                                              fit: BoxFit.cover,
-                                              errorWidget: _fallback(),
-                                            )
-                                          : _fallback(),
+                                  Text(
+                                    widget.product.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.labelSmall.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: p.textPrimary,
+                                      height: 1.1,
                                     ),
                                   ),
-                                  // Name tab at the bottom of the folder box.
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    color: p.surface,
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            widget.product.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTypography
-                                                .labelSmall.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: p.textPrimary,
-                                              height: 1.1,
-                                            ),
-                                          ),
+                                  const SizedBox(height: 3),
+                                  Wrap(
+                                    spacing: 4,
+                                    runSpacing: 3,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      if (_outOfStock)
+                                        _badge(
+                                          label: context.l10n.t('Out of Stock'),
+                                          color: p.dangerFg,
+                                          bg: p.dangerBg,
+                                        )
+                                      else
+                                        _badge(
+                                          label:
+                                              'Stock: ${widget.product.stock}',
+                                          color: p.successFg,
+                                          bg: p.successBg,
                                         ),
-                                        if (_outOfStock) ...[
-                                          const SizedBox(width: 6),
-                                          _badge(
-                                            label: context.l10n
-                                                .t('Out of Stock'),
-                                            color: p.dangerFg,
-                                            bg: p.dangerBg,
-                                          ),
-                                        ] else ...[
-                                          const SizedBox(width: 6),
-                                          _badge(
-                                            label:
-                                                'Stock: ${widget.product.stock}',
-                                            color: p.successFg,
-                                            bg: p.successBg,
-                                          ),
-                                        ],
-                                        if (inCart) ...[
-                                          const SizedBox(width: 6),
-                                          _badge(
-                                            label: '×${widget.qtyInCart}',
-                                            color: Colors.white,
-                                            bg: AppColors.brandPurple,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                                      if (inCart)
+                                        _badge(
+                                          label: '×${widget.qtyInCart}',
+                                          color: Colors.white,
+                                          bg: AppColors.brandPurple,
+                                        ),
+                                    ],
                                   ),
                                 ],
                               ),
-                              // View details — top-right floating over the
-                              // folder box.
-                              Positioned(
-                                top: 12,
-                                right: 12,
-                                child: _iconButton(
-                                  icon: Icons.visibility_outlined,
-                                  onTap: widget.onOpen,
-                                  tooltip: context.l10n.t('View Details'),
+                            ),
+                          ),
+                          // View details — top-right floating over the image.
+                          Positioned(
+                            top: 12,
+                            right: 12,
+                            child: _iconButton(
+                              icon: Icons.visibility_outlined,
+                              onTap: widget.onOpen,
+                              tooltip: context.l10n.t('View Details'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Details band.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(7, 3, 7, 5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.product.brand,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelSmall.copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: p.textMuted,
+                            height: 1.0,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PriceText(
+                                _price,
+                                style: AppTypography.labelSmall.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.brandPurple,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 3),
+                            if (!_outOfStock) _addButton(p),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                ),
-                // Details band.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(7, 3, 7, 5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.product.brand,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelSmall.copyWith(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: p.textMuted,
-                          height: 1.0,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: PriceText(
-                              _price,
-                              style: AppTypography.labelSmall.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.brandPurple,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          if (!_outOfStock)
-                            _addButton(p),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-        ),
-      );
+    );
   }
 
   Widget _fallback() {

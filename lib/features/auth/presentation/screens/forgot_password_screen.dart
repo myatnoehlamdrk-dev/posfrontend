@@ -163,7 +163,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: 240,
                   height: _showCode ? 120 : 180,
                   child: _showCode
-                      ? const OtpIllustration()
+                      ? const CheckInboxIllustration()
                       : const ForgotPasswordIllustration(),
                 ),
               ),
@@ -179,10 +179,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ? context.l10n.t(
                         'Enter the 6-digit code from the email to continue.',
                       )
-                    : context.l10n.t(
-                        ''
-                        ,
-                      ),
+                    : context.l10n.t(''),
               ),
               const SizedBox(height: 28),
               Form(

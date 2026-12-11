@@ -86,7 +86,7 @@ class ProfileViewModel extends BaseViewModel with FormValidationMixin {
     if (_shop == null) return;
     _shopName = _shop!.name;
     _shopType = _shop!.type;
-    _shopAddress = _shop!.physicalAddress;
+    _shopAddress = _shop!.physicalAddress ?? '';
     _ownerName = _shop!.ownerInformation.name;
     _ownerEmail = _shop!.ownerInformation.email;
     _ownerPhone = _shop!.ownerInformation.phone;
@@ -128,7 +128,9 @@ class ProfileViewModel extends BaseViewModel with FormValidationMixin {
       final updated = _shop!.copyWith(
         name: _shopName.trim(),
         type: _shopType.trim(),
-        physicalAddress: _shopAddress.trim(),
+        physicalAddress: _shopAddress.trim().isEmpty
+            ? null
+            : _shopAddress.trim(),
         ownerInformation: OwnerInformation(
           name: _ownerName.trim(),
           email: _ownerEmail.trim(),

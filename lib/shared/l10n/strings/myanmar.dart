@@ -848,8 +848,6 @@ const Map<String, String> myStrings = {
       'ရှိပြီးသား ကုန်ပစ္စည်းထဲ စတော့ ထည့်ရန် သို့မဟုတ် စတော့ခြေရာခံမှု အသေးစိတ်ဖြင့် အသစ် ဖန်တီးရန်။',
   'Full product creation with all details — image, variants, categories, and supply chain.':
       'အချက်အလက်အားလုံး ပါဝင်သော ကုန်ပစ္စည်း အပြည့်အစုံ ဖန်တီးရန် — ပုံ၊ မျိုးကွဲများ၊ အမျိုးအစားများနှင့် ထောက်ပံ့ရေးကွင်းဆက်။',
-  'Select an intake workflow matched to your speed and data depth — from rapid counter entry to full multi-variant catalog publishing.':
-      'သင့်အမြန်နှုန်းနှင့် ဒေတာ အသေးစိတ်အဆင့်နှင့် ကိုက်ညီသော ထည့်သွင်းမှု လုပ်ငန်းစဉ်ကို ရွေးပါ — ကောင်တာတွင် အမြန်ထည့်ခြင်းမှ မျိုးကွဲအများအပြား ပါဝင်သော ကုန်ပစ္စည်းစာရင်း အပြည့်အစုံ ထုတ်ဝေခြင်းအထိ။',
   'Fastest • ~15 sec': 'အမြန်ဆုံး • ~၁၅ စက္ကန့်',
   'Enable-Category': 'အမျိုးအစား ဖွင့်ထား',
   'Instant POS Ready': 'POS အတွက် ချက်ချင်း အသင့်',

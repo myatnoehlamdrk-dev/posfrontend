@@ -15,6 +15,7 @@ import 'package:posfrontend/features/auth/data/models/login_response.dart';
 import 'package:posfrontend/features/shop/presentation/screens/shop_screen.dart';
 import 'package:posfrontend/shared/widgets/app_drawer.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
 import 'package:posfrontend/shared/widgets/auth_scope.dart';
 import 'package:posfrontend/shared/widgets/shop_scope.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
@@ -36,7 +37,6 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   static const _page = Colors.white;
   static const _primary = Color(0xFF7B4CE2);
-  static const _primaryButton = Color(0xFF8658EA);
   static const _primaryButtonDeep = Color(0xFF7342DF);
   static const _ink = Color(0xFF14142B);
   static const _muted = Color(0xFF6E7191);
@@ -665,69 +665,11 @@ class _PrimarySignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              _SignInScreenState._primaryButton,
-              _SignInScreenState._primaryButtonDeep,
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          borderRadius: BorderRadius.circular(27),
-          boxShadow: [
-            BoxShadow(
-              color: _SignInScreenState._primary.withValues(alpha: 0.20),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: FilledButton(
-          onPressed: loading ? null : onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            disabledForegroundColor: Colors.white,
-            shape: const StadiumBorder(),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-          ),
-          child: loading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2.2,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        context.l10n.t('Sign in'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: AppTypography.bodyMediumSize,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward_rounded, size: 18),
-                  ],
-                ),
-        ),
-      ),
+    return AuthPrimaryButton(
+      label: context.l10n.t('Sign in'),
+      onPressed: onPressed,
+      loading: loading,
+      trailingIcon: Icons.arrow_forward_rounded,
     );
   }
 }

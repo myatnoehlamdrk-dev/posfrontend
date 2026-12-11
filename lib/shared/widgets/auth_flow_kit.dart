@@ -165,7 +165,7 @@ class AuthFlowScaffold extends StatelessWidget {
               child: Row(
                 children: [
                   if (canPop)
-                    _CircleBackButton(onTap: onBack)
+                    CircleBackButton(onTap: onBack)
                   else
                     const SizedBox(width: 44),
                   const Spacer(),
@@ -215,8 +215,9 @@ class AuthFlowScaffold extends StatelessWidget {
   }
 }
 
-class _CircleBackButton extends StatelessWidget {
-  const _CircleBackButton({this.onTap});
+/// Circular back button used across the login/recovery screens.
+class CircleBackButton extends StatelessWidget {
+  const CircleBackButton({super.key, this.onTap});
 
   final VoidCallback? onTap;
 
@@ -375,7 +376,10 @@ InputDecoration authFieldDecoration(
     filled: true,
     fillColor: enabled ? tone.fill : tone.fill.withValues(alpha: 0.6),
     isDense: true,
-    contentPadding: EdgeInsets.symmetric(horizontal: pill ? 18 : 14, vertical: 16),
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: pill ? 18 : 14,
+      vertical: 16,
+    ),
     border: side(tone.border),
     enabledBorder: side(tone.border),
     disabledBorder: side(tone.border),

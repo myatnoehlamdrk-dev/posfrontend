@@ -50,7 +50,11 @@ class ShopApiModel {
     'name': name,
     'type': type,
     'physicalAddress': physicalAddress,
-    'ownerInformation': ownerInformation.toJson(),
+    // Owner details are derived by the server from the signed-in account when
+    // they are absent. Only send them when the client actually has values
+    // (for example, an owner profile edit).
+    if (ownerInformation.hasValue)
+      'ownerInformation': ownerInformation.toJson(),
   };
 
   ShopEntity toEntity() {
@@ -60,7 +64,7 @@ class ShopApiModel {
       logoUrl: logoUrl,
       name: name ?? '',
       type: type ?? '',
-      physicalAddress: physicalAddress ?? '',
+      physicalAddress: physicalAddress,
       ownerInformation: OwnerInformationEntity(
         name: ownerInformation.name,
         email: ownerInformation.email,
@@ -96,6 +100,11 @@ class OwnerInformationModel {
     required this.email,
     required this.phone,
   });
+
+  bool get hasValue =>
+      name.trim().isNotEmpty ||
+      email.trim().isNotEmpty ||
+      phone.trim().isNotEmpty;
 
   factory OwnerInformationModel.fromJson(Map<String, dynamic> json) {
     return OwnerInformationModel(

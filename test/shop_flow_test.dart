@@ -21,9 +21,9 @@ Future<void> pumpShop(WidgetTester tester) async {
 }
 
 Future<void> chooseMode(WidgetTester tester, String label) async {
-  await tester.tap(find.bySemanticsLabel(label));
+  await tester.tap(find.bySemanticsLabel(label).first);
   await tester.pumpAndSettle();
-  await tester.tap(find.bySemanticsLabel('Continue'));
+  await tester.tap(find.bySemanticsLabel(label).last);
   await tester.pumpAndSettle();
 }
 
@@ -38,17 +38,17 @@ void main() {
 
     await pumpShop(tester);
 
-    expect(find.bySemanticsLabel('Create Shop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Create Shop'), findsNWidgets(2));
     expect(find.bySemanticsLabel('Link Shop'), findsOneWidget);
-    expect(find.bySemanticsLabel('Continue'), findsOneWidget);
-    expect(find.text('Create Shop'), findsOneWidget); // top title
+    expect(find.bySemanticsLabel('Continue'), findsNothing);
+    expect(find.text('Create Shop'), findsNWidgets(2)); // title + action
     expect(find.text('Link Shop'), findsNothing);
     expect(find.text('Create shop or link shop?'), findsNothing);
     expect(find.text('Enter shop name'), findsNothing);
     expect(find.text('Search shop by name, address or owner'), findsNothing);
 
     await chooseMode(tester, 'Create Shop');
-    expect(find.text('Step 1 of 7'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
     expect(find.text('Shop Image'), findsAny);
     expect(find.text('Enter shop name'), findsNothing); // one input per screen
     expect(find.text('Search shop by name, address or owner'), findsNothing);
@@ -59,11 +59,11 @@ void main() {
     expect(find.text('Enter shop name'), findsOneWidget);
     expect(find.text('Select type'), findsNothing);
 
-    await tester.tap(find.text('Back').first); // shop name -> image
+    await tester.tap(find.bySemanticsLabel('Back').first); // shop name -> image
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back').first); // image -> choice
+    await tester.tap(find.bySemanticsLabel('Back').first); // image -> choice
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Create Shop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Create Shop'), findsNWidgets(2));
     expect(find.bySemanticsLabel('Link Shop'), findsOneWidget);
 
     await chooseMode(tester, 'Link Shop');
@@ -72,7 +72,7 @@ void main() {
       findsOneWidget,
     ); // link flow
     expect(find.text('Enter shop name'), findsNothing);
-    expect(find.bySemanticsLabel('Link Shop'), findsNothing);
+    expect(find.bySemanticsLabel('Link Shop'), findsOneWidget);
   });
 
   testWidgets('create shop uses one screen per input', (tester) async {
@@ -84,7 +84,7 @@ void main() {
     await pumpShop(tester);
     await chooseMode(tester, 'Create Shop');
 
-    expect(find.text('Step 1 of 7'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
     expect(find.text('Shop Image'), findsAny);
     expect(find.text('Enter shop name'), findsNothing);
     expect(find.text('Select type'), findsNothing);
@@ -111,24 +111,18 @@ void main() {
     expect(find.text('9:30 PM'), findsNothing);
     expect(
       find.descendant(
-        of: find.bySemanticsLabel('Create Shop'),
+        of: find.bySemanticsLabel('Create Shop').first,
         matching: find.byType(Text),
       ),
       findsNothing,
     );
     expect(
       find.descendant(
-        of: find.bySemanticsLabel('Link Shop'),
+        of: find.bySemanticsLabel('Link Shop').first,
         matching: find.byType(Text),
       ),
       findsNothing,
     );
-    expect(
-      find.descendant(
-        of: find.bySemanticsLabel('Continue'),
-        matching: find.byType(Text),
-      ),
-      findsNothing,
-    );
+    expect(find.bySemanticsLabel('Continue'), findsNothing);
   });
 }

@@ -9,7 +9,7 @@ import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/shared/widgets/app_input_decoration.dart';
 import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
-import 'package:posfrontend/shared/widgets/gradient_button.dart';
+import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
 import 'package:posfrontend/shared/widgets/recovery_illustrations.dart';
 import 'package:posfrontend/shared/widgets/required_label.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
@@ -106,12 +106,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.l10n
-                          .t('Create a new password for {v1}')
-                          .replaceAll('{v1}', (widget.email).toString()),
-                      style: TextStyle(
-                        color: p.textMuted,
-                        fontSize: AppTypography.bodySmallSize,
+                      context.l10n.t('Create a new password'),
+                      style: AuthFlowTone.script.copyWith(
+                        color: AuthFlowTone.of(context).primary,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -129,6 +126,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         icon: Icons.lock_outline,
                         hint: context.l10n.t('Enter new password'),
                         errorText: errors['password'],
+                        pill: true,
                         suffixIcon: IconButton(
                           tooltip: 'Toggle password visibility',
                           onPressed: () {
@@ -160,6 +158,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         icon: Icons.lock_outline,
                         hint: context.l10n.t('Confirm new password'),
                         errorText: errors['password_confirmation'],
+                        pill: true,
                         suffixIcon: IconButton(
                           tooltip: 'Toggle password visibility',
                           onPressed: () {
@@ -177,7 +176,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    GradientButton(
+                    AuthPrimaryButton(
                       label: context.l10n.t('Reset Password'),
                       loading: loading,
                       onPressed: _handleResetPassword,
@@ -208,11 +207,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget _buildHeaderIcon() {
     // Centerpiece illustration, replacing the photographic badge: a
     // horizontal padlock, accent left block + white keyhole right block.
-    return const SizedBox(
-      width: 240,
-      height: 120,
-      child: LockIllustration(),
-    );
+    return const SizedBox(width: 240, height: 120, child: LockIllustration());
   }
 
   Widget _buildBackToLogin() {

@@ -5,10 +5,11 @@ import 'package:posfrontend/shared/widgets/auth_flow_kit.dart';
 
 /// The shop setup choice phase: exactly two friendly visual options.
 ///
-/// No rendered copy inside either card or button. Option meaning is attached to
-/// assistive technology with [Semantics]. One full-width arrow commits whichever
-/// card is selected. Colours and playful vector art follow the generated
-/// two-choice reference; the reduced height keeps it usable on small phones.
+/// No rendered copy inside either card. Option meaning is attached to assistive
+/// technology with [Semantics]. One full-width pill submits whichever card is
+/// selected and names the action — Create Shop or Link Shop. Colours and
+/// playful vector art follow the generated two-choice reference; the reduced
+/// height keeps it usable on small phones.
 class ShopFunModeChoice extends StatelessWidget {
   const ShopFunModeChoice({
     super.key,
@@ -20,6 +21,7 @@ class ShopFunModeChoice extends StatelessWidget {
     required this.linkShopLabel,
     required this.continueLabel,
     required this.backLabel,
+    this.loading = false,
   });
 
   /// `create` or `existing`.
@@ -32,6 +34,15 @@ class ShopFunModeChoice extends StatelessWidget {
   final String continueLabel;
   final String backLabel;
 
+  /// Whether the submitted choice is being processed; shown inside the button.
+  final bool loading;
+
+  String get _actionLabel {
+    if (value == 'existing') return linkShopLabel;
+    if (value == 'create') return createShopLabel;
+    return continueLabel;
+  }
+
   static const cardBg = Color(0xFFFFFFFF);
   static const accent = Color(0xFF2B76E6);
   static const accentLight = Color(0xFF5B9BFF);
@@ -43,9 +54,10 @@ class ShopFunModeChoice extends StatelessWidget {
     return Scaffold(
       backgroundColor: tone.page,
       body: SafeArea(
-        top: false,
+        top: true,
+        minimum: const EdgeInsets.only(top: 8),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 430),
@@ -141,8 +153,9 @@ class ShopFunModeChoice extends StatelessWidget {
                     ),
                   ),
                   _ContinueButton(
-                    semanticLabel: continueLabel,
+                    semanticLabel: _actionLabel,
                     onTap: onContinue,
+                    loading: loading,
                   ),
                 ],
               ),
@@ -316,10 +329,15 @@ class _FunnableOptionCardState extends State<_FunnableOptionCard> {
 }
 
 class _ContinueButton extends StatefulWidget {
-  const _ContinueButton({required this.semanticLabel, required this.onTap});
+  const _ContinueButton({
+    required this.semanticLabel,
+    required this.onTap,
+    this.loading = false,
+  });
 
   final String semanticLabel;
   final VoidCallback onTap;
+  final bool loading;
 
   @override
   State<_ContinueButton> createState() => _ContinueButtonState();
@@ -335,11 +353,13 @@ class _ContinueButtonState extends State<_ContinueButton> {
 
   @override
   Widget build(BuildContext context) {
+    final tone = AuthFlowTone.of(context);
     return Semantics(
       button: true,
+      enabled: !widget.loading,
       label: widget.semanticLabel,
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
+        scale: _pressed && !widget.loading ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
         child: SizedBox(
@@ -347,31 +367,73 @@ class _ContinueButtonState extends State<_ContinueButton> {
           width: double.infinity,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: ShopFunModeChoice.accent,
+              color: widget.loading ? tone.fill : null,
+              gradient: widget.loading
+                  ? null
+                  : LinearGradient(
+                      colors: [tone.buttonTop, tone.buttonBottom],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
               borderRadius: BorderRadius.circular(999),
-              boxShadow: [
-                BoxShadow(
-                  color: ShopFunModeChoice.accent.withValues(alpha: 0.32),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              boxShadow: widget.loading
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: tone.primary.withValues(alpha: 0.26),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
             ),
             child: Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(999),
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: widget.onTap,
-                onTapDown: (_) => _setPressed(true),
-                onTapUp: (_) => _setPressed(false),
-                onTapCancel: () => _setPressed(false),
-                child: const Center(
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    color: Colors.white,
-                    size: 27,
-                  ),
+                onTap: widget.loading ? null : widget.onTap,
+                onTapDown: widget.loading ? null : (_) => _setPressed(true),
+                onTapUp: widget.loading ? null : (_) => _setPressed(false),
+                onTapCancel: widget.loading ? null : () => _setPressed(false),
+                child: Center(
+                  child: widget.loading
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: tone.muted,
+                            strokeWidth: 2.2,
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          child: ExcludeSemantics(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    widget.semanticLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -392,6 +454,8 @@ const _accentLight = ShopFunModeChoice.accentLight;
 const _muted = ShopFunModeChoice.muted;
 const _slate = Color(0xFF30343A);
 const _soft = Color(0xFFF4F0FF);
+const _warm = Color(0xFFFFD166);
+const _linked = Color(0xFF1B873F);
 const _confetti = [
   _accent,
   _white,
@@ -416,270 +480,48 @@ class _CreateShopPainter extends CustomPainter {
     final h = size.height;
 
     final accentPaint = Paint()..color = _accent;
-    final accentLightPaint = Paint()..color = _accentLight;
     final whitePaint = Paint()..color = _white;
     final slatePaint = Paint()..color = _slate;
     final softPaint = Paint()..color = _soft;
-    final mutedPaint = Paint()..color = _muted;
 
-    _drawPlus(canvas, Offset(w * 0.07, h * 0.78), w * 0.055, accentPaint);
-    _drawPlus(canvas, Offset(w * 0.16, h * 0.88), w * 0.038, whitePaint);
-    _drawBlock(
-      canvas,
-      Offset(w * 0.07, h * 0.58),
-      w * 0.11,
-      h * 0.09,
-      accentLightPaint,
+    // Soft halo keeps the little house from floating in white space.
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.54),
+      w * 0.44,
+      Paint()..color = _accent.withValues(alpha: 0.055),
     );
-    _drawBlock(
-      canvas,
-      Offset(w * 0.14, h * 0.52),
-      w * 0.09,
-      h * 0.075,
-      whitePaint,
-    );
-    _drawSparkle(canvas, Offset(w * 0.92, h * 0.12), w * 0.055, _accentLight);
-    _drawSparkle(canvas, Offset(w * 0.84, h * 0.72), w * 0.04, _white);
-    _drawSparkle(canvas, Offset(w * 0.28, h * 0.14), w * 0.032, _white);
-    _drawSparkle(canvas, Offset(w * 0.63, h * 0.08), w * 0.028, _accentLight);
     _drawConfetti(canvas, w, h);
+    _drawSparkle(canvas, Offset(w * 0.10, h * 0.20), w * 0.042, _accentLight);
+    _drawSparkle(canvas, Offset(w * 0.90, h * 0.72), w * 0.035, _white);
+    _drawSparkle(canvas, Offset(w * 0.93, h * 0.56), w * 0.026, _accent);
+    _drawSparkle(canvas, Offset(w * 0.08, h * 0.58), w * 0.025, _white);
 
-    final shopW = w * 0.42;
-    final shopH = h * 0.34;
-    final shopX = (w - shopW) / 2 + w * 0.03;
-    final shopY = h * 0.42;
-
-    // Colorful toy/surprise pop around the storefront.
-    _drawSparkle(
+    // A complete little shop house: roof, living-floor window, awning,
+    // display window and door.
+    _drawShopHouse(
       canvas,
-      Offset(shopX - w * 0.03, shopY + shopH * 0.22),
-      w * 0.04,
-      _accentLight,
-    );
-    _drawSparkle(
-      canvas,
-      Offset(shopX + shopW + w * 0.02, shopY + shopH * 0.12),
-      w * 0.038,
-      _white,
-    );
-    _drawSparkle(
-      canvas,
-      Offset(shopX + shopW * 0.50, shopY - h * 0.17),
-      w * 0.045,
-      _accent,
+      Rect.fromLTWH(w * 0.13, h * 0.22, w * 0.74, h * 0.62),
+      bodyPaint: slatePaint,
+      accentPaint: accentPaint,
+      whitePaint: whitePaint,
+      softPaint: softPaint,
     );
 
-    // Chimney + puff.
+    // A plus badge marks this as a brand-new shop.
+    final badgeCenter = Offset(w * 0.83, h * 0.19);
+    final badgeRadius = w * 0.105;
+    canvas.drawCircle(badgeCenter, badgeRadius, whitePaint);
+    canvas.drawCircle(badgeCenter, badgeRadius * 0.84, accentPaint);
+    _drawPlus(canvas, badgeCenter, badgeRadius * 0.98, whitePaint);
+
+    // Ground shadow.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          shopX + shopW * 0.64,
-          shopY - h * 0.12,
-          w * 0.055,
-          h * 0.14,
-        ),
-        const Radius.circular(3),
+        Rect.fromLTWH(w * 0.11, h * 0.845, w * 0.78, h * 0.03),
+        Radius.circular(999),
       ),
-      whitePaint,
+      Paint()..color = _accent.withValues(alpha: 0.15),
     );
-    canvas.drawCircle(
-      Offset(shopX + shopW * 0.67, shopY - h * 0.15),
-      w * 0.025,
-      Paint()..color = _white.withValues(alpha: 0.55),
-    );
-
-    // Striped awning.
-    final awningRect = Rect.fromLTWH(
-      shopX - shopW * 0.06,
-      shopY - h * 0.075,
-      shopW * 1.12,
-      h * 0.105,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(awningRect, const Radius.circular(7)),
-      accentPaint,
-    );
-    canvas.save();
-    canvas.clipRRect(
-      RRect.fromRectAndRadius(awningRect, const Radius.circular(7)),
-    );
-    const stripeCount = 7;
-    final stripeW = awningRect.width / stripeCount;
-    for (var i = 0; i < stripeCount; i += 2) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          awningRect.left + i * stripeW,
-          awningRect.top,
-          stripeW,
-          awningRect.height,
-        ),
-        whitePaint,
-      );
-    }
-    canvas.restore();
-
-    for (var i = 0; i < stripeCount; i++) {
-      final cx = awningRect.left + (i + 0.5) * stripeW;
-      canvas.drawCircle(
-        Offset(cx, awningRect.bottom - 1),
-        stripeW * 0.24,
-        i.isEven ? whitePaint : accentPaint,
-      );
-    }
-
-    // Storefront + open welcome door + window.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(shopX, shopY, shopW, shopH),
-        const Radius.circular(8),
-      ),
-      slatePaint,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(
-        shopX + shopW * 0.08,
-        shopY + shopH * 0.16,
-        shopW * 0.20,
-        shopW * 0.20,
-      ),
-      softPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          shopX + shopW * 0.36,
-          shopY + shopH * 0.30,
-          shopW * 0.28,
-          shopH * 0.70,
-        ),
-        const Radius.circular(5),
-      ),
-      accentPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          shopX + shopW * 0.40,
-          shopY + shopH * 0.36,
-          shopW * 0.20,
-          shopH * 0.58,
-        ),
-        const Radius.circular(4),
-      ),
-      softPaint,
-    );
-    canvas.drawCircle(
-      Offset(shopX + shopW * 0.57, shopY + shopH * 0.63),
-      w * 0.012,
-      accentPaint,
-    );
-
-    // Cute hammer.
-    final hammerStroke = Paint()
-      ..color = _muted.withValues(alpha: 0.9)
-      ..strokeWidth = w * 0.025
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(w * 0.15, h * 0.34),
-      Offset(w * 0.24, h * 0.24),
-      hammerStroke,
-    );
-    canvas.save();
-    canvas.translate(w * 0.13, h * 0.38);
-    canvas.rotate(-math.pi / 4);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, w * 0.085, h * 0.045),
-        const Radius.circular(3),
-      ),
-      mutedPaint,
-    );
-    canvas.restore();
-
-    // Paint roller + bright blue swoosh.
-    final rollerX = w * 0.80;
-    final rollerY = h * 0.30;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(rollerX, rollerY, w * 0.105, h * 0.055),
-        const Radius.circular(4),
-      ),
-      whitePaint,
-    );
-    canvas.drawLine(
-      Offset(rollerX + w * 0.05, rollerY + h * 0.055),
-      Offset(rollerX + w * 0.05, rollerY + h * 0.12),
-      Paint()
-        ..color = _muted
-        ..strokeWidth = w * 0.018
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(
-      Offset(rollerX + w * 0.05, rollerY + h * 0.14),
-      w * 0.025,
-      accentPaint,
-    );
-    final swoosh = Path()
-      ..moveTo(rollerX - w * 0.02, rollerY + h * 0.18)
-      ..cubicTo(
-        rollerX + w * 0.09,
-        rollerY + h * 0.20,
-        rollerX + w * 0.02,
-        rollerY + h * 0.25,
-        rollerX + w * 0.12,
-        rollerY + h * 0.28,
-      );
-    canvas.drawPath(
-      swoosh,
-      Paint()
-        ..color = _accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.035
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Playful motion squiggle.
-    final squiggle = Path();
-    for (var i = 0; i <= 12; i++) {
-      final t = i / 12;
-      final p = Offset(
-        w * (0.72 + t * 0.18),
-        h * (0.88 + math.sin(t * math.pi * 3) * 0.025),
-      );
-      if (i == 0) {
-        squiggle.moveTo(p.dx, p.dy);
-      } else {
-        squiggle.lineTo(p.dx, p.dy);
-      }
-    }
-    canvas.drawPath(
-      squiggle,
-      Paint()
-        ..color = _accentLight
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.014
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Tiny trowel.
-    canvas.save();
-    canvas.translate(w * 0.22, h * 0.88);
-    canvas.rotate(math.pi / 5);
-    final trowel = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w * 0.07, -h * 0.02)
-      ..lineTo(w * 0.055, h * 0.06)
-      ..close();
-    canvas.drawPath(trowel, accentLightPaint);
-    canvas.drawLine(
-      Offset(-w * 0.025, h * 0.02),
-      Offset(0, 0),
-      Paint()
-        ..color = _muted
-        ..strokeWidth = w * 0.02
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
   }
 
   @override
@@ -691,75 +533,7 @@ class _LinkShopIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(child: CustomPaint(painter: _LinkShopPainter())),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Crisp white under-glow + electric-blue chain, layered to
-                // read as cheerful interlocking links on a small phone.
-                Transform.translate(
-                  offset: const Offset(-3, -3),
-                  child: const Icon(
-                    Icons.link_rounded,
-                    size: 56,
-                    color: _white,
-                  ),
-                ),
-                const Icon(
-                  Icons.link_rounded,
-                  size: 50,
-                  color: _accent,
-                  shadows: [
-                    Shadow(color: _accentLight, blurRadius: 14),
-                    Shadow(color: _white, blurRadius: 3),
-                  ],
-                ),
-                const Positioned(
-                  left: -8,
-                  bottom: -5,
-                  child: Icon(
-                    Icons.extension_rounded,
-                    size: 13,
-                    color: _accentLight,
-                  ),
-                ),
-                const Positioned(
-                  right: -8,
-                  top: -5,
-                  child: Icon(Icons.cable_rounded, size: 13, color: _white),
-                ),
-                const Positioned(
-                  left: 12,
-                  top: -11,
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 8,
-                    color: _white,
-                  ),
-                ),
-                const Positioned(
-                  right: 12,
-                  bottom: -10,
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 8,
-                    color: _accentLight,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+    return CustomPaint(painter: const _LinkShopPainter());
   }
 }
 
@@ -772,158 +546,369 @@ class _LinkShopPainter extends CustomPainter {
     final h = size.height;
 
     final accentPaint = Paint()..color = _accent;
-    final accentLightPaint = Paint()..color = _accentLight;
     final whitePaint = Paint()..color = _white;
+    final slatePaint = Paint()..color = _slate;
+    final softPaint = Paint()..color = _soft;
 
-    _drawSparkle(canvas, Offset(w * 0.08, h * 0.12), w * 0.05, _accentLight);
-    _drawSparkle(canvas, Offset(w * 0.92, h * 0.20), w * 0.045, _white);
-    _drawSparkle(canvas, Offset(w * 0.12, h * 0.78), w * 0.035, _white);
-    _drawSparkle(canvas, Offset(w * 0.90, h * 0.82), w * 0.04, _accentLight);
-    _drawSparkle(canvas, Offset(w * 0.50, h * 0.06), w * 0.03, _white);
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.54),
+      w * 0.44,
+      Paint()..color = _accent.withValues(alpha: 0.055),
+    );
     _drawConfetti(canvas, w, h);
+    _drawSparkle(canvas, Offset(w * 0.08, h * 0.18), w * 0.04, _accentLight);
+    _drawSparkle(canvas, Offset(w * 0.94, h * 0.16), w * 0.032, _white);
+    _drawSparkle(canvas, Offset(w * 0.10, h * 0.84), w * 0.028, _white);
+    _drawSparkle(canvas, Offset(w * 0.92, h * 0.88), w * 0.03, _accentLight);
 
-    // Connection arcs + floating speed/connection lines.
-    final arcPaint = Paint()
-      ..color = _accent.withValues(alpha: 0.65)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.018
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.20, h * 0.24, w * 0.60, h * 0.52),
-      -math.pi * 0.82,
-      math.pi * 0.38,
-      false,
-      arcPaint,
-    );
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.20, h * 0.24, w * 0.60, h * 0.52),
-      math.pi * 0.08,
-      math.pi * 0.38,
-      false,
-      arcPaint,
-    );
-    for (var i = 0; i < 3; i++) {
-      final y = h * (0.42 + i * 0.09);
-      canvas.drawLine(
-        Offset(w * 0.43, y),
-        Offset(w * 0.48, y),
-        Paint()
-          ..color = _accentLight.withValues(alpha: 0.8)
-          ..strokeWidth = w * 0.018
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawLine(
-        Offset(w * 0.52, y),
-        Offset(w * 0.57, y),
-        Paint()
-          ..color = _white.withValues(alpha: 0.7)
-          ..strokeWidth = w * 0.018
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // Puzzle-piece magnetism + plug/cable hints.
-    canvas.drawCircle(Offset(w * 0.25, h * 0.72), w * 0.025, accentLightPaint);
-    canvas.drawCircle(Offset(w * 0.74, h * 0.30), w * 0.025, whitePaint);
-    canvas.drawLine(
-      Offset(w * 0.08, h * 0.90),
-      Offset(w * 0.24, h * 0.74),
-      Paint()
-        ..color = _accent
-        ..strokeWidth = w * 0.025
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      Offset(w * 0.08, h * 0.90),
-      Offset(w * 0.12, h * 0.82),
-      Paint()
-        ..color = _white
-        ..strokeWidth = w * 0.018
-        ..strokeCap = StrokeCap.round,
+    // The existing shop house on the left.
+    _drawShopHouse(
+      canvas,
+      Rect.fromLTWH(w * 0.03, h * 0.30, w * 0.43, h * 0.52),
+      bodyPaint: slatePaint,
+      accentPaint: accentPaint,
+      whitePaint: whitePaint,
+      softPaint: softPaint,
     );
 
-    _drawMiniStore(canvas, Offset(w * 0.03, h * 0.40), w * 0.30, h * 0.30);
-
-    // Smartphone on the right.
+    // Phone showing the same shop.
     final phoneRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.70, h * 0.16, w * 0.25, h * 0.62),
-      const Radius.circular(8),
+      Rect.fromLTWH(w * 0.64, h * 0.20, w * 0.27, h * 0.60),
+      Radius.circular(w * 0.055),
     );
     canvas.drawRRect(phoneRect, whitePaint);
     canvas.drawRRect(
+      phoneRect,
+      Paint()
+        ..color = _accentLight
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.012,
+    );
+    final screen = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.665, h * 0.25, w * 0.22, h * 0.46),
+      Radius.circular(w * 0.025),
+    );
+    canvas.drawRRect(
+      screen,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_accentLight, _accent],
+        ).createShader(screen.outerRect),
+    );
+
+    // Tiny shop-house glyph on the screen.
+    final screenShop = Rect.fromLTWH(w * 0.705, h * 0.36, w * 0.14, h * 0.17);
+    final glyphRoof = Path()
+      ..moveTo(screenShop.left, screenShop.top + screenShop.height * 0.22)
+      ..lineTo(screenShop.center.dx, screenShop.top)
+      ..lineTo(screenShop.right, screenShop.top + screenShop.height * 0.22)
+      ..close();
+    canvas.drawPath(glyphRoof, whitePaint);
+    canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.725, h * 0.215, w * 0.20, h * 0.47),
-        const Radius.circular(4),
+        Rect.fromLTWH(
+          screenShop.left + screenShop.width * 0.10,
+          screenShop.top + screenShop.height * 0.22,
+          screenShop.width * 0.80,
+          screenShop.height * 0.78,
+        ),
+        Radius.circular(w * 0.012),
+      ),
+      whitePaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        screenShop.left + screenShop.width * 0.54,
+        screenShop.top + screenShop.height * 0.50,
+        screenShop.width * 0.24,
+        screenShop.height * 0.50,
       ),
       accentPaint,
     );
+
+    // Speaker + home indicator.
     canvas.drawLine(
-      Offset(w * 0.79, h * 0.19),
-      Offset(w * 0.86, h * 0.19),
+      Offset(w * 0.735, h * 0.225),
+      Offset(w * 0.815, h * 0.225),
       Paint()
-        ..color = _muted.withValues(alpha: 0.55)
-        ..strokeWidth = w * 0.014
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(
-      Offset(w * 0.825, h * 0.735),
-      w * 0.015,
-      Paint()..color = _muted.withValues(alpha: 0.6),
-    );
-    canvas.drawCircle(Offset(w * 0.80, h * 0.43), w * 0.025, whitePaint);
-    canvas.drawLine(
-      Offset(w * 0.82, h * 0.43),
-      Offset(w * 0.86, h * 0.39),
-      Paint()
-        ..color = _white
+        ..color = _muted.withValues(alpha: 0.5)
         ..strokeWidth = w * 0.012
         ..strokeCap = StrokeCap.round,
     );
-  }
+    canvas.drawLine(
+      Offset(w * 0.735, h * 0.775),
+      Offset(w * 0.815, h * 0.775),
+      Paint()
+        ..color = _muted.withValues(alpha: 0.5)
+        ..strokeWidth = w * 0.012
+        ..strokeCap = StrokeCap.round,
+    );
 
-  void _drawMiniStore(Canvas canvas, Offset origin, double w, double h) {
-    final accentPaint = Paint()..color = _accent;
-    final whitePaint = Paint()..color = _white;
-    final slatePaint = Paint()..color = _slate;
+    // Linked confirmation badge on the phone.
+    final checkCenter = Offset(w * 0.855, h * 0.74);
+    canvas.drawCircle(checkCenter, w * 0.05, whitePaint);
+    canvas.drawCircle(checkCenter, w * 0.042, Paint()..color = _linked);
+    final check = Path()
+      ..moveTo(checkCenter.dx - w * 0.019, checkCenter.dy)
+      ..lineTo(checkCenter.dx - w * 0.003, checkCenter.dy + w * 0.016)
+      ..lineTo(checkCenter.dx + w * 0.022, checkCenter.dy - w * 0.017);
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = _white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.013
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
 
-    final shopX = origin.dx;
-    final shopY = origin.dy;
+    // Ground shadows tie the scene together.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(shopX + w * 0.04, shopY + h * 0.28, w * 0.78, h * 0.62),
-        const Radius.circular(5),
+        Rect.fromLTWH(w * 0.03, h * 0.825, w * 0.43, h * 0.022),
+        Radius.circular(999),
       ),
-      slatePaint,
+      Paint()..color = _accent.withValues(alpha: 0.13),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(shopX, shopY + h * 0.16, w * 0.86, h * 0.16),
-        const Radius.circular(4),
+        Rect.fromLTWH(w * 0.65, h * 0.805, w * 0.25, h * 0.022),
+        Radius.circular(999),
       ),
-      accentPaint,
+      Paint()..color = _accent.withValues(alpha: 0.13),
     );
-    final stripe = w * 0.14;
-    for (var i = 0; i < 3; i += 2) {
-      canvas.drawRect(
-        Rect.fromLTWH(shopX + i * stripe, shopY + h * 0.16, stripe, h * 0.16),
-        whitePaint,
-      );
-    }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(shopX + w * 0.34, shopY + h * 0.55, w * 0.22, h * 0.35),
-        const Radius.circular(3),
-      ),
-      accentPaint,
+
+    // Chain badge bridging the shop house and the phone.
+    final linkCenter = Offset(w * 0.55, h * 0.55);
+    canvas.drawCircle(
+      linkCenter,
+      w * 0.135,
+      Paint()..color = _accent.withValues(alpha: 0.14),
     );
-    canvas.drawRect(
-      Rect.fromLTWH(shopX + w * 0.52, shopY - h * 0.06, w * 0.08, h * 0.22),
-      whitePaint,
-    );
+    canvas.drawCircle(linkCenter, w * 0.105, whitePaint);
+    _drawChain(canvas, linkCenter, w * 0.155, accentPaint);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Draws the same friendly shop house for both option cards: pitched roof,
+/// upper window, striped awning, lit display window and a welcoming door.
+void _drawShopHouse(
+  Canvas canvas,
+  Rect rect, {
+  required Paint bodyPaint,
+  required Paint accentPaint,
+  required Paint whitePaint,
+  required Paint softPaint,
+}) {
+  final left = rect.left;
+  final top = rect.top;
+  final w = rect.width;
+  final h = rect.height;
+
+  // Pitched roof.
+  final roof = Path()
+    ..moveTo(left, top + h * 0.26)
+    ..lineTo(left + w * 0.50, top)
+    ..lineTo(left + w, top + h * 0.26)
+    ..close();
+  canvas.drawPath(roof, accentPaint);
+  canvas.drawPath(
+    roof,
+    Paint()
+      ..color = _white.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.012
+      ..strokeJoin = StrokeJoin.round,
+  );
+  canvas.drawLine(
+    Offset(left + w * 0.015, top + h * 0.255),
+    Offset(left + w * 0.985, top + h * 0.255),
+    Paint()
+      ..color = _white.withValues(alpha: 0.65)
+      ..strokeWidth = w * 0.022
+      ..strokeCap = StrokeCap.round,
+  );
+
+  // Main facade.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.07, top + h * 0.21, w * 0.86, h * 0.79),
+      Radius.circular(w * 0.035),
+    ),
+    bodyPaint,
+  );
+
+  // Upper-floor window.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.37, top + h * 0.27, w * 0.26, h * 0.12),
+      Radius.circular(w * 0.018),
+    ),
+    whitePaint,
+  );
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.39, top + h * 0.285, w * 0.22, h * 0.09),
+      Radius.circular(w * 0.012),
+    ),
+    softPaint,
+  );
+  canvas.drawLine(
+    Offset(left + w * 0.50, top + h * 0.285),
+    Offset(left + w * 0.50, top + h * 0.375),
+    Paint()
+      ..color = _white
+      ..strokeWidth = w * 0.012,
+  );
+
+  // Striped awning.
+  final awningRect = Rect.fromLTWH(
+    left - w * 0.04,
+    top + h * 0.40,
+    w * 1.08,
+    h * 0.12,
+  );
+  final awning = RRect.fromRectAndRadius(
+    awningRect,
+    Radius.circular(w * 0.025),
+  );
+  canvas.drawRRect(awning, accentPaint);
+  canvas.save();
+  canvas.clipRRect(awning);
+  const stripes = 6;
+  final stripeWidth = awningRect.width / stripes;
+  for (var i = 0; i < stripes; i += 2) {
+    canvas.drawRect(
+      Rect.fromLTWH(
+        awningRect.left + i * stripeWidth,
+        awningRect.top,
+        stripeWidth,
+        awningRect.height,
+      ),
+      whitePaint,
+    );
+  }
+  canvas.restore();
+  for (var i = 0; i < stripes; i++) {
+    final cx = awningRect.left + (i + 0.5) * stripeWidth;
+    canvas.drawCircle(
+      Offset(cx, awningRect.bottom - w * 0.002),
+      stripeWidth * 0.28,
+      i.isEven ? whitePaint : accentPaint,
+    );
+  }
+
+  // Display window with a warm interior.
+  final display = RRect.fromRectAndRadius(
+    Rect.fromLTWH(left + w * 0.16, top + h * 0.58, w * 0.30, h * 0.20),
+    Radius.circular(w * 0.018),
+  );
+  canvas.drawRRect(display, whitePaint);
+  final glass = Rect.fromLTWH(
+    left + w * 0.18,
+    top + h * 0.595,
+    w * 0.26,
+    h * 0.17,
+  );
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(glass, Radius.circular(w * 0.012)),
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFF3C4), _warm],
+      ).createShader(glass),
+  );
+  // A small product silhouette on the shelf.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.27, top + h * 0.635, w * 0.055, h * 0.105),
+      Radius.circular(w * 0.012),
+    ),
+    accentPaint,
+  );
+  canvas.drawCircle(
+    Offset(left + w * 0.2975, top + h * 0.635),
+    w * 0.028,
+    accentPaint,
+  );
+
+  // Door.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.56, top + h * 0.55, w * 0.28, h * 0.45),
+      Radius.circular(w * 0.025),
+    ),
+    accentPaint,
+  );
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.59, top + h * 0.60, w * 0.22, h * 0.20),
+      Radius.circular(w * 0.012),
+    ),
+    Paint()..color = _white.withValues(alpha: 0.90),
+  );
+  canvas.drawCircle(
+    Offset(left + w * 0.795, top + h * 0.775),
+    w * 0.014,
+    whitePaint,
+  );
+  // Threshold.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(left + w * 0.53, top + h * 0.985, w * 0.34, h * 0.035),
+      Radius.circular(w * 0.012),
+    ),
+    whitePaint,
+  );
+}
+
+/// Two interlocking capsule outlines, drawn as a single chain link badge.
+void _drawChain(Canvas canvas, Offset center, double length, Paint paint) {
+  final linkWidth = length * 0.62;
+  final linkHeight = length * 0.42;
+  final stroke = Paint()
+    ..color = paint.color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = length * 0.18
+    ..strokeCap = StrokeCap.round;
+  final halo = Paint()
+    ..color = _white
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = length * 0.30
+    ..strokeCap = StrokeCap.round;
+
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.rotate(-math.pi / 4);
+  final left = RRect.fromRectAndRadius(
+    Rect.fromCenter(
+      center: Offset(-length * 0.24, 0),
+      width: linkWidth,
+      height: linkHeight,
+    ),
+    Radius.circular(linkHeight / 2),
+  );
+  final right = RRect.fromRectAndRadius(
+    Rect.fromCenter(
+      center: Offset(length * 0.24, 0),
+      width: linkWidth,
+      height: linkHeight,
+    ),
+    Radius.circular(linkHeight / 2),
+  );
+  canvas.drawRRect(left, halo);
+  canvas.drawRRect(right, halo);
+  canvas.drawRRect(left, stroke);
+  // Fill the leading link so it visibly passes over the other one.
+  canvas.drawRRect(right, Paint()..color = _white);
+  canvas.drawRRect(right, stroke);
+  canvas.restore();
 }
 
 void _drawConfetti(Canvas canvas, double w, double h) {
@@ -972,28 +957,6 @@ void _drawPlus(Canvas canvas, Offset center, double size, Paint paint) {
     Offset(center.dx, center.dy - size / 2),
     Offset(center.dx, center.dy + size / 2),
     stroke,
-  );
-}
-
-void _drawBlock(
-  Canvas canvas,
-  Offset origin,
-  double width,
-  double height,
-  Paint paint,
-) {
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Rect.fromLTWH(origin.dx, origin.dy, width, height),
-      const Radius.circular(3),
-    ),
-    paint,
-  );
-  _drawPlus(
-    canvas,
-    Offset(origin.dx + width / 2, origin.dy + height / 2),
-    height * 0.45,
-    Paint()..color = _white,
   );
 }
 

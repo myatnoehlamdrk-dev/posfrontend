@@ -33,12 +33,15 @@ class OwnerInformationEntity extends Equatable {
 }
 
 class ShopEntity extends Equatable {
+  /// Sentinel so [copyWith] can tell "leave unchanged" from "set to null".
+  static const Object _unset = Object();
+
   final String? id;
   final String? logoData;
   final String? logoUrl;
   final String name;
   final String type;
-  final String physicalAddress;
+  final String? physicalAddress;
   final OwnerInformationEntity ownerInformation;
 
   const ShopEntity({
@@ -47,7 +50,7 @@ class ShopEntity extends Equatable {
     this.logoUrl,
     required this.name,
     required this.type,
-    required this.physicalAddress,
+    this.physicalAddress,
     required this.ownerInformation,
   });
 
@@ -63,7 +66,7 @@ class ShopEntity extends Equatable {
       logoUrl: resolveMediaUrl(json['logoUrl'] as String?),
       name: json['name']?.toString() ?? '',
       type: json['type']?.toString() ?? '',
-      physicalAddress: json['physicalAddress']?.toString() ?? '',
+      physicalAddress: json['physicalAddress']?.toString(),
       ownerInformation: OwnerInformationEntity.fromJson(
         rawOwner is Map<String, dynamic> ? rawOwner : const {},
       ),
@@ -76,7 +79,7 @@ class ShopEntity extends Equatable {
     String? logoUrl,
     String? name,
     String? type,
-    String? physicalAddress,
+    Object? physicalAddress = _unset,
     OwnerInformationEntity? ownerInformation,
   }) {
     return ShopEntity(
@@ -85,7 +88,9 @@ class ShopEntity extends Equatable {
       logoUrl: logoUrl ?? this.logoUrl,
       name: name ?? this.name,
       type: type ?? this.type,
-      physicalAddress: physicalAddress ?? this.physicalAddress,
+      physicalAddress: identical(physicalAddress, _unset)
+          ? this.physicalAddress
+          : physicalAddress as String?,
       ownerInformation: ownerInformation ?? this.ownerInformation,
     );
   }

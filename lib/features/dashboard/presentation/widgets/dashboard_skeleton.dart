@@ -622,12 +622,22 @@ class _FooterSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        SkeletonBox(height: 12, width: 210, radius: 6),
-        SkeletonBox(height: 12, width: 158, radius: 6),
-      ],
+    const first = SkeletonBox(height: 12, width: 210, radius: 6);
+    const second = SkeletonBox(height: 12, width: 158, radius: 6);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 430) {
+          return const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [first, SizedBox(height: 12), second],
+          );
+        }
+        return const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [first, second],
+        );
+      },
     );
   }
 }
