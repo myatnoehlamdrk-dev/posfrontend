@@ -33,6 +33,30 @@ class DashboardViewModel extends BaseViewModel {
   List<String> _shopCategoryNames = [];
   List<String> get shopCategoryNames => List.unmodifiable(_shopCategoryNames);
 
+  /// Quantity sold per category for the current window.
+  ///
+  /// The API only returns categories that sold something, so a category with
+  /// nothing sold would disappear from the chart instead of rendering as an
+  /// empty row. Add every registered category that is missing back in at zero,
+  /// which keeps the chart honest about what did not sell.
+  List<CategoryQuantityEntity> get categoryQuantity {
+    final data = _data;
+    if (data == null) return const [];
+    final result = [...data.categoryQuantity];
+    final known = {
+      for (final item in result)
+        item.category.trim().isEmpty
+            ? 'uncategorized'
+            : item.category.trim().toLowerCase(),
+    };
+    for (final name in _shopCategoryNames) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty || !known.add(trimmed.toLowerCase())) continue;
+      result.add(CategoryQuantityEntity(category: trimmed, totalQuantity: 0));
+    }
+    return result;
+  }
+
   bool _isLoadingMonthly = false;
   bool get isLoadingMonthly => _isLoadingMonthly;
 

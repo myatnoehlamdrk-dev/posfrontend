@@ -33,7 +33,6 @@ class AddToCartScreen extends StatefulWidget {
 class _AddToCartScreenState extends State<AddToCartScreen> {
   static const int _perPage = 20;
 
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollCtrl = ScrollController();
 
   int _page = 1;
@@ -220,10 +219,9 @@ class _AddToCartScreenState extends State<AddToCartScreen> {
         .toList();
     return AppShell(
       active: DrawerDestination.addToCart,
-      scaffoldKey: _scaffoldKey,
       backgroundColor: Colors.transparent,
       wrap: (_, shell) => shell,
-      body: (context, isWide) => SafeArea(
+      body: (context, _) => SafeArea(
         child: Column(
           children: [
             AppScreenTopBar(
@@ -232,9 +230,8 @@ class _AddToCartScreenState extends State<AddToCartScreen> {
               // when this page was pushed, and falls back to the dashboard
               // when it was opened directly from the drawer.
               showBackButton: true,
-              // No hamburger on a wide window: the sidebar is already on screen.
-              showMenuButton: !isWide,
-              onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+              // No drawer/hamburger on this screen's app bar.
+              showMenuButton: false,
             ),
             Expanded(
               child: cards.isEmpty
@@ -330,9 +327,9 @@ class _CardTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          Navigator.of(
-            context,
-          ).push(AppPageTransitions.fadeSlide<void>(CartCardScreen(card: card)));
+          Navigator.of(context).push(
+            AppPageTransitions.fadeSlide<void>(CartCardScreen(card: card)),
+          );
         },
         child: Container(
           padding: const EdgeInsets.all(14),
@@ -388,7 +385,10 @@ class _CardTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           _formatTime(card.createdAt),
-                          style: TextStyle(fontSize: AppTypography.labelSmallSize, color: mutedColor),
+                          style: TextStyle(
+                            fontSize: AppTypography.labelSmallSize,
+                            color: mutedColor,
+                          ),
                         ),
                       ],
                     ),
@@ -462,7 +462,9 @@ class _CardTile extends StatelessWidget {
               title: Text(context.l10n.t('Delete Cart')),
               content: Text(
                 context.l10n
-                    .t('Are you sure you want to delete this cart "{v1} items"?')
+                    .t(
+                      'Are you sure you want to delete this cart "{v1} items"?',
+                    )
                     .replaceAll('{v1}', (card.totalQuantity).toString()),
               ),
               actions: [
@@ -477,8 +479,9 @@ class _CardTile extends StatelessWidget {
                           setDialogState(() => deleting = true);
                           if (card.orderId.isNotEmpty) {
                             try {
-                              await OrderRepositoryImpl()
-                                  .deleteOrder(card.orderId);
+                              await OrderRepositoryImpl().deleteOrder(
+                                card.orderId,
+                              );
                             } catch (_) {
                               // Backend order deletion failure is
                               // non-critical; card still removed

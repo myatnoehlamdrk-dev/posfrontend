@@ -63,7 +63,7 @@ class AzuraMobileDashboard extends StatelessWidget {
         const SizedBox(height: 10),
         _AzuraProductTrend(d: d),
         const SizedBox(height: 10),
-        _AzuraQuantitySold(items: _quantitySoldItems(d, viewModel)),
+        _AzuraQuantitySold(items: viewModel.categoryQuantity),
         const SizedBox(height: 10),
         _AzuraLowStock(viewModel: viewModel, onRestock: onRestock),
         const SizedBox(height: 10),
@@ -1788,27 +1788,6 @@ class _AzuraTrendRow extends StatelessWidget {
       ),
     );
   }
-}
-
-List<CategoryQuantityEntity> _quantitySoldItems(
-  DashboardEntity d,
-  DashboardViewModel viewModel,
-) {
-  final result = [...d.categoryQuantity];
-  final known = {
-    for (final item in result)
-      item.category.trim().isEmpty
-          ? 'uncategorized'
-          : item.category.trim().toLowerCase(),
-  };
-  for (final name in viewModel.shopCategoryNames) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) continue;
-    final key = trimmed.toLowerCase();
-    if (!known.add(key)) continue;
-    result.add(CategoryQuantityEntity(category: trimmed, totalQuantity: 0));
-  }
-  return result;
 }
 
 class _AzuraQuantitySold extends StatelessWidget {

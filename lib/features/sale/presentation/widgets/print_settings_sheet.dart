@@ -126,7 +126,9 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         padding: const EdgeInsets.all(20),
         child: SingleChildScrollView(
@@ -234,8 +236,7 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
                   ),
                 ),
               ],
-              if (_current.output == SalePrintSettings.outputUsb)
-                _usbSection(),
+              if (_current.output == SalePrintSettings.outputUsb) _usbSection(),
               if (_current.output == SalePrintSettings.outputBluetooth)
                 _bluetoothSection(),
               if (_current.output == SalePrintSettings.outputWifi)
@@ -535,11 +536,11 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
         final status = checking
             ? context.l10n.t('Checking Wi-Fi print bridge...')
             : running
-                ? context.l10n.t('Wi-Fi print bridge: running')
-                : context.l10n.t(
-                    'Wi-Fi print bridge: not running. '
-                    'Download Wi-Fi setup and run it on this computer.',
-                  );
+            ? context.l10n.t('Wi-Fi print bridge: running')
+            : context.l10n.t(
+                'Wi-Fi print bridge: not running. '
+                'Download Wi-Fi setup and run it on this computer.',
+              );
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -553,9 +554,7 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
               Row(
                 children: [
                   Icon(
-                    running
-                        ? Icons.check_circle_outline
-                        : Icons.error_outline,
+                    running ? Icons.check_circle_outline : Icons.error_outline,
                     size: 16,
                     color: color,
                   ),
@@ -572,25 +571,27 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
                 ],
               ),
               const SizedBox(height: 6),
-              Row(
+              // The two actions sit side by side when they fit and stack when
+              // they do not. A plain Row overflowed to the right on narrow
+              // sheets (and with the longer translations), so each label is
+              // allowed to shrink or wrap instead of pushing past the edge.
+              Wrap(
+                spacing: 4,
+                runSpacing: 2,
                 children: [
-                  TextButton.icon(
+                  _bridgeAction(
+                    icon: Icons.refresh,
+                    label: context.l10n.t('Check again'),
                     onPressed: () {
                       setState(() {
-                        _bridgeProbe =
-                            ThermalPrinterTransport.pingWifiBridge();
+                        _bridgeProbe = ThermalPrinterTransport.pingWifiBridge();
                       });
                     },
-                    icon: const Icon(Icons.refresh, size: 15),
-                    label: Text(context.l10n.t('Check again')),
                   ),
-                  const SizedBox(width: 4),
-                  TextButton.icon(
+                  _bridgeAction(
+                    icon: Icons.download_rounded,
+                    label: context.l10n.t('Download Wi-Fi setup'),
                     onPressed: _openWifiBridgeDownload,
-                    icon: const Icon(Icons.download_rounded, size: 15),
-                    label: Text(
-                      context.l10n.t('Download Wi-Fi setup'),
-                    ),
                   ),
                 ],
               ),
@@ -598,6 +599,28 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
           ),
         );
       },
+    );
+  }
+
+  /// A compact text-button row (icon + label) whose label yields to the
+  /// available width instead of overflowing. [TextButton.icon] lays its label
+  /// out unbounded, which is what pushed "Download Wi-Fi setup" past the right
+  /// edge of the sheet.
+  Widget _bridgeAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton(
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15),
+          const SizedBox(width: 6),
+          Flexible(child: Text(label)),
+        ],
+      ),
     );
   }
 
@@ -708,15 +731,11 @@ class _PrintSettingsSheetState extends State<PrintSettingsSheet> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => BluetoothPrinterPicker(
-        selectedAddress: _current.btPrinterAddress,
-      ),
+      builder: (_) =>
+          BluetoothPrinterPicker(selectedAddress: _current.btPrinterAddress),
     );
     if (picked == null || !mounted) return;
-    _update(
-      btPrinterAddress: picked.address,
-      btPrinterName: picked.name,
-    );
+    _update(btPrinterAddress: picked.address, btPrinterName: picked.name);
   }
 
   Widget _paperSizeOption(String label, IconData icon) {

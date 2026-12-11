@@ -471,9 +471,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
 
     group('Products');
-    add(
-      _pair(_productTrendCard(context, p, d), _quantitySoldCard(context, p, d)),
-    );
+    add(_pair(_productTrendCard(context, p, d), _quantitySoldCard(context, p)));
 
     group('Needs attention');
     add(_pair(_lowStockPreview(context, p), _notSoldRiskCard(context, p)));
@@ -697,11 +695,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _quantitySoldCard(
     BuildContext context,
-    AppPalette p,
-    DashboardEntity d, {
+    AppPalette p, {
     bool fill = false,
   }) {
-    final items = d.categoryQuantity;
+    final items = _viewModel.categoryQuantity;
     return _PanelCard(
       title: context.l10n.t('Quantity Sold by Category'),
       fill: fill,

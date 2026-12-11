@@ -29,7 +29,6 @@ class TeamScreen extends StatefulWidget {
 }
 
 class _TeamScreenState extends State<TeamScreen> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final TeamViewModel _viewModel;
   bool _viewModelInitialized = false;
   int _tab = 0;
@@ -81,7 +80,6 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget build(BuildContext context) {
     return AppShell(
       active: DrawerDestination.setting,
-      scaffoldKey: _scaffoldKey,
       backgroundColor: Colors.transparent,
       wrap: (_, shell) => shell,
       body: (context, isWide) => SafeArea(
@@ -90,10 +88,8 @@ class _TeamScreenState extends State<TeamScreen> {
             AppScreenTopBar(
               title: context.l10n.t('Team & Access'),
               showBackButton: true,
-              // Same rule as the other shell screens: the drawer is already
-              // visible on wide layouts, but a phone still needs the handle.
-              showMenuButton: !isWide,
-              onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+              // No drawer/hamburger on this screen's app bar.
+              showMenuButton: false,
             ),
             Expanded(
               child: ListenableBuilder(
