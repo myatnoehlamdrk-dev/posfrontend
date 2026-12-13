@@ -7,7 +7,9 @@ import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repos
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finance_view_model.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/operation_fee_style.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/widgets/summary_card.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/bento_metric_cards.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/trend_delta.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
@@ -170,7 +172,7 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _heading(isDesktop: isDesktop, isTablet: isTablet),
+                    _heading(),
                     const SizedBox(height: 20),
                     if (month == null)
                       _vm.isLoading
@@ -244,56 +246,10 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
     );
   }
 
-  Widget _heading({required bool isDesktop, required bool isTablet}) {
-    final p = context.palette;
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('Money flow'),
-          style: ofText(
-            size: 27,
-            weight: FontWeight.w700,
-            color: p.textPrimary,
-            height: 1.15,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          context.l10n.t('See what came in, what went out, and what was left.'),
-          style: ofText(size: 13, color: p.textSecondary),
-        ),
-      ],
-    );
-
+  /// The tab already names the screen, so only the month picker remains.
+  Widget _heading() {
     final monthButton = MonthFilterButton(month: _month, onPressed: _pickMonth);
-
-    if (isDesktop) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          monthButton,
-        ],
-      );
-    }
-
-    if (isTablet) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          monthButton,
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [titleBlock, const SizedBox(height: 16), monthButton],
-    );
+    return Align(alignment: Alignment.centerRight, child: monthButton);
   }
 
   Widget _cards({
@@ -323,6 +279,63 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
     final feeShare = month.inflow == 0
         ? 0.0
         : month.operationFee / month.inflow * 100;
+
+    if (columns == 1) {
+      return BentoMetricGrid(
+        cards: [
+          BentoMetricCard(
+            label: context.l10n.t('Total inflow'),
+            dotColor: AppColors.green,
+            value: bentoAmount(month.inflow),
+            delta: inflowDelta,
+            supporting: previous == null
+                ? context.l10n.t('No earlier month on record')
+                : context.l10n
+                      .t('vs. {v1} last month')
+                      .replaceAll('{v1}', bentoCompactMoney(previous.inflow)),
+            spark: _sparkValues(yearMonths, selectedIndex, (m) => m.inflow),
+            sparkColor: AppColors.green,
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('Total outflow'),
+            dotColor: AppColors.red,
+            value: bentoAmount(month.outflow),
+            delta: outflowDelta,
+            supporting: previous == null
+                ? context.l10n.t('No earlier month on record')
+                : context.l10n
+                      .t('vs. {v1} last month')
+                      .replaceAll('{v1}', bentoCompactMoney(previous.outflow)),
+            spark: _sparkValues(yearMonths, selectedIndex, (m) => m.outflow),
+            sparkColor: AppColors.red,
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('Operation fee'),
+            dotColor: AppColors.orange,
+            value: bentoAmount(month.operationFee),
+            delta: feeDelta,
+            supporting: context.l10n
+                .t('{v1}% of inflow')
+                .replaceAll('{v1}', feeShare.toStringAsFixed(1)),
+            spark: _sparkValues(
+              yearMonths,
+              selectedIndex,
+              (m) => m.operationFee,
+            ),
+            sparkColor: AppColors.orange,
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('Net cash flow'),
+            dotColor: Colors.white,
+            value: bentoAmount(month.net),
+            delta: netDelta,
+            supporting: context.l10n.t('Inflow minus outflow and fees'),
+            spark: _sparkValues(yearMonths, selectedIndex, (m) => m.net),
+            hero: true,
+          ),
+        ],
+      );
+    }
 
     const gap = 16.0;
     return LayoutBuilder(
@@ -541,12 +554,11 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
   }
 
   Future<void> _pickMonth() async {
-    final picked = await showDatePicker(
+    final picked = await showMonthPicker(
       context: context,
-      initialDate: _month,
-      firstDate: _firstMonth,
-      lastDate: _lastMonth,
-      helpText: context.l10n.t('Select a month'),
+      initialMonth: _month,
+      firstMonth: _firstMonth,
+      lastMonth: _lastMonth,
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);
@@ -626,6 +638,26 @@ class _MoneyFlowSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (columns == 1) {
+      Widget card() => const SkeletonCard(
+        radius: 20,
+        padding: EdgeInsets.all(14),
+        child: SizedBox(
+          height: 94,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SkeletonBox(width: 74, height: 11, radius: 4),
+              SkeletonBox(width: 86, height: 20, radius: 6),
+              SkeletonBox(width: 62, height: 10, radius: 4),
+            ],
+          ),
+        ),
+      );
+      return BentoMetricGrid(cards: [for (var i = 0; i < 4; i++) card()]);
+    }
+
     const gap = 16.0;
     return LayoutBuilder(
       builder: (context, constraints) {

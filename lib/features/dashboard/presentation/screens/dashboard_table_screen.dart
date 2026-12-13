@@ -3,9 +3,11 @@ import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard_table.dart';
 import 'package:posfrontend/features/dashboard/domain/entities/dashboard_tables.dart';
+import 'package:posfrontend/features/dashboard/presentation/services/dashboard_table_export.dart';
 import 'package:posfrontend/features/dashboard/presentation/viewmodels/dashboard_table_view_model.dart';
 import 'package:posfrontend/features/dashboard/presentation/widgets/dashboard_table_skeleton.dart';
 import 'package:posfrontend/features/dashboard/presentation/widgets/product_row_thumb.dart';
+import 'package:posfrontend/shared/services/report_download.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/app_typography.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
@@ -13,6 +15,7 @@ import 'package:posfrontend/shared/widgets/app_page_transitions.dart';
 import 'package:posfrontend/shared/widgets/app_screen_top_bar.dart';
 import 'package:posfrontend/shared/widgets/error_retry_view.dart';
 import 'package:posfrontend/shared/widgets/price_text.dart';
+import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
 /// A read-only table of dashboard rows.
 ///
@@ -46,12 +49,18 @@ class DashboardTableScreen extends StatefulWidget {
   /// which one you land on, rather than both opening on Most.
   final String initialDirection;
 
+  /// Drops the scaffold and top bar so the table can live inside a tab of
+  /// another screen (the sales reports screen). The toolbar and body are
+  /// unchanged.
+  final bool embedded;
+
   const DashboardTableScreen({
     super.key,
     required this.spec,
     this.query = const {},
     this.showDirectionToggle = false,
     this.initialDirection = 'desc',
+    this.embedded = false,
   });
 
   static Route<void> route({
@@ -94,23 +103,24 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
   final ScrollController _vertical = ScrollController();
   final ScrollController _horizontal = ScrollController();
 
-  /// The current calendar month as `YYYY-MM`, the sales filter's default.
-  static String _currentMonthKey() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}';
-  }
+  /// True while a PDF/Excel export is being fetched and built, so the toolbar
+  /// can show a spinner instead of letting a second tap start another export.
+  bool _isExporting = false;
 
   @override
   void initState() {
     super.initState();
+    // Only the sales table filters by date, and it opens on the current month
+    // to today rather than on all time.
+    final now = DateTime.now();
+    final dateFiltering = widget.spec.showDateRangeFilter;
     _viewModel = DashboardTableViewModel(
       repository: DashboardRepositoryImpl(),
       endpoint: widget.spec.endpoint,
       fixedQuery: widget.query,
       direction: widget.showDirectionToggle ? widget.initialDirection : null,
-      // Only the sales table filters by month, and it starts on the current
-      // month rather than on all time.
-      month: widget.spec.showMonthFilter ? _currentMonthKey() : null,
+      startDate: dateFiltering ? DateTime(now.year, now.month, 1) : null,
+      endDate: dateFiltering ? now : null,
     )..load();
     _vertical.addListener(_onVerticalScroll);
   }
@@ -136,6 +146,20 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
 
+    final content = ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        return Column(
+          children: [
+            _buildToolbar(p),
+            Expanded(child: _buildBody(p)),
+          ],
+        );
+      },
+    );
+
+    if (widget.embedded) return content;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -146,19 +170,7 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
               showMenuButton: false,
               showBackButton: true,
             ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: _viewModel,
-                builder: (context, _) {
-                  return Column(
-                    children: [
-                      _buildToolbar(p),
-                      Expanded(child: _buildBody(p)),
-                    ],
-                  );
-                },
-              ),
-            ),
+            Expanded(child: content),
           ],
         ),
       ),
@@ -182,10 +194,11 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
             ),
             const SizedBox(height: 10),
           ],
-          if (widget.spec.showMonthFilter) ...[
-            _MonthFilter(
-              value: _viewModel.month,
-              onChanged: _viewModel.setMonth,
+          if (widget.spec.showDateRangeFilter) ...[
+            _DateRangeFilter(
+              start: _viewModel.startDate,
+              end: _viewModel.endDate,
+              onChanged: _viewModel.setDateRange,
               palette: p,
             ),
             const SizedBox(height: 10),
@@ -207,8 +220,15 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
                   context.l10n
                       .t('  ·  showing {v1}')
                       .replaceAll('{v1}', (_viewModel.rows.length).toString()),
-                  style: TextStyle(fontSize: AppTypography.labelSmallSize, color: p.textMuted),
+                  style: TextStyle(
+                    fontSize: AppTypography.labelSmallSize,
+                    color: p.textMuted,
+                  ),
                 ),
+              ],
+              if (widget.spec.showExport) ...[
+                const Spacer(),
+                _buildExportButton(p),
               ],
             ],
           ),
@@ -216,12 +236,153 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
             const SizedBox(height: 4),
             Text(
               context.l10n.t(widget.spec.note!),
-              style: TextStyle(fontSize: AppTypography.labelSmallSize, color: p.textMuted),
+              style: TextStyle(
+                fontSize: AppTypography.labelSmallSize,
+                color: p.textMuted,
+              ),
             ),
           ],
         ],
       ),
     );
+  }
+
+  Widget _buildExportButton(AppPalette p) {
+    if (_isExporting) {
+      return const SizedBox(
+        width: 24,
+        height: 24,
+        child: Padding(
+          padding: EdgeInsets.all(4),
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    return PopupMenuButton<ReportFormat>(
+      tooltip: context.l10n.t('Download'),
+      icon: Icon(Icons.download_outlined, size: 20, color: p.textSecondary),
+      onSelected: _export,
+      itemBuilder: (context) => [
+        PopupMenuItem<ReportFormat>(
+          value: ReportFormat.pdf,
+          child: Row(
+            children: [
+              Icon(Icons.picture_as_pdf_outlined, size: 18, color: p.dangerFg),
+              const SizedBox(width: 10),
+              Text(context.l10n.t('PDF')),
+            ],
+          ),
+        ),
+        PopupMenuItem<ReportFormat>(
+          value: ReportFormat.excel,
+          child: Row(
+            children: [
+              Icon(Icons.table_chart_outlined, size: 18, color: p.successFg),
+              const SizedBox(width: 10),
+              Text(context.l10n.t('Excel')),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Fetches every row for the current filters, builds the chosen file and
+  /// hands it to [ReportDownload]. The full table is exported, not just the
+  /// pages that happen to be on screen.
+  Future<void> _export(ReportFormat format) async {
+    if (_isExporting) return;
+
+    setState(() => _isExporting = true);
+    try {
+      final rows = await _viewModel.fetchAllRows();
+      if (!mounted) return;
+
+      if (rows.isEmpty) {
+        showErrorMessage(
+          context,
+          context.l10n.t('There is nothing to export.'),
+        );
+        return;
+      }
+
+      final headers = [
+        for (final column in widget.spec.columns) context.l10n.t(column.label),
+      ];
+
+      final bytes = await DashboardTableExport.build(
+        format: format,
+        spec: widget.spec,
+        headers: headers,
+        rows: rows,
+        title: context.l10n.t(widget.spec.title),
+        periodLabel: _periodLabel(),
+      );
+      if (!mounted) return;
+
+      final filename =
+          '${_fileSlug(widget.spec.title)}_${_periodSlug()}.'
+          '${format == ReportFormat.pdf ? 'pdf' : 'xlsx'}';
+      final started = await ReportDownload.save(
+        bytes,
+        filename: filename,
+        mimeType: format == ReportFormat.pdf
+            ? 'application/pdf'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (!mounted) return;
+
+      if (!started) {
+        showErrorMessage(
+          context,
+          context.l10n.t('The download could not be started. Try again.'),
+        );
+        return;
+      }
+
+      showSuccessMessage(context, context.l10n.t('Report downloaded'));
+    } catch (_) {
+      if (!mounted) return;
+      showErrorMessage(context, context.l10n.t('Failed to export the report.'));
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  String _periodLabel() {
+    final start = _viewModel.startDate;
+    final end = _viewModel.endDate;
+
+    if (start == null && end == null) return context.l10n.t('All time');
+    if (start != null && end != null) {
+      return '${_day(start)} - ${_day(end)}';
+    }
+    if (start != null) return '${context.l10n.t('From')} ${_day(start)}';
+    return '${context.l10n.t('Until')} ${_day(end!)}';
+  }
+
+  String _periodSlug() {
+    final start = _viewModel.startDate;
+    final end = _viewModel.endDate;
+
+    if (start == null && end == null) return 'all_time';
+    if (start != null && end != null) return '${_day(start)}_${_day(end)}';
+    if (start != null) return 'from_${_day(start)}';
+    return 'to_${_day(end!)}';
+  }
+
+  static String _day(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  static String _fileSlug(String title) {
+    final slug = title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    return slug.isEmpty ? 'report' : slug;
   }
 
   Widget _buildBody(AppPalette p) {
@@ -448,284 +609,111 @@ class _DashboardTableScreenState extends State<DashboardTableScreen> {
       column.align == TableColumnAlign.right ? TextAlign.right : TextAlign.left;
 }
 
-/// Sentinel a month sheet returns for "All time", so a real all-time choice can
-/// be told apart from the sheet being dismissed (which returns null too).
-const String _allTimeMonth = '__ALL_TIME__';
-
-/// The sales table's month filter. The chip on the toolbar only opens a picker;
-/// a reload happens only when the user actually picks a month or All time in
-/// the calendar sheet, never while the picker is open. The value is either null
-/// (all time) or `YYYY-MM`, the format the API accepts.
-class _MonthFilter extends StatelessWidget {
-  final String? value;
-  final ValueChanged<String?> onChanged;
+/// The sales table's calendar filter. The chip opens a day-range picker; a
+/// reload happens only once the user applies a range, never while the picker is
+/// open. Bounds are day precision; either side may be null ("all time").
+class _DateRangeFilter extends StatelessWidget {
+  final DateTime? start;
+  final DateTime? end;
+  final void Function(DateTime? start, DateTime? end) onChanged;
   final AppPalette palette;
 
-  const _MonthFilter({
-    required this.value,
+  const _DateRangeFilter({
+    required this.start,
+    required this.end,
     required this.onChanged,
     required this.palette,
   });
 
-  static const List<String> _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
+  static const List<String> _monthShort = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
     'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
-  /// "September 2026" for `2026-09`, null when the filter is all time.
-  static String? _labelOf(String? month) {
-    if (month == null) return null;
-    final parts = month.split('-');
-    final year = int.tryParse(parts.length == 2 ? parts[0] : '');
-    final monthIndex = parts.length == 2
-        ? (int.tryParse(parts[1]) ?? 0) - 1
-        : -1;
-    if (year == null || monthIndex < 0 || monthIndex >= 12) return month;
-    return '${_monthNames[monthIndex]} $year';
+  static String _fmt(DateTime d) =>
+      '${d.day} ${_monthShort[d.month - 1]} ${d.year}';
+
+  String get _label {
+    if (start == null && end == null) return 'All time';
+    if (start != null && end != null) return '${_fmt(start!)} – ${_fmt(end!)}';
+    if (start != null) return 'From ${_fmt(start!)}';
+    return 'Until ${_fmt(end!)}';
   }
 
-  Future<void> _openPicker(BuildContext context) async {
-    final palette = this.palette;
-    final picked = await showModalBottomSheet<String?>(
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
       context: context,
-      // The sheet is taller than the default 9/16 cap on a phone, and taller
-      // still in landscape. Let it size itself and scroll internally.
-      isScrollControlled: true,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _MonthSheet(initial: value, palette: palette),
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+      initialDateRange: (start != null && end != null)
+          ? DateTimeRange(start: start!, end: end!)
+          : null,
+      helpText: context.l10n.t('Select date range'),
+      saveText: context.l10n.t('Apply'),
     );
-    if (picked == null) return; // dismissed without choosing
-    final next = picked == _allTimeMonth ? null : picked;
-    if (next == value) return;
-    onChanged(next);
+    if (picked == null) return;
+    onChanged(picked.start, picked.end);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final label = _labelOf(value) ?? 'All time';
+    final isAllTime = start == null && end == null;
 
     return Row(
       children: [
-        Icon(Icons.calendar_month_outlined, size: 18, color: p.textMuted),
+        Icon(Icons.date_range_outlined, size: 18, color: p.textMuted),
         const SizedBox(width: 8),
-        Text(
-          context.l10n.t('Month'),
-          style: TextStyle(
-            fontSize: AppTypography.labelMediumSize,
-            fontWeight: FontWeight.w500,
-            color: p.textSecondary,
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _openPicker(context),
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: p.surfaceAlt,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: p.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: AppTypography.labelMediumSize,
-                    fontWeight: FontWeight.w600,
-                    color: p.textPrimary,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.arrow_drop_down, size: 18, color: p.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Body of the month picker: a year switcher over a 3-column grid of the twelve
-/// months. Picking a month (or All time) closes the sheet and returns the
-/// choice; picking the already-active option just closes it.
-class _MonthSheet extends StatefulWidget {
-  final String? initial;
-  final AppPalette palette;
-
-  const _MonthSheet({required this.initial, required this.palette});
-
-  @override
-  State<_MonthSheet> createState() => _MonthSheetState();
-}
-
-class _MonthSheetState extends State<_MonthSheet> {
-  late final String? _selected = widget.initial;
-  late int _year;
-
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _year = _yearOf(_selected) ?? now.year;
-  }
-
-  static int? _yearOf(String? month) {
-    if (month == null) return null;
-    final parts = month.split('-');
-    return parts.length == 2 ? int.tryParse(parts[0]) : null;
-  }
-
-  static String _key(int year, int month) =>
-      '$year-${month.toString().padLeft(2, '0')}';
-
-  void _select(int month) {
-    final key = _key(_year, month);
-    // Choosing the month that is already active is a no-op: just close.
-    Navigator.pop(context, key == _selected ? null : key);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.palette;
-    final now = DateTime.now();
-
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Text(
-                  context.l10n.t('Select month'),
-                  style: TextStyle(
-                    fontSize: AppTypography.bodySmallSize,
-                    fontWeight: FontWeight.w600,
-                    color: p.textSecondary,
-                  ),
-                ),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => _pick(context),
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: p.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: p.border),
               ),
-              const SizedBox(height: 12),
-              Row(
+              child: Row(
                 children: [
-                  IconButton(
-                    onPressed:
-                        _year > 2000 ? () => setState(() => _year--) : null,
-                    icon: Icon(Icons.chevron_left, color: p.textMuted),
-                    tooltip: 'Previous year',
-                  ),
                   Expanded(
-                    child: Center(
-                      child: Text(
-                        context.l10n
-                            .t('{v1}')
-                            .replaceAll('{v1}', (_year).toString()),
-                        style: TextStyle(
-                          fontSize: AppTypography.titleSmallSize,
-                          fontWeight: FontWeight.w700,
-                          color: p.textPrimary,
-                        ),
+                    child: Text(
+                      context.l10n.t(_label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppTypography.labelMediumSize,
+                        fontWeight: FontWeight.w600,
+                        color: p.textPrimary,
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: _year < now.year
-                        ? () => setState(() => _year++)
-                        : null,
-                    icon: Icon(Icons.chevron_right, color: p.textMuted),
-                    tooltip: 'Next year',
-                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.arrow_drop_down, size: 18, color: p.textMuted),
                 ],
               ),
-              const SizedBox(height: 8),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2,
-                children: [
-                  for (var month = 1; month <= 12; month++)
-                    _monthCell(month, now),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: () {
-                  final isAllTime = _selected == null;
-                  // Same as the months: picking what is already active just
-                  // closes.
-                  Navigator.pop(context, isAllTime ? null : _allTimeMonth);
-                },
-                icon: Icon(Icons.clear_all, size: 16, color: p.accentText),
-                label: Text(
-                  context.l10n.t('All time'),
-                  style: TextStyle(
-                    color: p.accentText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _monthCell(int month, DateTime now) {
-    final p = widget.palette;
-    final key = _key(_year, month);
-    final isSelected = key == _selected;
-    final isCurrent = key == _key(now.year, now.month);
-
-    return GestureDetector(
-      onTap: () => _select(month),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? p.primary : p.surfaceAlt,
-          borderRadius: BorderRadius.circular(8),
-          border: isSelected ? null : Border.all(color: p.border),
+        const SizedBox(width: 4),
+        IconButton(
+          onPressed: isAllTime ? null : () => onChanged(null, null),
+          icon: Icon(Icons.clear, size: 18, color: p.textMuted),
+          tooltip: context.l10n.t('All time'),
         ),
-        child: Text(
-          _MonthFilter._monthNames[month - 1].substring(0, 3),
-          style: TextStyle(
-            fontSize: AppTypography.labelMediumSize,
-            fontWeight: FontWeight.w600,
-            color: !isSelected && isCurrent ? p.primary : p.textPrimary,
-            decoration: !isSelected && isCurrent
-                ? TextDecoration.underline
-                : TextDecoration.none,
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

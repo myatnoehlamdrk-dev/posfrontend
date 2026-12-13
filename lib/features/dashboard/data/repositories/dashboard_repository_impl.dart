@@ -107,10 +107,15 @@ class DashboardRepositoryImpl implements DashboardRepository {
   }
 
   @override
-  Future<({String method, int count, double percent, List<({String method, int count, double percent})> distribution})>
-      getTopPaymentMethod({
-    int days = 30,
-  }) async {
+  Future<
+    ({
+      String method,
+      int count,
+      double percent,
+      List<({String method, int count, double percent})> distribution,
+    })
+  >
+  getTopPaymentMethod({int days = 30}) async {
     try {
       final json = await _remoteDataSource.getTable(
         endpoint: '/dashboard/tables/sales',

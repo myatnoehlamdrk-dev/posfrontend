@@ -14,9 +14,10 @@ import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finan
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/operation_fee_view_model.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:posfrontend/shared/l10n/l10n_x.dart';
-import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/finance_chip.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
 import 'package:posfrontend/shared/services/report_download.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
@@ -224,6 +225,11 @@ class _OperationFeeControllerPageState
   List<double> get _revenueSpark =>
       _sparkFor((m) => _financeVm.monthFor(m)?.inflow ?? 0);
   List<double> get _costSpark => _sparkFor(_operatingCostsFor);
+  List<double> get _marginSpark => _sparkFor(
+    (m) =>
+        _marginBeforeFeesFor(_financeVm.monthFor(m)?.inflow ?? 0, m.month) -
+        _operatingRatioFor(m),
+  );
 
   void _replaceFee(OperationFee updated) {
     setState(() {
@@ -293,12 +299,11 @@ class _OperationFeeControllerPageState
   }
 
   Future<void> _pickMonth() async {
-    final picked = await showDatePicker(
+    final picked = await showMonthPicker(
       context: context,
-      initialDate: _month,
-      firstDate: _firstMonth,
-      lastDate: _lastMonth,
-      helpText: context.l10n.t('Select a month'),
+      initialMonth: _month,
+      firstMonth: _firstMonth,
+      lastMonth: _lastMonth,
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);
@@ -455,11 +460,7 @@ class _OperationFeeControllerPageState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _pageHeading(
-                          p: p,
-                          isDesktop: isDesktop,
-                          isTablet: isTablet,
-                        ),
+                        _pageHeading(),
                         if (_feeVm.hasError) ...[
                           const SizedBox(height: 16),
                           _FeeLoadError(
@@ -482,6 +483,7 @@ class _OperationFeeControllerPageState
                           prevTrueMargin: _prevTrueMargin,
                           revenueSpark: _revenueSpark,
                           costSpark: _costSpark,
+                          marginSpark: _marginSpark,
                         ),
                         const SizedBox(height: 16),
                         if (isDesktop)
@@ -542,33 +544,9 @@ class _OperationFeeControllerPageState
     );
   }
 
-  Widget _pageHeading({
-    required AppPalette p,
-    required bool isDesktop,
-    required bool isTablet,
-  }) {
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('Operation fee controller'),
-          style: ofText(
-            size: 27,
-            weight: FontWeight.w700,
-            color: p.textPrimary,
-            height: 1.15,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          context.l10n.t(
-            'Track the running costs that sit outside the buy/sell price of a product.',
-          ),
-          style: ofText(size: 13, color: p.textSecondary),
-        ),
-      ],
-    );
-
+  /// The tab already names the screen, so the month picker and the download
+  /// action share one compact row at every width.
+  Widget _pageHeading() {
     final monthButton = MonthFilterButton(month: _month, onPressed: _pickMonth);
 
     final downloadButton = _DownloadButton(
@@ -576,42 +554,12 @@ class _OperationFeeControllerPageState
       isLoading: _isDownloading,
     );
 
-    if (isDesktop) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [monthButton, const SizedBox(width: 10), downloadButton],
-          ),
-        ],
-      );
-    }
-
-    if (isTablet) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [monthButton, const SizedBox(height: 8), downloadButton],
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        titleBlock,
-        const SizedBox(height: 16),
-        monthButton,
-        const SizedBox(height: 10),
-        downloadButton,
+        Flexible(child: monthButton),
+        const SizedBox(width: 10),
+        Flexible(child: downloadButton),
       ],
     );
   }
@@ -691,31 +639,23 @@ class _DownloadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return FilledButton.icon(
-      onPressed: isLoading ? null : onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: p.primary,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: p.primary.withValues(alpha: 0.6),
-        disabledForegroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        minimumSize: const Size(0, 44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      icon: isLoading
-          ? const SizedBox(
-              width: 15,
-              height: 15,
+    return FinanceChip(
+      icon: Icons.download_rounded,
+      label: isLoading
+          ? context.l10n.t('Downloading…')
+          : context.l10n.t('Download'),
+      accent: true,
+      onTap: isLoading ? null : onPressed,
+      leading: isLoading
+          ? SizedBox(
+              width: FinanceChip.iconSize,
+              height: FinanceChip.iconSize,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                valueColor: AlwaysStoppedAnimation<Color>(p.accentText),
               ),
             )
-          : const Icon(Icons.download, size: 16),
-      label: Text(
-        isLoading ? context.l10n.t('Downloading…') : context.l10n.t('Download'),
-        style: ofText(size: 12.5, weight: FontWeight.w600, color: Colors.white),
-      ),
+          : null,
     );
   }
 }

@@ -23,9 +23,9 @@ class DashboardTableSpec {
   /// card that opened it, and without this the table looks like a mismatch.
   final String? note;
 
-  /// Lets the toolbar scope the table to one month. Only the sales table has a
-  /// meaningful month dimension, so only it opts in.
-  final bool showMonthFilter;
+  /// Lets the toolbar scope the table to a calendar day range. Only the sales
+  /// table has a meaningful date dimension, so only it opts in.
+  final bool showDateRangeFilter;
 
   /// Shows the product's photo in place of the leading row number.
   ///
@@ -35,13 +35,18 @@ class DashboardTableSpec {
   /// where they are a useful count.
   final bool showThumbnail;
 
+  /// Adds a PDF/Excel download control to the table toolbar. The three finance
+  /// report tables opt in; the dashboard tables stay read-only.
+  final bool showExport;
+
   const DashboardTableSpec({
     required this.title,
     required this.endpoint,
     required this.columns,
     this.note,
-    this.showMonthFilter = false,
+    this.showDateRangeFilter = false,
     this.showThumbnail = false,
+    this.showExport = false,
   });
 
   double get totalWidth =>
@@ -110,12 +115,13 @@ class DashboardTables {
     TableColumn(label: 'Category', width: 140, jsonKey: 'category'),
   ];
 
-  /// Total Sales: date, sale id, the products in the sale, price, who rang it
-  /// up, and the time.
+  /// Total Sales: date, sale id, the products in the sale with their
+  /// quantities, how many items were sold, the price, how it was paid, who rang
+  /// it up, and the time.
   static const sales = DashboardTableSpec(
     title: 'Total Sales',
     endpoint: '/dashboard/tables/sales',
-    showMonthFilter: true,
+    showDateRangeFilter: true,
     columns: [
       TableColumn(
         label: 'Date',
@@ -132,9 +138,16 @@ class DashboardTables {
       TableColumn(label: 'Sale ID', width: 190, jsonKey: 'voucher_no'),
       TableColumn(
         label: 'Products In Sale',
-        width: 280,
+        width: 300,
         jsonKey: 'products',
         wrap: true,
+      ),
+      TableColumn(
+        label: 'Items',
+        width: 70,
+        jsonKey: 'product_count',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
       ),
       TableColumn(
         label: 'Price',
@@ -143,7 +156,201 @@ class DashboardTables {
         align: TableColumnAlign.right,
         kind: TableValueKind.currency,
       ),
+      TableColumn(label: 'Payment', width: 100, jsonKey: 'pay_method'),
       TableColumn(label: 'Sold By', width: 140, jsonKey: 'user'),
+    ],
+  );
+
+  /// Finance-style daily summary: one row per sale day, with transaction and
+  /// quantity counts, gross-to-net money, COGS/profit, the day's top payment
+  /// method and a completion flag.
+  static const dailySales = DashboardTableSpec(
+    title: 'Daily Sales',
+    endpoint: '/dashboard/tables/daily-sales',
+    showDateRangeFilter: true,
+    showExport: true,
+    columns: [
+      TableColumn(
+        label: 'Date',
+        width: 110,
+        jsonKey: 'date',
+        kind: TableValueKind.date,
+      ),
+      TableColumn(
+        label: 'Invoice / Txns',
+        width: 110,
+        jsonKey: 'txns',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Total Qty',
+        width: 90,
+        jsonKey: 'total_qty',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Gross Sales (MMK)',
+        width: 140,
+        jsonKey: 'gross_sales',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Discount (MMK)',
+        width: 130,
+        jsonKey: 'discount',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Net Revenue (MMK)',
+        width: 150,
+        jsonKey: 'net_revenue',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'COGS (MMK)',
+        width: 130,
+        jsonKey: 'cogs',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Gross Profit (MMK)',
+        width: 150,
+        jsonKey: 'gross_profit',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(label: 'Top Payment', width: 120, jsonKey: 'top_payment'),
+      TableColumn(label: 'Status', width: 100, jsonKey: 'status'),
+    ],
+  );
+
+  /// Per-product performance for the selected period: units, revenue, share,
+  /// transaction presence, margin and the stock still on hand.
+  static const productPerformance = DashboardTableSpec(
+    title: 'Product Performance',
+    endpoint: '/dashboard/tables/product-performance',
+    showDateRangeFilter: true,
+    showExport: true,
+    columns: [
+      TableColumn(label: 'SKU', width: 100, jsonKey: 'sku'),
+      TableColumn(
+        label: 'Product Name',
+        width: 200,
+        jsonKey: 'name',
+        wrap: true,
+      ),
+      TableColumn(label: 'Category', width: 120, jsonKey: 'category'),
+      TableColumn(
+        label: 'Unit Price (MMK)',
+        width: 130,
+        jsonKey: 'unit_price',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Units Sold',
+        width: 90,
+        jsonKey: 'units_sold',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(label: 'Txn Presence', width: 150, jsonKey: 'txn_presence'),
+      TableColumn(
+        label: 'Revenue (MMK)',
+        width: 140,
+        jsonKey: 'revenue',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Sales Share (%)',
+        width: 110,
+        jsonKey: 'sales_share',
+        align: TableColumnAlign.right,
+      ),
+      TableColumn(
+        label: 'COGS (MMK)',
+        width: 130,
+        jsonKey: 'cogs',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Profit (MMK)',
+        width: 130,
+        jsonKey: 'profit',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Margin (%)',
+        width: 100,
+        jsonKey: 'margin',
+        align: TableColumnAlign.right,
+      ),
+      TableColumn(
+        label: 'Stock Left',
+        width: 90,
+        jsonKey: 'stock_left',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+    ],
+  );
+
+  /// Line-level receipts: every item sold, with its voucher, cashier, payment
+  /// method and the sale-level discount allocated to the line.
+  static const saleLines = DashboardTableSpec(
+    title: 'Sale Lines',
+    endpoint: '/dashboard/tables/sale-lines',
+    showDateRangeFilter: true,
+    showExport: true,
+    columns: [
+      TableColumn(
+        label: 'Date & Time',
+        width: 150,
+        jsonKey: 'date_time',
+        kind: TableValueKind.dateTime,
+      ),
+      TableColumn(label: 'Receipt No.', width: 140, jsonKey: 'voucher_no'),
+      TableColumn(label: 'SKU', width: 100, jsonKey: 'sku'),
+      TableColumn(label: 'Item Name', width: 200, jsonKey: 'name', wrap: true),
+      TableColumn(
+        label: 'Qty',
+        width: 70,
+        jsonKey: 'quantity',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Unit Price (MMK)',
+        width: 130,
+        jsonKey: 'unit_price',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Discount (MMK)',
+        width: 120,
+        jsonKey: 'discount',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(
+        label: 'Line Total (MMK)',
+        width: 140,
+        jsonKey: 'line_total',
+        align: TableColumnAlign.right,
+        kind: TableValueKind.number,
+      ),
+      TableColumn(label: 'Payment Method', width: 130, jsonKey: 'pay_method'),
+      TableColumn(label: 'Cashier / Staff', width: 140, jsonKey: 'user'),
     ],
   );
 
@@ -329,7 +536,9 @@ class DashboardTablePreviews {
   /// The requests behind [tablePreviews] on the view model, keyed the way the
   /// screen looks them up. `low: 1` is the same flag the Low Stock "View all"
   /// link sends, so the preview and the screen behind it show the same rows.
-  static const List<({String key, String endpoint, Map<String, dynamic> query, int perPage})>
+  static const List<
+    ({String key, String endpoint, Map<String, dynamic> query, int perPage})
+  >
   requests = [
     (
       key: 'lowStockItems',

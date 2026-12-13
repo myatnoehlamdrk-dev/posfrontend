@@ -3,6 +3,7 @@ import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_colors.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 
+import '../../widgets/bento_metric_cards.dart';
 import '../../widgets/trend_delta.dart';
 import '../operation_fee_style.dart';
 import 'summary_card.dart';
@@ -33,6 +34,9 @@ class SummaryCardsGrid extends StatefulWidget {
   final List<double> revenueSpark;
   final List<double> costSpark;
 
+  /// The true margin for the same recent months, normalised the same way.
+  final List<double> marginSpark;
+
   const SummaryCardsGrid({
     super.key,
     required this.columns,
@@ -48,6 +52,7 @@ class SummaryCardsGrid extends StatefulWidget {
     this.prevTrueMargin,
     this.revenueSpark = const [],
     this.costSpark = const [],
+    this.marginSpark = const [],
   });
 
   @override
@@ -78,6 +83,55 @@ class _SummaryCardsGridState extends State<SummaryCardsGrid> {
     final marginDelta = prevMargin == null
         ? null
         : trendDeltaPoints(widget.trueMargin, prevMargin);
+
+    if (widget.columns == 1) {
+      return BentoMetricGrid(
+        cards: [
+          BentoMetricCard(
+            label: context.l10n.t('Monthly revenue'),
+            dotColor: AppColors.blue,
+            value: bentoAmount(widget.revenue),
+            delta: revenueDelta,
+            supporting: prevRevenue == null
+                ? context.l10n.t('No earlier month on record')
+                : context.l10n
+                      .t('vs. {v1} last month')
+                      .replaceAll('{v1}', bentoCompactMoney(prevRevenue)),
+            spark: widget.revenueSpark,
+            sparkColor: AppColors.blue,
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('Operating costs'),
+            dotColor: AppColors.orange,
+            value: bentoAmount(widget.operatingCosts),
+            delta: costsDelta,
+            supporting: context.l10n
+                .t('{v1}% of total revenue')
+                .replaceAll('{v1}', widget.operatingRatio.toStringAsFixed(1)),
+            spark: widget.costSpark,
+            sparkColor: AppColors.orange,
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('Cost per order'),
+            dotColor: AppColors.teal,
+            value: bentoAmount(widget.costPerOrder),
+            supporting: context.l10n.t('Across all active fees'),
+          ),
+          BentoMetricCard(
+            label: context.l10n.t('True profit margin'),
+            dotColor: Colors.white,
+            value: '${widget.trueMargin.toStringAsFixed(1)}%',
+            microLabel: '%',
+            delta: marginDelta,
+            supporting:
+                '${context.l10n.t('Before fees')} '
+                '${widget.marginBeforeFees.toStringAsFixed(1)}%',
+            spark: widget.marginSpark,
+            hero: true,
+          ),
+        ],
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

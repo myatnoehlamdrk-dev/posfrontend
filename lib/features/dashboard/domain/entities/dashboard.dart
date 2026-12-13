@@ -201,7 +201,15 @@ class MonthSummaryEntity extends Equatable {
 /// The tiles are fixed copy written in the API model, so the key travels with
 /// the tile and the screen resolves it against the trends the view model
 /// built from the API's calendar-month figures.
-enum MetricTrendKey { none, revenue, orders, avgOrderValue, itemsSold, products, lowStock }
+enum MetricTrendKey {
+  none,
+  revenue,
+  orders,
+  avgOrderValue,
+  itemsSold,
+  products,
+  lowStock,
+}
 
 class MetricEntity extends Equatable {
   /// Resolved rather than stored as a code point: the four KPI tiles are
@@ -294,8 +302,15 @@ class MonthlySalesEntity extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [month, total, cogs, units, transactions, purchases, operationFee];
+  List<Object?> get props => [
+    month,
+    total,
+    cogs,
+    units,
+    transactions,
+    purchases,
+    operationFee,
+  ];
 }
 
 /// One day of the sales chart: how many orders landed and what they summed to.

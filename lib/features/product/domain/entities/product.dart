@@ -15,6 +15,10 @@ class ProductEntity extends Equatable {
   final String? imageUrl;
   final List<ProductVariantEntity> variants;
   final String createdBy;
+  final String createdAt;
+  final String? updatedAt;
+  final String? supplierId;
+  final String? supplierName;
 
   const ProductEntity({
     required this.id,
@@ -30,6 +34,10 @@ class ProductEntity extends Equatable {
     this.imageUrl,
     this.variants = const [],
     this.createdBy = '',
+    this.createdAt = '',
+    this.updatedAt,
+    this.supplierId,
+    this.supplierName,
   });
 
   List<String> get sizes =>

@@ -1,13 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:posfrontend/features/dashboard/presentation/screens/sales_reports_screen.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/operation_fee_controller_page.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/operation_fee_style.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/widgets/summary_card.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/overview/mobile_overview_cards.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/overview/overview_data.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/overview/profit_trend_chart.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/screens/money_flow_analysis_screen.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/finance_chip.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/trend_delta.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finance_view_model.dart';
@@ -196,7 +200,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _overviewHeading(isDesktop: isDesktop, isTablet: isTablet),
+                    _overviewControls(),
                     const SizedBox(height: 20),
                     if (data == null)
                       _vm.isLoading
@@ -226,28 +230,16 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
     );
   }
 
-  Widget _overviewHeading({required bool isDesktop, required bool isTablet}) {
-    final p = context.palette;
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('Sales overview'),
-          style: ofText(
-            size: 27,
-            weight: FontWeight.w700,
-            color: p.textPrimary,
-            height: 1.15,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          context.l10n.t(
-            'One month at a time, with the profit trend across the whole year.',
-          ),
-          style: ofText(size: 13, color: p.textSecondary),
-        ),
-      ],
+  /// The overview's single top row: Insights on the left, the active month on
+  /// the right. The old "Sales overview" title and its caption were removed
+  /// because the tab already names the screen.
+  Widget _overviewControls() {
+    final intelligenceButton = FinanceChip(
+      icon: Icons.insights_outlined,
+      label: context.l10n.t('Insights'),
+      accent: true,
+      trailingIcon: Icons.arrow_outward_rounded,
+      onTap: () => Navigator.of(context).push(SalesReportsScreen.route()),
     );
 
     final monthButton = MonthFilterButton(
@@ -255,22 +247,12 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
       onPressed: _pickOverviewMonth,
     );
 
-    if (isDesktop || isTablet) {
-      return Row(
-        crossAxisAlignment: isDesktop
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          monthButton,
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [titleBlock, const SizedBox(height: 16), monthButton],
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: intelligenceButton),
+        Flexible(child: monthButton),
+      ],
     );
   }
 
@@ -279,6 +261,17 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
     required OverviewMonth? previous,
     required int columns,
   }) {
+    // Phones get the compact 2×2 bento cards plus the Side Analysis strip,
+    // matching the mobile Sales overview design. Wider windows keep the full
+    // ten-card grid.
+    if (columns == 1) {
+      return MobileOverviewCards(
+        data: data,
+        previous: previous,
+        series: _overviewSeries(),
+      );
+    }
+
     final p = context.palette;
     final feeShare = data.revenue == 0
         ? 0.0
@@ -678,12 +671,11 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
   }
 
   Future<void> _pickOverviewMonth() async {
-    final picked = await showDatePicker(
+    final picked = await showMonthPicker(
       context: context,
-      initialDate: _overviewMonth,
-      firstDate: _firstMonth,
-      lastDate: _lastMonth,
-      helpText: context.l10n.t('Select a month'),
+      initialMonth: _overviewMonth,
+      firstMonth: _firstMonth,
+      lastMonth: _lastMonth,
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);

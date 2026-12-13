@@ -192,10 +192,7 @@ class DashboardReveal extends StatelessWidget {
         opacity: t,
         child: Transform.translate(
           offset: Offset(0, 24 * (1 - t)),
-          child: Transform.scale(
-            scale: 0.92 + 0.08 * t,
-            child: child,
-          ),
+          child: Transform.scale(scale: 0.92 + 0.08 * t, child: child),
         ),
       ),
       child: child,

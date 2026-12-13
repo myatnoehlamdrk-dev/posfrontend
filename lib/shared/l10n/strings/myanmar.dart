@@ -85,6 +85,7 @@ const Map<String, String> myStrings = {
   'No Bought': 'ဝယ်ယူမထားပါ',
   'Month': 'လ',
   'Select month': 'လရွေးပါ',
+  'Select date range': 'ရက်စွဲ အပိုင်းအခြား ရွေးပါ',
   'All time': 'အချိန်အာလုံး',
   'Bought Stock': 'ဝယ်ယူထားသောတန်ဖိုး',
   'Price Per 1': 'တစ်ခုလျှာစျေး',
@@ -393,6 +394,8 @@ const Map<String, String> myStrings = {
   'Gross margin': 'စုစုပေါင်း အမြတ်နှုန်း',
   'Units sold': 'အရေအတွက်',
   'Transactions': 'ငွေရှင်းမှုများ',
+  'Sales Reports': 'အရောင်း အစီရင်ခံစာများ',
+  'Daily': 'နေ့စဉ်',
   'Average order value': 'ပျမ်းမျှ အော်ဒါတန်ဖိုး',
   'Avg units / transaction': 'ပျမ်းမျှ အရေအတွက် / ငွေရှင်းမှု',
   'Net profit': 'အသားတင် အမြတ်',
@@ -414,6 +417,27 @@ const Map<String, String> myStrings = {
   'No sales recorded in {v1}': '{v1} တွင် ရောင်းချမှု မှတ်တမ်း မရှိပါ',
   'Try a different month or check your filters.':
       'အခြားလတစ်ခု စမ်းကြည့်ပါ သို့မဟုတ် သင့် စစ်ထုတ်မှုများကို စစ်ဆေးပါ။',
+  'Side Analysis': 'ဘေးထွက် ခွဲခြမ်းစိတ်ဖြာမှု',
+  'Margins & Deductions': 'အမြတ်နှုန်းနှင့် နုတ်ယူမှုများ',
+  'Order & Basket Volume': 'အော်ဒါနှင့် ခြင်းတောင်း ပမာဏ',
+  'Margins & Fees': 'အမြတ်နှုန်းနှင့် ကုန်ကျစရိတ်များ',
+  'Orders & Basket': 'အော်ဒါနှင့် ခြင်းတောင်း',
+  'Back to Core Overview': 'ပင်မ အကျဉ်းချုပ်သို့ ပြန်သွားရန်',
+  'Margin': 'အမြတ်နှုန်း',
+  '2 metrics': 'မက်ထရစ် ၂ ခု',
+  '4 metrics': 'မက်ထရစ် ၄ ခု',
+  'Fee {v1} · {v2} Orders · AOV {v3}':
+      'ကုန်ကျစရိတ် {v1} · အော်ဒါ {v2} · AOV {v3}',
+  'Revenue drivers & basket breakdown':
+      'ဝင်ငွေ အကြောင်းအရင်းနှင့် ခြင်းတောင်း ခွဲခြမ်းစိတ်ဖြာမှု',
+  'Cost structure & gross margin ratio':
+      'ကုန်ကျစရိတ် ဖွဲ့စည်းမှုနှင့် စုစုပေါင်း အမြတ်နှုန်း',
+  'Gross profit & margin health':
+      'စုစုပေါင်း အမြတ်နှင့် အမြတ်နှုန်း ကျန်းမာရေး',
+  'Net profit after operation fees':
+      'လည်ပတ်မှု ကုန်ကျစရိတ် နုတ်ပြီးနောက် အသားတင် အမြတ်',
+  'Margins, fees & basket efficiency':
+      'အမြတ်နှုန်း၊ ကုန်ကျစရိတ်နှင့် ခြင်းတောင်း ထိရောက်မှု',
 
   // Operation Fee
   'Failed to update operation fee': 'လည်ပတ်မှု ကုန်ကျစရိတ်ကို မွမ်းမံ၍ မရပါ',
@@ -1022,4 +1046,40 @@ const Map<String, String> myStrings = {
   'Member disabled.': 'အဖွဲ့ဝင်ကို ပိတ်ထားပါသည်။',
   'Member removed.': 'အဖွဲ့ဝင်ကို ဖယ်ရှားပြီးပါပြီ။',
   'Back': 'ပြန်သွားရန်',
+  'PDF': 'PDF',
+  'Excel': 'Excel',
+  'Report downloaded': 'အစီရင်ခံစာ ဒေါင်းလုဒ်ပြီးပါပြီ',
+  'There is nothing to export.': 'တင်ပို့ရန် ဒေတာ မရှိပါ။',
+  'Failed to export the report.': 'အစီရင်ခံစာ တင်ပို့၍ မရပါ။',
+  'From': 'မှ',
+  'Until': 'အထိ',
+  'Daily Sales': 'နေ့စဉ် အရောင်း',
+  'Product Performance': 'ကုန်ပစ္စည်း စွမ်းဆောင်ရည်',
+  'Sale Lines': 'အရောင်း အကြောင်းအရာများ',
+
+  // Business Intelligence
+  'Business Intelligence': 'စီးပွားရေး အချက်အလက်',
+  'Insights': 'ထိုးထွင်းသိမြင်မှုများ',
+  'products': 'ကုန်ပစ္စည်း',
+  'metrics': 'အချက်အလက်',
+  'Product intelligence across pricing, inventory, customers, logistics and performance.':
+      'ဈေးနှုန်း၊ လက်ကျန်၊ ဖောက်သည်များ၊ ပို့ဆောင်ရေးနှင့် စွမ်းဆောင်ရည်တို့ကို ခြုံငုံကြည့်ရှုနိုင်သော ကုန်ပစ္စည်း အချက်အလက်များ။',
+  'No products match your search.':
+      'သင့်ရှာဖွေမှုနှင့် ကိုက်ညီသော ကုန်ပစ္စည်း မရှိပါ။',
+  'No products match the launch date filter.':
+      'စတင်ရောင်းချသည့် ရက်စွဲ စစ်ထုတ်မှုနှင့် ကိုက်ညီသော ကုန်ပစ္စည်း မရှိပါ။',
+  'Launch Date': 'စတင်ရောင်းချသည့် ရက်စွဲ',
+  'Export': 'ထုတ်ယူရန်',
+  'Product Intelligence': 'ကုန်ပစ္စည်း အချက်အလက်',
+  'Contains': 'ပါဝင်သည်',
+  'Min': 'အနည်းဆုံး',
+  'Max': 'အများဆုံး',
+  'Any': 'အားလုံး',
+  'Clear filters': 'စစ်ထုတ်မှုများ ရှင်းလင်းရန်',
+  'Columns': 'ကော်လံများ',
+  'Choose columns': 'ကော်လံများ ရွေးချယ်ရန်',
+  'Show all': 'အားလုံး ပြရန်',
+  'Hide all': 'အားလုံး ဝှက်ရန်',
+  'Choose at least one column to export.':
+      'ထုတ်ယူရန် အနည်းဆုံး ကော်လံတစ်ခု ရွေးပါ။',
 };

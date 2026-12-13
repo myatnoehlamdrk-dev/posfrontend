@@ -94,6 +94,7 @@ dependencies:
   vector_math: ^2.4.3
   # Rear-camera frames streamed into the onboarding 3D phone preview.
   camera: ^0.12.2
+  archive: ^4.5.2
 
 dev_dependencies:
   flutter_test:
