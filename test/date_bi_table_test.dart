@@ -87,7 +87,7 @@ void main() {
     expect(find.textContaining('"Lotion":6'), findsOneWidget);
     expect(find.text('Cash Revenue'), findsNothing);
     expect(find.text('Digital Payment Revenue'), findsNothing);
-    expect(find.text('39 metrics · 1 days'), findsOneWidget);
+    expect(find.text('32 metrics · 1 days'), findsOneWidget);
   });
 
   testWidgets('offers PDF and Excel export', (tester) async {

@@ -99,7 +99,7 @@ class _SaleBiTableState extends State<SaleBiTable> {
   void _onVerticalScroll() {
     if (!_vertical.hasClients) return;
     final position = _vertical.position;
-    if (position.pixels >= position.maxScrollExtent - 200) {
+    if (position.pixels >= position.maxScrollExtent - 240) {
       _viewModel.loadMore();
     }
   }

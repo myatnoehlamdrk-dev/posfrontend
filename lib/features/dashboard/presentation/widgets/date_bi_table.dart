@@ -1002,37 +1002,23 @@ class _DateBiTableState extends State<DateBiTable> {
         width: 120,
         numeric: true,
       ),
-      _BiColumn(
-        key: 'newProducts',
-        label: 'New Products Sold',
-        width: 150,
-        numeric: true,
-      ),
+      // newProducts removed per requirements
     ]),
     _BiGroup('Customer Activity', [
       _BiColumn(
-        key: 'newCustomers',
-        label: 'New Customers',
-        width: 120,
-        numeric: true,
-      ),
-      _BiColumn(
-        key: 'returningCustomers',
-        label: 'Returning Customers',
-        width: 140,
-        numeric: true,
+        key: 'customerName',
+        label: 'Customer Name',
+        width: 180,
       ),
       _BiColumn(
         key: 'topCustomerGroup',
         label: 'Most Active Customer Group',
         width: 200,
       ),
-      _BiColumn(key: 'topLocation', label: 'Most Active Location', width: 180),
       _BiColumn(
-        key: 'avgQty',
-        label: 'Average Purchase Quantity',
-        width: 170,
-        numeric: true,
+        key: 'topLocation',
+        label: 'Most Active Location',
+        width: 180,
       ),
     ]),
     _BiGroup('Payment Overview', [
@@ -1056,30 +1042,12 @@ class _DateBiTableState extends State<DateBiTable> {
       ),
       _BiColumn(
         key: 'pendingPayments',
-        label: 'Pending Payments',
+        label: 'Payment Status',
         width: 140,
-        numeric: true,
       ),
-      _BiColumn(
-        key: 'failedPayments',
-        label: 'Failed Payments',
-        width: 130,
-        numeric: true,
-      ),
+      // failedPayments removed per requirements
     ]),
     _BiGroup('Inventory Activity', [
-      _BiColumn(
-        key: 'lowStock',
-        label: 'Low Stock Products',
-        width: 150,
-        numeric: true,
-      ),
-      _BiColumn(
-        key: 'outOfStock',
-        label: 'Out of Stock Products',
-        width: 160,
-        numeric: true,
-      ),
       _BiColumn(
         key: 'restocked',
         label: 'Restocked Products',
@@ -1098,6 +1066,7 @@ class _DateBiTableState extends State<DateBiTable> {
         width: 150,
         numeric: true,
       ),
+      // lowStock and outOfStock removed - POS doesn't track these
     ]),
     _BiGroup('Returns & Expenses', [
       _BiColumn(
@@ -1112,12 +1081,7 @@ class _DateBiTableState extends State<DateBiTable> {
         width: 160,
         numeric: true,
       ),
-      _BiColumn(
-        key: 'refundAmount',
-        label: 'Refund Amount',
-        width: 130,
-        numeric: true,
-      ),
+      // refundAmount removed per requirements
       _BiColumn(
         key: 'dailyExpenses',
         label: 'Daily Expenses',
