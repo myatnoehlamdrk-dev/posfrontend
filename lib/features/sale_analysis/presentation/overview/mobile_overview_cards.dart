@@ -454,8 +454,8 @@ class _SideAnalysisSheetState extends State<_SideAnalysisSheet> {
                   height: 44,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: p.textPrimary,
-                      foregroundColor: p.surface,
+                      backgroundColor: p.primary,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -466,7 +466,7 @@ class _SideAnalysisSheetState extends State<_SideAnalysisSheet> {
                       style: ofText(
                         size: 12.5,
                         weight: FontWeight.w600,
-                        color: p.surface,
+                        color: Colors.white,
                       ),
                     ),
                   ),

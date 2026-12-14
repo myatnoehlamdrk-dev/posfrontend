@@ -23,6 +23,7 @@ import 'package:posfrontend/shared/widgets/app_drawer.dart';
 import 'package:posfrontend/shared/widgets/app_empty_state.dart';
 import 'package:posfrontend/shared/widgets/app_screen_top_bar.dart';
 import 'package:posfrontend/shared/widgets/app_shell.dart';
+import 'package:posfrontend/shared/widgets/refreshable_body.dart';
 import 'package:posfrontend/shared/widgets/skeleton.dart';
 
 class SaleAnalysisScreen extends StatefulWidget {
@@ -187,40 +188,43 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
               ? 2
               : 1;
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              pagePadding,
-              pagePadding,
-              pagePadding,
-              pagePadding + 8,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1450),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _overviewControls(),
-                    const SizedBox(height: 20),
-                    if (data == null)
-                      _vm.isLoading
-                          ? _OverviewSkeleton(columns: columns)
-                          : _emptyOverview(p)
-                    else ...[
-                      _overviewCards(
-                        data: data,
-                        previous: previous,
-                        columns: columns,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.t('All amounts in MMK.'),
-                        style: ofText(size: 11, color: p.textMuted),
-                      ),
+          return RefreshableBody(
+            onRefresh: () => _vm.load(year: _overviewMonth.year),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                pagePadding,
+                pagePadding,
+                pagePadding,
+                pagePadding + 8,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1450),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _overviewControls(),
                       const SizedBox(height: 20),
-                      _profitTrendCard(data),
+                      if (data == null)
+                        _vm.isLoading
+                            ? _OverviewSkeleton(columns: columns)
+                            : _emptyOverview(p)
+                      else ...[
+                        _overviewCards(
+                          data: data,
+                          previous: previous,
+                          columns: columns,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.t('All amounts in MMK.'),
+                          style: ofText(size: 11, color: p.textMuted),
+                        ),
+                        const SizedBox(height: 20),
+                        _profitTrendCard(data),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

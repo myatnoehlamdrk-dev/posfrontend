@@ -20,6 +20,7 @@ import 'package:posfrontend/shared/widgets/app_empty_state.dart';
 import 'package:posfrontend/shared/widgets/app_screen_top_bar.dart';
 import 'package:posfrontend/shared/widgets/app_shell.dart';
 import 'package:posfrontend/shared/widgets/exact_value_reveal.dart';
+import 'package:posfrontend/shared/widgets/refreshable_body.dart';
 import 'package:posfrontend/shared/widgets/skeleton.dart';
 
 /// Money Flow dashboard for the Finance section.
@@ -159,84 +160,87 @@ class _MoneyFlowAnalysisScreenState extends State<MoneyFlowAnalysisScreen> {
               ? 2
               : 1;
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              pagePadding,
-              pagePadding,
-              pagePadding,
-              pagePadding + 8,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1450),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _heading(),
-                    const SizedBox(height: 20),
-                    if (month == null)
-                      _vm.isLoading
-                          ? _MoneyFlowSkeleton(columns: columns)
-                          : _emptyMonth(p)
-                    else ...[
-                      _cards(
-                        month: month,
-                        previous: previous,
-                        yearMonths: chartMonths,
-                        selectedIndex: selectedIndex,
-                        columns: columns,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.t('All amounts in MMK.'),
-                        style: ofText(size: 11, color: p.textMuted),
-                      ),
+          return RefreshableBody(
+            onRefresh: () => _vm.load(year: _month.year),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                pagePadding,
+                pagePadding,
+                pagePadding,
+                pagePadding + 8,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1450),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _heading(),
                       const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Text(
-                            context.l10n.t('Cash flow trend'),
-                            style: ofText(
-                              size: 16,
-                              weight: FontWeight.w700,
-                              color: p.textPrimary,
+                      if (month == null)
+                        _vm.isLoading
+                            ? _MoneyFlowSkeleton(columns: columns)
+                            : _emptyMonth(p)
+                      else ...[
+                        _cards(
+                          month: month,
+                          previous: previous,
+                          yearMonths: chartMonths,
+                          selectedIndex: selectedIndex,
+                          columns: columns,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.t('All amounts in MMK.'),
+                          style: ofText(size: 11, color: p.textMuted),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Text(
+                              context.l10n.t('Cash flow trend'),
+                              style: ofText(
+                                size: 16,
+                                weight: FontWeight.w700,
+                                color: p.textPrimary,
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          DropdownButton<int>(
-                            value: _chartYear,
-                            items: _vm.years.isNotEmpty
-                                ? _vm.years
-                                      .map(
-                                        (y) => DropdownMenuItem(
-                                          value: y,
-                                          child: Text('$y'),
-                                        ),
-                                      )
-                                      .toList()
-                                : [
-                                    DropdownMenuItem(
-                                      value: _chartYear,
-                                      child: Text('$_chartYear'),
-                                    ),
-                                  ],
-                            onChanged: (y) {
-                              if (y != null && y != _chartYear) {
-                                setState(() => _chartYear = y);
-                                _vm.load(year: y);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _trend(
-                        p: p,
-                        yearMonths: chartMonths,
-                        selectedIndex: selectedIndex,
-                      ),
+                            const Spacer(),
+                            DropdownButton<int>(
+                              value: _chartYear,
+                              items: _vm.years.isNotEmpty
+                                  ? _vm.years
+                                        .map(
+                                          (y) => DropdownMenuItem(
+                                            value: y,
+                                            child: Text('$y'),
+                                          ),
+                                        )
+                                        .toList()
+                                  : [
+                                      DropdownMenuItem(
+                                        value: _chartYear,
+                                        child: Text('$_chartYear'),
+                                      ),
+                                    ],
+                              onChanged: (y) {
+                                if (y != null && y != _chartYear) {
+                                  setState(() => _chartYear = y);
+                                  _vm.load(year: y);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        _trend(
+                          p: p,
+                          yearMonths: chartMonths,
+                          selectedIndex: selectedIndex,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

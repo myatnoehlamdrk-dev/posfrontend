@@ -18,6 +18,7 @@ import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/finance_chip.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
+import 'package:posfrontend/shared/widgets/refreshable_body.dart';
 import 'package:posfrontend/shared/services/report_download.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
@@ -447,57 +448,76 @@ class _OperationFeeControllerPageState
                   ? 2
                   : 1;
 
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  pagePadding,
-                  pagePadding,
-                  pagePadding,
-                  pagePadding + 8,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1450),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _pageHeading(),
-                        if (_feeVm.hasError) ...[
-                          const SizedBox(height: 16),
-                          _FeeLoadError(
-                            message: _feeVm.errorMessage!,
-                            onRetry: _feeVm.load,
+              return RefreshableBody(
+                onRefresh: _refresh,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    pagePadding,
+                    pagePadding,
+                    pagePadding,
+                    pagePadding + 8,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1450),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _pageHeading(),
+                          if (_feeVm.hasError) ...[
+                            const SizedBox(height: 16),
+                            _FeeLoadError(
+                              message: _feeVm.errorMessage!,
+                              onRetry: _feeVm.load,
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          SummaryCardsGrid(
+                            columns: summaryColumns,
+                            revenue: _monthlyRevenue,
+                            operatingCosts: _operatingCosts,
+                            operatingRatio: _operatingRatio,
+                            costPerOrder: _costPerOrder,
+                            totalOrders: _totalOrders,
+                            marginBeforeFees: _marginBeforeFees,
+                            trueMargin: _trueMargin,
+                            prevRevenue: _prevRevenue,
+                            prevOperatingCosts: _prevOperatingCosts,
+                            prevTrueMargin: _prevTrueMargin,
+                            revenueSpark: _revenueSpark,
+                            costSpark: _costSpark,
+                            marginSpark: _marginSpark,
                           ),
-                        ],
-                        const SizedBox(height: 20),
-                        SummaryCardsGrid(
-                          columns: summaryColumns,
-                          revenue: _monthlyRevenue,
-                          operatingCosts: _operatingCosts,
-                          operatingRatio: _operatingRatio,
-                          costPerOrder: _costPerOrder,
-                          totalOrders: _totalOrders,
-                          marginBeforeFees: _marginBeforeFees,
-                          trueMargin: _trueMargin,
-                          prevRevenue: _prevRevenue,
-                          prevOperatingCosts: _prevOperatingCosts,
-                          prevTrueMargin: _prevTrueMargin,
-                          revenueSpark: _revenueSpark,
-                          costSpark: _costSpark,
-                          marginSpark: _marginSpark,
-                        ),
-                        const SizedBox(height: 16),
-                        if (isDesktop)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 7,
-                                child: _feeRulesCard(useTable: true),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                flex: 3,
-                                child: CostAllocationCard(
+                          const SizedBox(height: 16),
+                          if (isDesktop)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 7,
+                                  child: _feeRulesCard(useTable: true),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  flex: 3,
+                                  child: CostAllocationCard(
+                                    selected: _allocation,
+                                    impact: _feeVm.productImpact,
+                                    impactLoading: _feeVm.impactLoading,
+                                    impactError: _feeVm.impactError,
+                                    onChanged: _onAllocationChanged,
+                                    onChooseProduct: _chooseProduct,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _feeRulesCard(useTable: isTablet),
+                                const SizedBox(height: 16),
+                                CostAllocationCard(
                                   selected: _allocation,
                                   impact: _feeVm.productImpact,
                                   impactLoading: _feeVm.impactLoading,
@@ -505,34 +525,18 @@ class _OperationFeeControllerPageState
                                   onChanged: _onAllocationChanged,
                                   onChooseProduct: _chooseProduct,
                                 ),
-                              ),
-                            ],
-                          )
-                        else
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _feeRulesCard(useTable: isTablet),
-                              const SizedBox(height: 16),
-                              CostAllocationCard(
-                                selected: _allocation,
-                                impact: _feeVm.productImpact,
-                                impactLoading: _feeVm.impactLoading,
-                                impactError: _feeVm.impactError,
-                                onChanged: _onAllocationChanged,
-                                onChooseProduct: _chooseProduct,
-                              ),
-                            ],
+                              ],
+                            ),
+                          const SizedBox(height: 16),
+                          FinancialInsightBanner(
+                            compact: !isTablet,
+                            totalCosts: _operatingCosts,
+                            revenue: _monthlyRevenue,
+                            costPerOrder: _costPerOrder,
+                            orders: _totalOrders,
                           ),
-                        const SizedBox(height: 16),
-                        FinancialInsightBanner(
-                          compact: !isTablet,
-                          totalCosts: _operatingCosts,
-                          revenue: _monthlyRevenue,
-                          costPerOrder: _costPerOrder,
-                          orders: _totalOrders,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -542,6 +546,14 @@ class _OperationFeeControllerPageState
         );
       },
     );
+  }
+
+  /// Refetches every figure the page shows: fee rules, the month's finance
+  /// data, and the product impact preview.
+  Future<void> _refresh() async {
+    await Future.wait([_feeVm.load(), _financeVm.load(year: _month.year)]);
+    if (!mounted) return;
+    _loadProductImpact();
   }
 
   /// The tab already names the screen, so the month picker and the download
