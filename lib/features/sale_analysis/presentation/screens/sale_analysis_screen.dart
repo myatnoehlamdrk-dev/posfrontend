@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:posfrontend/features/dashboard/presentation/screens/sales_reports_screen.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/operation_fee_controller_page.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/operation_fee_style.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/operation_fee/widgets/summary_card.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/overview/overview_data.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/overview/profit_trend_chart.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/screens/money_flow_analysis_screen.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/finance_chip.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/trend_delta.dart';
 import 'package:posfrontend/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/viewmodels/finance_view_model.dart';
@@ -64,6 +67,10 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
   /// The Overview card carrying the theme highlight. Tapping another card
   /// moves it; it starts on Net profit, the headline figure.
   int _overviewHighlightedCard = 9;
+
+  /// The four headline cards are always visible; the other six are secondary
+  /// and stay behind the "More metrics" toggle until the user asks for them.
+  bool _showAllMetrics = false;
 
   @override
   void initState() {
@@ -178,7 +185,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
               ? 24.0
               : 16.0;
           final columns = isDesktop
-              ? 5
+              ? 4
               : isTablet
               ? 2
               : 1;
@@ -196,7 +203,7 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _overviewHeading(isDesktop: isDesktop, isTablet: isTablet),
+                    _overviewControls(),
                     const SizedBox(height: 20),
                     if (data == null)
                       _vm.isLoading
@@ -208,12 +215,15 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
                         previous: previous,
                         columns: columns,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.t('All amounts in MMK.'),
-                        style: ofText(size: 11, color: p.textMuted),
+                      const SizedBox(height: 10),
+                      _secondaryMetricsDisclosure(
+                        data: data,
+                        previous: previous,
                       ),
                       const SizedBox(height: 20),
+                      // The trend belongs with the headline figures, so it
+                      // follows the collapsed disclosure bar. Expanding the
+                      // drawer pushes it down, which is the user's choice.
                       _profitTrendCard(data),
                     ],
                   ],
@@ -226,28 +236,16 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
     );
   }
 
-  Widget _overviewHeading({required bool isDesktop, required bool isTablet}) {
-    final p = context.palette;
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.t('Sales overview'),
-          style: ofText(
-            size: 27,
-            weight: FontWeight.w700,
-            color: p.textPrimary,
-            height: 1.15,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          context.l10n.t(
-            'One month at a time, with the profit trend across the whole year.',
-          ),
-          style: ofText(size: 13, color: p.textSecondary),
-        ),
-      ],
+  /// The overview's single top row: Insights on the left, the active month on
+  /// the right. The old "Sales overview" title and its caption were removed
+  /// because the tab already names the screen.
+  Widget _overviewControls() {
+    final intelligenceButton = FinanceChip(
+      icon: Icons.insights_outlined,
+      label: context.l10n.t('Insights'),
+      accent: true,
+      trailingIcon: Icons.arrow_outward_rounded,
+      onTap: () => Navigator.of(context).push(SalesReportsScreen.route()),
     );
 
     final monthButton = MonthFilterButton(
@@ -255,22 +253,268 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
       onPressed: _pickOverviewMonth,
     );
 
-    if (isDesktop || isTablet) {
-      return Row(
-        crossAxisAlignment: isDesktop
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        children: [
-          Expanded(child: titleBlock),
-          const SizedBox(width: 16),
-          monthButton,
-        ],
-      );
-    }
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: intelligenceButton),
+        Flexible(child: monthButton),
+      ],
+    );
+  }
 
+  /// The disclosure bar under the headline cards: the unit note on the left and
+  /// a compact pill that reveals the six secondary metrics. The drawer sits
+  /// between the bar and the profit trend so the collapsed state shows the
+  /// trend immediately below the four main cards.
+  Widget _secondaryMetricsDisclosure({
+    required OverviewMonth data,
+    required OverviewMonth? previous,
+  }) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [titleBlock, const SizedBox(height: 16), monthButton],
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l10n.t('All amounts in MMK.'),
+                style: ofText(size: 11, color: p.textMuted),
+              ),
+            ),
+            const SizedBox(width: 12),
+            _metricsTogglePill(p),
+          ],
+        ),
+        AnimatedCrossFade(
+          firstChild: const SizedBox(height: 0, width: double.infinity),
+          secondChild: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _secondaryMetricsDrawer(data: data, previous: previous),
+          ),
+          crossFadeState: _showAllMetrics
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 320),
+          sizeCurve: Curves.easeOutCubic,
+          firstCurve: const Interval(0.25, 0.75, curve: Curves.easeOut),
+          secondCurve: const Interval(0.4, 1, curve: Curves.easeIn),
+          alignment: Alignment.topCenter,
+        ),
+      ],
+    );
+  }
+
+  Widget _metricsTogglePill(AppPalette p) {
+    final label = _showAllMetrics
+        ? context.l10n.t('Hide Metrics')
+        : '+ ${context.l10n.t('More Metrics ({v1})').replaceAll('{v1}', '6')}';
+
+    return Semantics(
+      button: true,
+      expanded: _showAllMetrics,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => setState(() => _showAllMetrics = !_showAllMetrics),
+          borderRadius: BorderRadius.circular(999),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: p.border),
+              boxShadow: p.cardElevation,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: p.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: ofText(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: p.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                AnimatedRotation(
+                  turns: _showAllMetrics ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: p.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The compact, visually subordinate secondary breakdown from the reference
+  /// layout: a header row with a Collapse action and six mini tiles that reflow
+  /// 2 / 3 / 6 across phone, tablet and desktop.
+  Widget _secondaryMetricsDrawer({
+    required OverviewMonth data,
+    required OverviewMonth? previous,
+  }) {
+    final p = context.palette;
+    final feeShare = data.revenue == 0
+        ? 0.0
+        : data.operationFee / data.revenue * 100;
+
+    final tiles = <_SecondaryMetric>[
+      _SecondaryMetric(
+        label: context.l10n.t('Gross margin'),
+        value: '${data.marginPct.toStringAsFixed(1)}%',
+        delta: trendDelta(
+          data.marginPct,
+          previous?.marginPct,
+          higherIsBetter: true,
+        ),
+        note: context.l10n.t('Kept as profit'),
+      ),
+      _SecondaryMetric(
+        label: context.l10n.t('Operation fee'),
+        value: ofMoney(data.operationFee),
+        delta: trendDelta(
+          data.operationFee,
+          previous?.operationFee,
+          higherIsBetter: false,
+        ),
+        note: data.revenue == 0
+            ? context.l10n.t('No sales this month')
+            : context.l10n
+                  .t('{v1}% of revenue')
+                  .replaceAll('{v1}', feeShare.toStringAsFixed(1)),
+      ),
+      _SecondaryMetric(
+        label: context.l10n.t('Units sold'),
+        value: ofCount(data.unitsSold),
+        delta: trendDelta(
+          data.unitsSold,
+          previous?.unitsSold,
+          higherIsBetter: true,
+        ),
+        note: context.l10n
+            .t('{v1} per txn')
+            .replaceAll('{v1}', data.avgUnits.toStringAsFixed(1)),
+      ),
+      _SecondaryMetric(
+        label: context.l10n.t('Transactions'),
+        value: ofCount(data.transactions),
+        delta: trendDelta(
+          data.transactions,
+          previous?.transactions,
+          higherIsBetter: true,
+        ),
+        note: context.l10n.t('Completed sales'),
+      ),
+      _SecondaryMetric(
+        label: context.l10n.t('Average order value'),
+        value: ofMoney(data.aov),
+        delta: trendDelta(data.aov, previous?.aov, higherIsBetter: true),
+        note: context.l10n.t('Per transaction'),
+      ),
+      _SecondaryMetric(
+        label: context.l10n.t('Avg units / transaction'),
+        value: data.avgUnits.toStringAsFixed(2),
+        delta: trendDelta(
+          data.avgUnits,
+          previous?.avgUnits,
+          higherIsBetter: true,
+        ),
+        note: context.l10n.t('Basket size'),
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.border),
+        boxShadow: p.cardElevation,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n
+                      .t('Secondary Breakdown · Unit & Fee Efficiency')
+                      .toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ofText(
+                    size: 10.5,
+                    weight: FontWeight.w700,
+                    color: p.textMuted,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => setState(() => _showAllMetrics = false),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    context.l10n.t('Collapse'),
+                    style: ofText(
+                      size: 11,
+                      weight: FontWeight.w600,
+                      color: p.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 10.0;
+              final columns = constraints.maxWidth >= 1024
+                  ? 6
+                  : constraints.maxWidth >= 640
+                  ? 3
+                  : 2;
+              final width = (constraints.maxWidth - gap * (columns - 1)) /
+                  columns;
+
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final tile in tiles)
+                    _SecondaryMetricTile(width: width, metric: tile),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -280,61 +524,17 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
     required int columns,
   }) {
     final p = context.palette;
-    final feeShare = data.revenue == 0
-        ? 0.0
-        : data.operationFee / data.revenue * 100;
-
     const gap = 16.0;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-
-        Widget card({
-          required int index,
-          required String label,
-          required num value,
-          required String Function(num value) format,
-          required String exact,
-          required TrendDelta delta,
-          required String supporting,
-          required List<double> spark,
-          required Color sparkColor,
-          Widget? footer,
-          String? supportingExact,
-        }) {
-          final highlighted = _overviewHighlightedCard == index;
-          return OfSummaryCard(
-            width: width,
-            highlight: highlighted,
-            onTap: () => setState(() => _overviewHighlightedCard = index),
-            label: label,
-            value: value,
-            format: format,
-            exact: exact,
-            badgeText: delta.text,
-            badgeUp: delta.up,
-            badgeTone: delta.tone,
-            supporting: supporting,
-            supportingExact: supportingExact,
-            footer:
-                footer ??
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OfSparkBars(
-                    color: highlighted
-                        ? Colors.white.withValues(alpha: 0.85)
-                        : sparkColor,
-                    values: spark,
-                  ),
-                ),
-          );
-        }
+        final width = _metricWidth(constraints.maxWidth, columns, gap);
 
         return Wrap(
           spacing: gap,
           runSpacing: gap,
           children: [
-            card(
+            _metricCard(
+              width: width,
               index: 0,
               label: context.l10n.t('Revenue'),
               value: data.revenue,
@@ -358,7 +558,8 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
               spark: _spark((m) => m.revenue),
               sparkColor: AppColors.green,
             ),
-            card(
+            _metricCard(
+              width: width,
               index: 1,
               label: context.l10n.t('Cost of goods'),
               value: data.cogs,
@@ -380,7 +581,8 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
               spark: _spark((m) => m.cogs),
               sparkColor: AppColors.red,
             ),
-            card(
+            _metricCard(
+              width: width,
               index: 2,
               label: context.l10n.t('Gross profit'),
               value: data.grossProfit,
@@ -395,123 +597,8 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
               spark: _spark((m) => m.grossProfit),
               sparkColor: p.primary,
             ),
-            card(
-              index: 3,
-              label: context.l10n.t('Gross margin'),
-              value: data.marginPct,
-              format: (v) => '${v.toStringAsFixed(1)}%',
-              exact: '${data.marginPct.toStringAsFixed(2)}%',
-              delta: trendDelta(
-                data.marginPct,
-                previous?.marginPct,
-                higherIsBetter: true,
-              ),
-              supporting: context.l10n.t('Share of revenue kept as profit'),
-              spark: _spark((m) => m.marginPct),
-              sparkColor: AppColors.teal,
-              footer: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: (data.marginPct / 100).clamp(0.0, 1.0),
-                  minHeight: 5,
-                  backgroundColor: _overviewHighlightedCard == 3
-                      ? Colors.white.withValues(alpha: 0.28)
-                      : p.chipBg,
-                  color: _overviewHighlightedCard == 3
-                      ? Colors.white
-                      : p.primary,
-                ),
-              ),
-            ),
-            card(
-              index: 4,
-              label: context.l10n.t('Units sold'),
-              value: data.unitsSold,
-              format: (v) => ofCount(v),
-              exact: ofCount(data.unitsSold),
-              delta: trendDelta(
-                data.unitsSold,
-                previous?.unitsSold,
-                higherIsBetter: true,
-              ),
-              supporting: context.l10n
-                  .t('{v1} per transaction')
-                  .replaceAll('{v1}', data.avgUnits.toStringAsFixed(1)),
-              spark: _spark((m) => m.unitsSold.toDouble()),
-              sparkColor: AppColors.blue,
-            ),
-            card(
-              index: 5,
-              label: context.l10n.t('Transactions'),
-              value: data.transactions,
-              format: (v) => ofCount(v),
-              exact: ofCount(data.transactions),
-              delta: trendDelta(
-                data.transactions,
-                previous?.transactions,
-                higherIsBetter: true,
-              ),
-              supporting: context.l10n.t('Paid and completed sales'),
-              spark: _spark((m) => m.transactions.toDouble()),
-              sparkColor: AppColors.blueBright,
-            ),
-            card(
-              index: 6,
-              label: context.l10n.t('Average order value'),
-              value: data.aov,
-              format: _moneyCounter(data.aov),
-              exact: ofMoney(data.aov),
-              delta: trendDelta(data.aov, previous?.aov, higherIsBetter: true),
-              supporting: context.l10n.t('Revenue per transaction'),
-              spark: _spark((m) => m.aov),
-              sparkColor: AppColors.teal,
-            ),
-            card(
-              index: 7,
-              label: context.l10n.t('Avg units / transaction'),
-              value: data.avgUnits,
-              format: (v) => v.toStringAsFixed(2),
-              exact: data.avgUnits.toStringAsFixed(2),
-              delta: trendDelta(
-                data.avgUnits,
-                previous?.avgUnits,
-                higherIsBetter: true,
-              ),
-              supporting: context.l10n.t('Basket size per sale'),
-              spark: _spark((m) => m.avgUnits),
-              sparkColor: p.accentText,
-            ),
-            card(
-              index: 8,
-              label: context.l10n.t('Operation fee'),
-              value: data.operationFee,
-              format: _moneyCounter(data.operationFee),
-              exact: ofMoney(data.operationFee),
-              delta: trendDelta(
-                data.operationFee,
-                previous?.operationFee,
-                higherIsBetter: false,
-              ),
-              supporting: context.l10n
-                  .t('{v1}% of revenue')
-                  .replaceAll('{v1}', feeShare.toStringAsFixed(1)),
-              spark: _spark((m) => m.operationFee),
-              sparkColor: AppColors.orange,
-              footer: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: (feeShare / 100).clamp(0.0, 1.0),
-                  minHeight: 5,
-                  backgroundColor: _overviewHighlightedCard == 8
-                      ? Colors.white.withValues(alpha: 0.28)
-                      : p.chipBg,
-                  color: _overviewHighlightedCard == 8
-                      ? Colors.white
-                      : AppColors.orange,
-                ),
-              ),
-            ),
-            card(
+            _metricCard(
+              width: width,
               index: 9,
               label: context.l10n.t('Net profit'),
               value: data.netProfit,
@@ -530,6 +617,57 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
         );
       },
     );
+  }
+
+  /// One KPI card in the Overview grid. The tap moves the theme highlight so
+  /// the selected metric stays legible in dark mode.
+  Widget _metricCard({
+    required double width,
+    required int index,
+    required String label,
+    required num value,
+    required String Function(num value) format,
+    required String exact,
+    required TrendDelta delta,
+    required String supporting,
+    required List<double> spark,
+    required Color sparkColor,
+    Widget? footer,
+    String? supportingExact,
+  }) {
+    final highlighted = _overviewHighlightedCard == index;
+    return OfSummaryCard(
+      width: width,
+      highlight: highlighted,
+      onTap: () => setState(() => _overviewHighlightedCard = index),
+      label: label,
+      value: value,
+      format: format,
+      exact: exact,
+      badgeText: delta.text,
+      badgeUp: delta.up,
+      badgeTone: delta.tone,
+      supporting: supporting,
+      supportingExact: supportingExact,
+      footer:
+          footer ??
+          Align(
+            alignment: Alignment.centerRight,
+            child: OfSparkBars(
+              color: highlighted
+                  ? Colors.white.withValues(alpha: 0.85)
+                  : sparkColor,
+              values: spark,
+            ),
+          ),
+    );
+  }
+
+  /// Width of one card so a row of [columns] cards plus [gap] gutters fills the
+  /// available space without a fixed pixel width that could clip the figure.
+  double _metricWidth(double maxWidth, int columns, double gap) {
+    if (columns <= 1) return maxWidth;
+    return (maxWidth - gap * (columns - 1)) / columns;
   }
 
   Widget _profitTrendCard(OverviewMonth data) {
@@ -678,12 +816,11 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
   }
 
   Future<void> _pickOverviewMonth() async {
-    final picked = await showDatePicker(
+    final picked = await showMonthPicker(
       context: context,
-      initialDate: _overviewMonth,
-      firstDate: _firstMonth,
-      lastDate: _lastMonth,
-      helpText: context.l10n.t('Select a month'),
+      initialMonth: _overviewMonth,
+      firstMonth: _firstMonth,
+      lastMonth: _lastMonth,
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);
@@ -697,8 +834,8 @@ class _SaleAnalysisScreenState extends State<SaleAnalysisScreen>
 
 /// Placeholder for the Overview cards while the first response is in flight.
 ///
-/// The grid has ten cards; the skeleton draws ten so the layout does not jump
-/// when the real figures land.
+/// Only the four headline cards load up front, so the skeleton draws four and
+/// the grid does not jump when the real figures land.
 class _OverviewSkeleton extends StatelessWidget {
   final int columns;
   const _OverviewSkeleton({required this.columns});
@@ -713,7 +850,7 @@ class _OverviewSkeleton extends StatelessWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (var i = 0; i < 10; i++)
+            for (var i = 0; i < 4; i++)
               SizedBox(
                 width: width,
                 child: const SkeletonCard(
@@ -738,3 +875,136 @@ class _OverviewSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// One row in the hidden secondary breakdown.
+class _SecondaryMetric {
+  final String label;
+  final String value;
+  final TrendDelta delta;
+  final String note;
+
+  const _SecondaryMetric({
+    required this.label,
+    required this.value,
+    required this.delta,
+    required this.note,
+  });
+}
+
+/// The compact mini-tile used inside the secondary drawer.
+///
+/// Deliberately smaller and quieter than the four headline cards: a label and
+/// trend pill on top, the figure, then a one-line note. It mirrors the compact
+/// reference tiles rather than reusing the full KPI card.
+class _SecondaryMetricTile extends StatelessWidget {
+  final double width;
+  final _SecondaryMetric metric;
+
+  const _SecondaryMetricTile({required this.width, required this.metric});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  metric.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ofText(
+                    size: 11,
+                    weight: FontWeight.w500,
+                    color: p.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _MiniDeltaBadge(delta: metric.delta),
+            ],
+          ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              metric.value,
+              maxLines: 1,
+              style: ofText(
+                size: 14.5,
+                weight: FontWeight.w700,
+                color: p.textPrimary,
+                height: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            metric.note,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ofText(size: 10.5, color: p.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tiny trend pill for a secondary tile.
+class _MiniDeltaBadge extends StatelessWidget {
+  final TrendDelta delta;
+
+  const _MiniDeltaBadge({required this.delta});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final (background, foreground) = switch (delta.tone) {
+      OfBadgeTone.danger => (p.dangerBg, p.dangerFg),
+      OfBadgeTone.success => (p.successBg, p.successFg),
+      OfBadgeTone.neutral => (p.chipBg, p.textSecondary),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (delta.tone != OfBadgeTone.neutral) ...[
+            Icon(
+              delta.up ? Icons.arrow_upward : Icons.arrow_downward,
+              size: 9,
+              color: foreground,
+            ),
+            const SizedBox(width: 1),
+          ],
+          Text(
+            delta.text,
+            style: ofText(
+              size: 10,
+              weight: FontWeight.w600,
+              color: foreground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

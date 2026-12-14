@@ -64,6 +64,8 @@ dependencies:
   printing: ^5.14.3
   # PDF generation
   pdf: ^3.11.2
+  # Zip container for the Excel (xlsx) report exports.
+  archive: ^4.5.2
   # Direct thermal printing over Bluetooth (Android SPP / iOS BLE).
   print_bluetooth_thermal: ^1.2.5
   # ESC/POS byte generation shared by the Bluetooth and WiFi print paths.

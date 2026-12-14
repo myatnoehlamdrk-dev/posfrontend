@@ -16,6 +16,7 @@ class ProductApiModel {
   final String? imageUrl;
   final List<ProductVariantApiModel> variants;
   final String createdBy;
+  final String createdAt;
 
   const ProductApiModel({
     required this.id,
@@ -31,6 +32,7 @@ class ProductApiModel {
     this.imageUrl,
     this.variants = const [],
     this.createdBy = '',
+    this.createdAt = '',
   });
 
   factory ProductApiModel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +59,8 @@ class ProductApiModel {
           )
           .toList(),
       createdBy: json['createdBy']?.toString() ?? '',
+      createdAt:
+          json['createdAt']?.toString() ?? json['created_at']?.toString() ?? '',
     );
   }
 
@@ -75,6 +79,10 @@ class ProductApiModel {
       imageUrl: imageUrl,
       variants: variants.map((v) => v.toEntity()).toList(),
       createdBy: createdBy,
+      createdAt: createdAt,
+      updatedAt: '',
+      supplierId: '',
+      supplierName: '',
     );
   }
 }

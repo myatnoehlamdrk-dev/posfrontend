@@ -17,6 +17,7 @@ import 'package:posfrontend/shared/l10n/l10n_x.dart';
 import 'package:posfrontend/shared/theme/app_palette.dart';
 import 'package:posfrontend/shared/theme/palette_x.dart';
 import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_filter_button.dart';
+import 'package:posfrontend/features/sale_analysis/presentation/widgets/month_picker.dart';
 import 'package:posfrontend/shared/services/report_download.dart';
 import 'package:posfrontend/shared/widgets/snackbar_helper.dart';
 
@@ -293,12 +294,11 @@ class _OperationFeeControllerPageState
   }
 
   Future<void> _pickMonth() async {
-    final picked = await showDatePicker(
+    final picked = await showMonthPicker(
       context: context,
-      initialDate: _month,
-      firstDate: _firstMonth,
-      lastDate: _lastMonth,
-      helpText: context.l10n.t('Select a month'),
+      initialMonth: _month,
+      firstMonth: _firstMonth,
+      lastMonth: _lastMonth,
     );
     if (picked != null && mounted) {
       final newMonth = DateTime(picked.year, picked.month);

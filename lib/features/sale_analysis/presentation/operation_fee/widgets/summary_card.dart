@@ -72,17 +72,25 @@ class OfSummaryCard extends StatelessWidget {
   });
 
   /// The counting figure, with a full-value reveal when [exact] is supplied.
+  ///
+  /// The figure is allowed to scale down instead of being clipped with an
+  /// ellipsis: `MMK 110,000` must stay readable on a narrow card, and a
+  /// truncated amount is worse than a slightly smaller one. The badge keeps
+  /// its natural size because it sits outside this flexible slot.
   Widget _figure(Color valueColor) {
-    final figure = CountUpText(
-      value: value,
-      format: format ?? (v) => ofMoney(v),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: ofText(
-        size: 24,
-        weight: FontWeight.w700,
-        color: valueColor,
-        height: 1.05,
+    final figure = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: CountUpText(
+        value: value,
+        format: format ?? (v) => ofMoney(v),
+        maxLines: 1,
+        style: ofText(
+          size: 24,
+          weight: FontWeight.w700,
+          color: valueColor,
+          height: 1.05,
+        ),
       ),
     );
     final exactValue = exact;

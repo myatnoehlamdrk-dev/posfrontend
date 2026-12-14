@@ -1,0 +1,13 @@
+{
+  "schema": 3,
+  "package": "posfrontend",
+  "entries": [
+    {
+      "family": "scene",
+      "id": "assets/phone3d/iphone_18_pro_max_black",
+      "file": "scene.iphone_18_pro_max_black.0550bb64.fsceneb",
+      "stamp": "2eabe7b74dc9afc9",
+      "source": "assets/phone3d/iphone_18_pro_max_black.glb"
+    }
+  ]
+}
